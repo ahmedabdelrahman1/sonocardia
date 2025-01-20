@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+// Import the Chat Page
 
 class DoctorConsultationPage extends StatefulWidget {
   const DoctorConsultationPage({super.key});
@@ -8,16 +9,8 @@ class DoctorConsultationPage extends StatefulWidget {
 }
 
 class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
-  // List of doctors
-  final List<String> doctors = [
-    'Dr. Sarah Johnson - Cardiologist',
-    'Dr. James Brown - General Physician',
-    'Dr. Emily Davis - Neurologist',
-    'Dr. Michael Smith - Pediatrician',
-  ];
-
-  // Selected doctor
-  String? selectedDoctor;
+  // Assigned doctor (this should be fetched from the app state or database)
+  final String _assignedDoctor = 'Dr. Sarah Johnson - Cardiologist';
 
   @override
   Widget build(BuildContext context) {
@@ -45,34 +38,24 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
             ),
             const SizedBox(height: 20),
 
-            // Doctor Selection Dropdown
+            // Assigned Doctor
             const Text(
-              "Choose a Doctor",
+              "Your Assigned Doctor",
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              value: selectedDoctor,
-              items: doctors
-                  .map((doctor) => DropdownMenuItem<String>(
-                        value: doctor,
-                        child: Text(doctor),
-                      ))
-                  .toList(),
-              onChanged: (value) {
-                setState(() {
-                  selectedDoctor = value;
-                });
-              },
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: Colors.grey[100],
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+            Card(
+              elevation: 3,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Text(
+                  _assignedDoctor,
+                  style: const TextStyle(fontSize: 16),
                 ),
               ),
-              hint: const Text('Select a doctor'),
             ),
             const SizedBox(height: 16),
 
@@ -113,21 +96,10 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
             // Submit Request Button
             ElevatedButton(
               onPressed: () {
-                if (selectedDoctor == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Please select a doctor to proceed.'),
-                    ),
-                  );
-                  return;
-                }
-
-                // Logic to send consultation request
-                // Pass `selectedDoctor` with other data
+                // Logic to send consultation request to the assigned doctor
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(
-                        'Consultation request submitted to $selectedDoctor.'),
+                    content: Text('Consultation request submitted to $_assignedDoctor.'),
                   ),
                 );
               },

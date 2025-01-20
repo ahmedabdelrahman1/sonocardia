@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:heart_monitor_app/pages/chat_page.dart';
 import 'patient_analytics_page.dart'; // Import the Patient Analytics Page
-import 'chat_page.dart'; // Import the Chat Page
+// Import the Chat Page
 
 class PatientDetailsPage extends StatelessWidget {
   const PatientDetailsPage({super.key});
@@ -185,22 +185,6 @@ class PatientDetailsPage extends StatelessWidget {
                       ),
                     ),
                     child: const Text("View Analytics"),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      // Logic to view detailed readings
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.redAccent,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: const Text("View Detailed Readings"),
                   ),
                 ),
               ],

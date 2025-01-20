@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'app_animations.dart'; // Import the animations file
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart'; // For custom fonts
 import 'theme_provider.dart';

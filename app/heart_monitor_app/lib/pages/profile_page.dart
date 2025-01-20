@@ -1,7 +1,20 @@
 import 'package:flutter/material.dart';
 
-class ProfilePage extends StatelessWidget {
+import 'edit_profile_page.dart';
+
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  _ProfilePageState createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  // Example user data (can be fetched from a backend or state management)
+  String name = "John Doe";
+  String email = "john.doe@example.com";
+  String phone = "+1 234 567 890";
+  String? profileImageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -20,15 +33,19 @@ class ProfilePage extends StatelessWidget {
               Center(
                 child: Column(
                   children: [
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 50,
-                      backgroundColor: Colors.redAccent,
-                      child: Icon(Icons.person, size: 50, color: Colors.white),
+                      backgroundImage: profileImageUrl != null
+                          ? NetworkImage(profileImageUrl!)
+                          : null,
+                      child: profileImageUrl == null
+                          ? const Icon(Icons.person, size: 50, color: Colors.white)
+                          : null,
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'John Doe',
-                      style: TextStyle(
+                    Text(
+                      name,
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: Colors.black87,
@@ -36,7 +53,7 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'john.doe@example.com',
+                      email,
                       style: TextStyle(
                         fontSize: 16,
                         color: Colors.grey[600],
@@ -44,6 +61,43 @@ class ProfilePage extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 20),
+
+              // Edit Profile Button
+              ElevatedButton(
+                onPressed: () async {
+                  // Navigate to the EditProfilePage and wait for the result
+                  final updatedProfile = await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => EditProfilePage(
+                        name: name,
+                        email: email,
+                        phone: phone,
+                        profileImageUrl: profileImageUrl,
+                      ),
+                    ),
+                  );
+
+                  // Update the profile if changes were made
+                  if (updatedProfile != null) {
+                    setState(() {
+                      name = updatedProfile['name'];
+                      email = updatedProfile['email'];
+                      phone = updatedProfile['phone'];
+                      profileImageUrl = updatedProfile['profileImageUrl'];
+                    });
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.redAccent,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text('Edit Profile', style: TextStyle(fontSize: 16)),
               ),
               const SizedBox(height: 20),
 
@@ -68,44 +122,9 @@ class ProfilePage extends StatelessWidget {
                       ),
                       Divider(thickness: 1, color: Colors.grey[300]),
                       const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
-                          Text('Name:', style: TextStyle(fontSize: 15)),
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.all(12),
-                              child: Text('John Doe', style: TextStyle(fontSize: 12)),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
-                          Text('Email:', style: TextStyle(fontSize: 15)),
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.all(12),
-                              child: Text('john.doe@example.com', style: TextStyle(fontSize: 12)),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
-                          Text('Phone:', style: TextStyle(fontSize: 15)),
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.all(10),
-                              child: Text('+1 234 567 890', style: TextStyle(fontSize: 12)),
-                            ),
-                          ),
-                        ],
-                      ),
+                      _buildProfileDetailRow('Name:', name),
+                      _buildProfileDetailRow('Email:', email),
+                      _buildProfileDetailRow('Phone:', phone),
                     ],
                   ),
                 ),
@@ -130,6 +149,20 @@ class ProfilePage extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  // Helper method to build a profile detail row
+  Widget _buildProfileDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 16)),
+          Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        ],
       ),
     );
   }

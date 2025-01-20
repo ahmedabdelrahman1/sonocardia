@@ -13,9 +13,28 @@ class _RegistrationPageState extends State<RegistrationPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
+  // List of available doctors
+  final List<String> _doctors = [
+    'Dr. Sarah Johnson - Cardiologist',
+    'Dr. James Brown - General Physician',
+    'Dr. Emily Davis - Neurologist',
+    'Dr. Michael Smith - Pediatrician',
+  ];
+
+  // Selected doctor
+  String? _selectedDoctor;
+
   void _register() {
     if (_formKey.currentState?.validate() ?? false) {
+      if (_selectedDoctor == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a doctor.')),
+        );
+        return;
+      }
+
       // Proceed to home page if validation passes
+      // You can store the selected doctor in a state management solution or database
       Navigator.pushNamed(context, '/home');
     }
   }
@@ -100,6 +119,37 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+
+              // Doctor Selection Dropdown
+              const Text(
+                "Select Your Doctor",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedDoctor,
+                items: _doctors
+                    .map((doctor) => DropdownMenuItem<String>(
+                          value: doctor,
+                          child: Text(doctor),
+                        ))
+                    .toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedDoctor = value;
+                  });
+                },
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                hint: const Text('Select a doctor'),
               ),
               const SizedBox(height: 20),
 
