@@ -16,6 +16,7 @@ dependencies:
   provider: ^6.0.0
   google_fonts: ^4.0.0
   fl_chart: ^0.60.0  # For charts and visualizations
+  image_picker: ^0.8.7+4
 
 
 dev_dependencies:
