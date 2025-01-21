@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart'; // Import Firebase Auth
+import 'package:cloud_firestore/cloud_firestore.dart'; // Import Firestore
 
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key});
@@ -24,7 +26,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
   // Selected doctor
   String? _selectedDoctor;
 
-  void _register() {
+  // Firebase Auth instance
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  // Firestore instance
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  void _register() async {
     if (_formKey.currentState?.validate() ?? false) {
       if (_selectedDoctor == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -33,9 +41,54 @@ class _RegistrationPageState extends State<RegistrationPage> {
         return;
       }
 
-      // Proceed to home page if validation passes
-      // You can store the selected doctor in a state management solution or database
-      Navigator.pushNamed(context, '/home');
+      try {
+        // Create user with email and password
+        final UserCredential userCredential =
+            await _auth.createUserWithEmailAndPassword(
+          email: _emailController.text.trim(),
+          password: _passwordController.text.trim(),
+        );
+
+        // Get the user ID
+        final String userId = userCredential.user!.uid;
+
+        // Save user data to Firestore
+        await _firestore.collection('users').doc(userId).set({
+          'userId': userId,
+          'name': _nameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'role': 'patient', // Default role for registered users
+          'assignedDoctor': _selectedDoctor,
+          'createdAt': Timestamp.now(), // Add a timestamp
+        });
+
+        // Navigate to the home page after successful registration
+        Navigator.pushReplacementNamed(context, '/home');
+      } on FirebaseAuthException catch (e) {
+        // Log the error code for debugging
+        print('FirebaseAuthException: ${e.code}');
+
+        // Handle registration errors
+        String errorMessage = 'Registration failed. Please try again.';
+        if (e.code == 'weak-password') {
+          errorMessage = 'The password provided is too weak.';
+        } else if (e.code == 'email-already-in-use') {
+          errorMessage = 'The account already exists for that email.';
+        } else if (e.code == 'invalid-email') {
+          errorMessage = 'The email address is invalid.';
+        } else if (e.code == 'network-request-failed') {
+          errorMessage = 'A network error occurred. Please check your internet connection.';
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorMessage)),
+        );
+      } catch (e) {
+        // Handle other errors
+        print('Error: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('An error occurred: $e')),
+        );
+      }
     }
   }
 

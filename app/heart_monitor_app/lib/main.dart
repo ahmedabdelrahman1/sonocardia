@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart'; // Import Firebase Core
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart'; // For custom fonts
+import 'firebase_options.dart'; // Import Firebase Options
 import 'theme_provider.dart';
 import 'pages/login_page.dart';
 import 'pages/registration_page.dart';
@@ -17,7 +19,16 @@ import 'pages/forgot_password_page.dart';
 import 'doctor pages/patient_analytics_page.dart'; // Import the Patient Analytics Page
 import 'pages/chat_page.dart'; // Import the Chat Page
 
-void main() {
+void main() async {
+  // Ensure Flutter is initialized
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase with the correct options
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Run the app
   runApp(
     ChangeNotifierProvider(
       create: (_) => ThemeProvider(),

@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -54,6 +51,7 @@ class DefaultFirebaseOptions {
     appId: '1:236451721625:android:44eb25f58436ba407da308',
     messagingSenderId: '236451721625',
     projectId: 'heart-dbc30',
+    databaseURL: 'https://heart-dbc30-default-rtdb.firebaseio.com',
     storageBucket: 'heart-dbc30.firebasestorage.app',
   );
 
@@ -62,7 +60,20 @@ class DefaultFirebaseOptions {
     appId: '1:236451721625:ios:a36dbde7de8009067da308',
     messagingSenderId: '236451721625',
     projectId: 'heart-dbc30',
+    databaseURL: 'https://heart-dbc30-default-rtdb.firebaseio.com',
     storageBucket: 'heart-dbc30.firebasestorage.app',
     iosBundleId: 'com.example.heartMonitorApp',
   );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyBk7rj16V3AXHzkWaq-PSdlDwz0G6WyiJ4',
+    appId: '1:236451721625:web:1dec62b95578c59c7da308',
+    messagingSenderId: '236451721625',
+    projectId: 'heart-dbc30',
+    authDomain: 'heart-dbc30.firebaseapp.com',
+    databaseURL: 'https://heart-dbc30-default-rtdb.firebaseio.com',
+    storageBucket: 'heart-dbc30.firebasestorage.app',
+    measurementId: 'G-05L8BLQR9Q',
+  );
+
 }
