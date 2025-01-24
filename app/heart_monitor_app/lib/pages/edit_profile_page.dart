@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
@@ -28,6 +30,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final TextEditingController _passwordController = TextEditingController();
 
   File? _profileImage;
+  bool _isLoading = false; // To show loading indicator
 
   @override
   void initState() {
@@ -46,15 +49,71 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     if (_formKey.currentState!.validate()) {
-      // Return updated profile data to the previous screen
-      Navigator.pop(context, {
-        'name': _nameController.text,
-        'email': _emailController.text,
-        'phone': _phoneController.text,
-        'profileImageUrl': _profileImage?.path ?? widget.profileImageUrl,
+      setState(() {
+        _isLoading = true;
       });
+
+      try {
+        final User? user = FirebaseAuth.instance.currentUser;
+
+        if (user == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No user is logged in.')),
+          );
+          return;
+        }
+
+        // Update email in Firebase Authentication
+        if (_emailController.text.trim() != user.email) {
+          await user.updateEmail(_emailController.text.trim());
+        }
+
+        // Update password in Firebase Authentication (if provided)
+        if (_passwordController.text.trim().isNotEmpty) {
+          await user.updatePassword(_passwordController.text.trim());
+        }
+
+        // Update user data in Firestore
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+          'name': _nameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'phone': _phoneController.text.trim(),
+          // Add logic to upload profile image if needed
+        });
+
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile updated successfully!')),
+        );
+
+        // Navigate back to the previous screen
+        Navigator.pop(context);
+      } on FirebaseAuthException catch (e) {
+        // Handle errors
+        String errorMessage = 'Failed to update profile. Please try again.';
+        if (e.code == 'requires-recent-login') {
+          errorMessage = 'This operation is sensitive and requires recent authentication. Please log in again.';
+        } else if (e.code == 'email-already-in-use') {
+          errorMessage = 'The email address is already in use by another account.';
+        } else if (e.code == 'weak-password') {
+          errorMessage = 'The password is too weak.';
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorMessage)),
+        );
+      } catch (e) {
+        // Handle other errors
+        print('Error: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('An error occurred: $e')),
+        );
+      } finally {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -160,7 +219,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
               // Save Button
               ElevatedButton(
-                onPressed: _saveProfile,
+                onPressed: _isLoading ? null : _saveProfile,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.redAccent,
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -168,10 +227,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text(
-                  'Save Changes',
-                  style: TextStyle(fontSize: 16, color: Colors.white),
-                ),
+                child: _isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text(
+                        'Save Changes',
+                        style: TextStyle(fontSize: 16, color: Colors.white),
+                      ),
               ),
             ],
           ),

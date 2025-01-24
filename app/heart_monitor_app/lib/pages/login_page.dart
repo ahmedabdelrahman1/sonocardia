@@ -1,4 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../app_animations.dart';
 import '../doctor pages/Doctor_Dashboard.dart';
@@ -15,59 +17,72 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  bool _isLoading = false; // To show loading indicator
 
-  void _login() {
-    const String patientUsername = 'ragy';
-    const String patientPassword = '123';
-    const String doctorUsername = 'doc';
-    const String doctorPassword = '123';
-
+  void _login() async {
     if (_formKey.currentState?.validate() ?? false) {
-      if (_usernameController.text == doctorUsername &&
-          _passwordController.text == doctorPassword) {
-        Navigator.push(
-          context,
-          createSlideRoute(const DoctorDashboardPage()), // Use custom slide transition
+      setState(() {
+        _isLoading = true;
+      });
+
+      try {
+        // Sign in with email and password using Firebase Auth
+        final UserCredential userCredential =
+            await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: _emailController.text.trim(),
+          password: _passwordController.text.trim(),
         );
-      } else if (_usernameController.text == patientUsername &&
-          _passwordController.text == patientPassword) {
-        Navigator.push(
-          context,
-          createSlideRoute(const HomePage()), // Use custom slide transition
+
+        // Get the user ID
+        final String userId = userCredential.user!.uid;
+
+        // Fetch user role from Firestore
+        final DocumentSnapshot userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(userId)
+            .get();
+
+        final String role = userDoc['role'];
+
+        // Navigate to the appropriate page based on the user's role
+        if (role == 'doctor') {
+          Navigator.pushReplacement(
+            context,
+            createSlideRoute(const DoctorDashboardPage()),
+          );
+        } else if (role == 'patient') {
+          Navigator.pushReplacement(
+            context,
+            createSlideRoute(const HomePage()),
+          );
+        }
+      } on FirebaseAuthException catch (e) {
+        // Handle login errors
+        String errorMessage = 'Login failed. Please try again.';
+        if (e.code == 'user-not-found') {
+          errorMessage = 'No user found with this email.';
+        } else if (e.code == 'wrong-password') {
+          errorMessage = 'Incorrect password.';
+        } else if (e.code == 'invalid-email') {
+          errorMessage = 'The email address is invalid.';
+        } else if (e.code == 'network-request-failed') {
+          errorMessage = 'A network error occurred. Please check your internet connection.';
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorMessage)),
         );
-      } else {
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(
-              'Login Failed',
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            content: Text(
-              'Incorrect username or password.',
-              style: GoogleFonts.poppins(),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _usernameController.clear();
-                  _passwordController.clear();
-                },
-                child: Text(
-                  'Try Again',
-                  style: GoogleFonts.poppins(
-                    color: const Color(0xFFFF4C4C), // Heart Red
-                  ),
-                ),
-              ),
-            ],
-          ),
+      } catch (e) {
+        // Handle other errors
+        print('Error: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('An error occurred: $e')),
         );
+      } finally {
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
   }
@@ -105,11 +120,11 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 40),
 
-              // Username Field
+              // Email Field
               TextFormField(
-                controller: _usernameController,
+                controller: _emailController,
                 decoration: InputDecoration(
-                  labelText: 'Username',
+                  labelText: 'Email',
                   labelStyle: GoogleFonts.poppins(
                     color: Colors.grey[700],
                   ),
@@ -120,11 +135,15 @@ class _LoginPageState extends State<LoginPage> {
                     borderSide: BorderSide.none,
                   ),
                   prefixIcon:
-                      const Icon(Icons.person, color: Color(0xFFFF4C4C)),
+                      const Icon(Icons.email, color: Color(0xFFFF4C4C)),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your username';
+                    return 'Please enter your email';
+                  }
+                  if (!RegExp(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+                      .hasMatch(value)) {
+                    return 'Please enter a valid email';
                   }
                   return null;
                 },
@@ -158,10 +177,24 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 30),
 
               // Login Button (Animated)
-              AnimatedButton(
-                text: 'Login',
-                color: const Color(0xFFFF4C4C), // Heart Red
-                onPressed: _login,
+              ElevatedButton(
+                onPressed: _isLoading ? null : _login,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF4C4C), // Heart Red
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: _isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : Text(
+                        'Login',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          color: Colors.white,
+                        ),
+                      ),
               ),
               const SizedBox(height: 16),
 

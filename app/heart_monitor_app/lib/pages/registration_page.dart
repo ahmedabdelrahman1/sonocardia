@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart'; // Import Firebase Auth
-import 'package:cloud_firestore/cloud_firestore.dart'; // Import Firestore
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key});
@@ -15,36 +15,66 @@ class _RegistrationPageState extends State<RegistrationPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  // List of available doctors
-  final List<String> _doctors = [
-    'Dr. Sarah Johnson - Cardiologist',
-    'Dr. James Brown - General Physician',
-    'Dr. Emily Davis - Neurologist',
-    'Dr. Michael Smith - Pediatrician',
-  ];
-
-  // Selected doctor
+  // List of available doctors (fetched from Firestore)
+  List<String> _doctors = [];
   String? _selectedDoctor;
 
-  // Firebase Auth instance
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  // Role selection
+  String? _selectedRole; // 'patient' or 'doctor'
+  bool _isLoading = false; // To show loading indicator
 
-  // Firestore instance
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  @override
+  void initState() {
+    super.initState();
+    _fetchDoctors(); // Fetch doctors from Firestore
+  }
+
+  // Fetch doctors from Firestore
+  Future<void> _fetchDoctors() async {
+    try {
+      final QuerySnapshot snapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('role', isEqualTo: 'doctor')
+          .get();
+
+      setState(() {
+        _doctors = snapshot.docs
+            .map((doc) => '${doc['name']}')
+            .toList();
+      });
+    } catch (e) {
+      print('Error fetching doctors: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error fetching doctors: $e')),
+      );
+    }
+  }
 
   void _register() async {
     if (_formKey.currentState?.validate() ?? false) {
-      if (_selectedDoctor == null) {
+      if (_selectedRole == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a role.')),
+        );
+        return;
+      }
+
+      // If the user is a patient, ensure a doctor is selected
+      if (_selectedRole == 'patient' && _selectedDoctor == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please select a doctor.')),
         );
         return;
       }
 
+      setState(() {
+        _isLoading = true;
+      });
+
       try {
-        // Create user with email and password
+        // Create user with email and password using Firebase Auth
         final UserCredential userCredential =
-            await _auth.createUserWithEmailAndPassword(
+            await FirebaseAuth.instance.createUserWithEmailAndPassword(
           email: _emailController.text.trim(),
           password: _passwordController.text.trim(),
         );
@@ -53,21 +83,18 @@ class _RegistrationPageState extends State<RegistrationPage> {
         final String userId = userCredential.user!.uid;
 
         // Save user data to Firestore
-        await _firestore.collection('users').doc(userId).set({
+        await FirebaseFirestore.instance.collection('users').doc(userId).set({
           'userId': userId,
           'name': _nameController.text.trim(),
           'email': _emailController.text.trim(),
-          'role': 'patient', // Default role for registered users
-          'assignedDoctor': _selectedDoctor,
+          'role': _selectedRole, // 'patient' or 'doctor'
+          'assignedDoctor': _selectedRole == 'patient' ? _selectedDoctor : null,
           'createdAt': Timestamp.now(), // Add a timestamp
         });
 
         // Navigate to the home page after successful registration
-        Navigator.pushReplacementNamed(context, '/home');
+        Navigator.pushReplacementNamed(context, '/login');
       } on FirebaseAuthException catch (e) {
-        // Log the error code for debugging
-        print('FirebaseAuthException: ${e.code}');
-
         // Handle registration errors
         String errorMessage = 'Registration failed. Please try again.';
         if (e.code == 'weak-password') {
@@ -88,6 +115,10 @@ class _RegistrationPageState extends State<RegistrationPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('An error occurred: $e')),
         );
+      } finally {
+        setState(() {
+          _isLoading = false;
+        });
       }
     }
   }
@@ -132,6 +163,42 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 ),
               ),
 
+              // Role Selection (Patient or Doctor)
+              const Text(
+                "Select Your Role",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: RadioListTile<String>(
+                      title: const Text('Patient'),
+                      value: 'patient',
+                      groupValue: _selectedRole,
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedRole = value;
+                        });
+                      },
+                    ),
+                  ),
+                  Expanded(
+                    child: RadioListTile<String>(
+                      title: const Text('Doctor'),
+                      value: 'doctor',
+                      groupValue: _selectedRole,
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedRole = value;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
               // Registration Form Fields
               _buildInputField(
                 controller: _nameController,
@@ -175,42 +242,44 @@ class _RegistrationPageState extends State<RegistrationPage> {
               ),
               const SizedBox(height: 16),
 
-              // Doctor Selection Dropdown
-              const Text(
-                "Select Your Doctor",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                value: _selectedDoctor,
-                items: _doctors
-                    .map((doctor) => DropdownMenuItem<String>(
-                          value: doctor,
-                          child: Text(doctor),
-                        ))
-                    .toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _selectedDoctor = value;
-                  });
-                },
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.grey[100],
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
+              // Doctor Selection Dropdown (only for patients)
+              if (_selectedRole == 'patient') ...[
+                const Text(
+                  "Select Your Doctor",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
-                hint: const Text('Select a doctor'),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: _selectedDoctor,
+                  items: _doctors
+                      .map((doctor) => DropdownMenuItem<String>(
+                            value: doctor,
+                            child: Text(doctor),
+                          ))
+                      .toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      _selectedDoctor = value;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.grey[100],
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  hint: const Text('Select a doctor'),
+                ),
+                const SizedBox(height: 20),
+              ],
 
               // Register Button
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: ElevatedButton(
-                  onPressed: _register,
+                  onPressed: _isLoading ? null : _register,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.redAccent,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -218,10 +287,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
-                    'Register',
-                    style: TextStyle(fontSize: 18, color: Colors.white),
-                  ),
+                  child: _isLoading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text(
+                          'Register',
+                          style: TextStyle(fontSize: 18, color: Colors.white),
+                        ),
                 ),
               ),
 

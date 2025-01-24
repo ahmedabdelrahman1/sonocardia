@@ -75,5 +75,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'heart-dbc30.firebasestorage.app',
     measurementId: 'G-05L8BLQR9Q',
   );
-
 }

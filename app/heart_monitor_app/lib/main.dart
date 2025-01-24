@@ -1,37 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart'; // Import Firebase Core
-import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart'; // For custom fonts
-import 'firebase_options.dart'; // Import Firebase Options
-import 'theme_provider.dart';
-import 'pages/login_page.dart';
-import 'pages/registration_page.dart';
-import 'pages/home_page.dart';
-import 'pages/recording_page.dart';
-import 'pages/profile_page.dart';
-import 'pages/history_page.dart';
-import 'pages/Doctor_Consultation.dart';
-import 'doctor pages/Doctor_Dashboard.dart';
-import 'doctor pages/Detailed_Patient.dart';
-import 'doctor pages/Manage_Patients.dart';
-import 'pages/settings_page.dart';
-import 'pages/forgot_password_page.dart';
-import 'doctor pages/patient_analytics_page.dart'; // Import the Patient Analytics Page
-import 'pages/chat_page.dart'; // Import the Chat Page
+import 'firebase_options.dart'; // Import Firebase Options (generated file)
+import 'package:provider/provider.dart'; // For state management (if using Provider)
+import 'theme_provider.dart'; // Import your ThemeProvider (if using themes)
+import 'pages/login_page.dart'; // Import your LoginPage
+import 'pages/registration_page.dart'; // Import your RegistrationPage
+import 'pages/home_page.dart'; // Import your HomePage
+import 'pages/recording_page.dart'; // Import your RecordingPage
+import 'pages/profile_page.dart'; // Import your ProfilePage
+import 'pages/history_page.dart'; // Import your HistoryPage
+import 'pages/Doctor_Consultation.dart'; // Import your DoctorConsultationPage
+import 'doctor pages/Doctor_Dashboard.dart'; // Import your DoctorDashboardPage
+import 'doctor pages/Detailed_Patient.dart'; // Import your PatientDetailsPage
+import 'doctor pages/Manage_Patients.dart'; // Import your ManagePatientsPage
+import 'pages/settings_page.dart'; // Import your SettingsPage
+import 'pages/forgot_password_page.dart'; // Import your ForgotPasswordPage
+import 'doctor pages/patient_analytics_page.dart'; // Import your PatientAnalyticsPage
+import 'pages/chat_page.dart'; // Import your ChatPage
+import 'package:logger/logger.dart'; // For logging
+
+final logger = Logger();
 
 void main() async {
   // Ensure Flutter is initialized
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase with the correct options
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  // Initialize Firebase with error handling
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    logger.e('Firebase initialization failed: $e');
+  }
 
   // Run the app
   runApp(
     ChangeNotifierProvider(
-      create: (_) => ThemeProvider(),
+      create: (_) => ThemeProvider(), // Provide your ThemeProvider
       child: const HeartMonitorApp(),
     ),
   );
@@ -47,53 +53,53 @@ class HeartMonitorApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Heart Monitor App',
-      theme: _buildLightTheme(),
-      darkTheme: _buildDarkTheme(),
-      themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      initialRoute: '/login',
+      theme: AppThemes.lightTheme(), // Light theme
+      darkTheme: AppThemes.darkTheme(), // Dark theme
+      themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light, // Theme mode
+      home: FutureBuilder(
+        future: Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        ),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done) {
+            return const LoginPage(); // Navigate to LoginPage after initialization
+          }
+          return const SplashScreen(); // Show splash screen while initializing
+        },
+      ),
       onGenerateRoute: (settings) {
-        switch (settings.name) {
-          case '/login':
-            return _createRoute(const LoginPage());
-          case '/register':
-            return _createRoute(const RegistrationPage());
-          case '/home':
-            return _createRoute(const HomePage());
-          case '/record':
-            return _createRoute(const RecordingPage());
-          case '/profile':
-            return _createRoute(const ProfilePage());
-          case '/history':
-            return _createRoute(const HistoryPage());
-          case '/DoctorConsultation':
-            return _createRoute(const DoctorConsultationPage());
-          case '/doctorDashboard':
-            return _createRoute(const DoctorDashboardPage());
-          case '/detailedPatient':
-            return _createRoute(const PatientDetailsPage());
-          case '/managePatients':
-            return _createRoute(const ManagePatientsPage());
-          case '/settings':
-            return _createRoute(const SettingsPage());
-          case '/forgetpass':
-            return _createRoute(ForgotPasswordPage());
-          case '/patientAnalytics':
-            return _createRoute(PatientAnalyticsPage());
-          case '/chat':
-            return _createRoute(const ChatPage(recipientName: 'Dr. Smith'));
-          default:
-            return null;
+        final routes = <String, WidgetBuilder>{
+          '/login': (context) => const LoginPage(),
+          '/register': (context) => const RegistrationPage(),
+          '/home': (context) => const HomePage(),
+          '/record': (context) => const RecordingPage(),
+          '/profile': (context) => const ProfilePage(),
+          '/history': (context) => const HistoryPage(),
+          '/DoctorConsultation': (context) => const DoctorConsultationPage(),
+          '/doctorDashboard': (context) => const DoctorDashboardPage(),
+          '/detailedPatient': (context) => const PatientDetailsPage(),
+          '/managePatients': (context) => const ManagePatientsPage(),
+          '/settings': (context) => const SettingsPage(),
+          '/forgetpass': (context) =>  ForgotPasswordPage(),
+          '/patientAnalytics': (context) =>  PatientAnalyticsPage(),
+          '/chat': (context) => const ChatPage(recipientName: 'Dr. Smith'),
+        };
+
+        final builder = routes[settings.name];
+        if (builder != null) {
+          return _createRoute(builder(context));
         }
+        return null;
       },
     );
   }
 
-  // Custom page transition
+  // Custom page transition (slide from right to left)
   PageRouteBuilder _createRoute(Widget page) {
     return PageRouteBuilder(
       pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        const begin = Offset(1.0, 0.0);
+        const begin = Offset(1.0, 0.0); // Slide from right to left
         const end = Offset.zero;
         const curve = Curves.easeInOut;
         var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
@@ -106,9 +112,25 @@ class HeartMonitorApp extends StatelessWidget {
       },
     );
   }
+}
 
-  // Light Theme
-  ThemeData _buildLightTheme() {
+// Splash Screen
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+  }
+}
+
+// Theme Definitions
+class AppThemes {
+  static ThemeData lightTheme() {
     return ThemeData(
       brightness: Brightness.light,
       primaryColor: const Color(0xFFFF4C4C), // Heart Red
@@ -127,18 +149,16 @@ class HeartMonitorApp extends StatelessWidget {
         foregroundColor: Colors.white, // White text/icons
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: GoogleFonts.poppins(
+        titleTextStyle: const TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
       ),
-      textTheme: GoogleFonts.poppinsTextTheme(
-        const TextTheme(
-          bodyLarge: TextStyle(color: Color(0xFF495057)), // Charcoal Gray
-          bodyMedium: TextStyle(color: Color(0xFF495057)), // Charcoal Gray
-          titleLarge: TextStyle(color: Color(0xFF495057)), // Charcoal Gray
-          titleMedium: TextStyle(color: Color(0xFF495057)), // Charcoal Gray
-        ),
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(color: Color(0xFF495057)), // Charcoal Gray
+        bodyMedium: TextStyle(color: Color(0xFF495057)), // Charcoal Gray
+        titleLarge: TextStyle(color: Color(0xFF495057)), // Charcoal Gray
+        titleMedium: TextStyle(color: Color(0xFF495057)), // Charcoal Gray
       ),
       cardTheme: CardTheme(
         color: Colors.white,
@@ -158,8 +178,7 @@ class HeartMonitorApp extends StatelessWidget {
     );
   }
 
-  // Dark Theme
-  ThemeData _buildDarkTheme() {
+  static ThemeData darkTheme() {
     return ThemeData(
       brightness: Brightness.dark,
       primaryColor: const Color(0xFFD64040), // Deep Heart Red
@@ -167,7 +186,7 @@ class HeartMonitorApp extends StatelessWidget {
         primary: Color(0xFFD64040), // Deep Heart Red
         secondary: Color(0xFF0056B3), // Midnight Blue
         surface: Color(0xFF121212), // Dark Charcoal
-        background: Color.fromARGB(255, 18, 18, 18), // Dark Charcoal
+        background: Color(0xFF121212), // Dark Charcoal
         onPrimary: Colors.white, // Text on primary color
         onSecondary: Colors.white, // Text on secondary color
         onSurface: Color(0xFFB0B0B0), // Soft Gray
@@ -178,18 +197,16 @@ class HeartMonitorApp extends StatelessWidget {
         foregroundColor: Colors.white, // White text/icons
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: GoogleFonts.poppins(
+        titleTextStyle: const TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
       ),
-      textTheme: GoogleFonts.poppinsTextTheme(
-        const TextTheme(
-          bodyLarge: TextStyle(color: Color(0xFFB0B0B0)), // Soft Gray
-          bodyMedium: TextStyle(color: Color(0xFFB0B0B0)), // Soft Gray
-          titleLarge: TextStyle(color: Color(0xFFB0B0B0)), // Soft Gray
-          titleMedium: TextStyle(color: Color(0xFFB0B0B0)), // Soft Gray
-        ),
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(color: Color(0xFFB0B0B0)), // Soft Gray
+        bodyMedium: TextStyle(color: Color(0xFFB0B0B0)), // Soft Gray
+        titleLarge: TextStyle(color: Color(0xFFB0B0B0)), // Soft Gray
+        titleMedium: TextStyle(color: Color(0xFFB0B0B0)), // Soft Gray
       ),
       cardTheme: CardTheme(
         color: const Color(0xFF303030), // Light Gray Highlights
