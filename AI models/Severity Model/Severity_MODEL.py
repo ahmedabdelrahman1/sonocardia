@@ -148,3 +148,5 @@ xgb_model.fit(X_train_flat, np.argmax(y_train, axis=1))
 xgb_predictions = xgb_model.predict(X_test_flat)
 xgb_accuracy = accuracy_score(np.argmax(y_test, axis=1), xgb_predictions)
 print(f"XGBoost Accuracy: {xgb_accuracy * 100:.2f}%")
+
+#
