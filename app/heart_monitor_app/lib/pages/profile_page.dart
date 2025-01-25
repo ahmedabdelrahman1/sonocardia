@@ -64,6 +64,62 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  // Function to delete the user account
+  Future<void> _deleteAccount() async {
+    final User? user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No user is logged in.')),
+      );
+      return;
+    }
+
+    try {
+      // Delete user data from Firestore
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
+
+      // Delete user from Firebase Authentication
+      await user.delete();
+
+      // Navigate to the login page after deletion
+      Navigator.pushReplacementNamed(context, '/login');
+    } catch (e) {
+      print('Error deleting account: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to delete account: $e')),
+      );
+    }
+  }
+
+  // Show a confirmation dialog before deleting the account
+  Future<void> _showDeleteAccountDialog() async {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false, // User must tap a button to close the dialog
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Delete Account'),
+          content: const Text('Are you sure you want to delete your account? This action cannot be undone.'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Close the dialog
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(context).pop(); // Close the dialog
+                await _deleteAccount(); // Delete the account
+              },
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -199,6 +255,21 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       icon: const Icon(Icons.logout),
                       label: const Text('Log Out', style: TextStyle(fontSize: 16)),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Delete Account Button
+                    ElevatedButton.icon(
+                      onPressed: _showDeleteAccountDialog,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red[900],
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.delete, color: Colors.white),
+                      label: const Text('Delete Account', style: TextStyle(fontSize: 16, color: Colors.white)),
                     ),
                   ],
                 ),

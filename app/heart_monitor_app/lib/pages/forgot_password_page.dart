@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class ForgotPasswordPage extends StatelessWidget {
   final TextEditingController _emailController = TextEditingController();
 
   ForgotPasswordPage({Key? key}) : super(key: key);
 
-  void _submitEmail(BuildContext context) {
-    final email = _emailController.text;
+  // Function to submit the email and send a password reset link
+  Future<void> _submitEmail(BuildContext context) async {
+    final email = _emailController.text.trim();
 
     if (email.isEmpty) {
       // Show an error if the email field is empty
@@ -16,13 +18,39 @@ class ForgotPasswordPage extends StatelessWidget {
       return;
     }
 
-    // Simulate sending a password reset email
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Password reset email sent to $email')),
-    );
+    try {
+      // Send a password reset email using Firebase Authentication
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
 
-    // Clear the email field
-    _emailController.clear();
+      // Show a success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Password reset email sent to $email')),
+      );
+
+      // Clear the email field
+      _emailController.clear();
+    } on FirebaseAuthException catch (e) {
+      // Handle errors
+      String errorMessage;
+      switch (e.code) {
+        case 'invalid-email':
+          errorMessage = 'The email address is not valid.';
+          break;
+        case 'user-not-found':
+          errorMessage = 'No user found with this email address.';
+          break;
+        default:
+          errorMessage = 'An error occurred. Please try again.';
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorMessage)),
+      );
+    } catch (e) {
+      // Handle unexpected errors
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('An unexpected error occurred. Please try again.')),
+      );
+    }
   }
 
   @override
