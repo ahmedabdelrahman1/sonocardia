@@ -15,6 +15,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String name = "Loading...";
   String email = "Loading...";
   String phone = "Loading...";
+  String gender = "Loading...";
   String? profileImageUrl;
   bool _isLoading = true; // To show loading state
 
@@ -46,6 +47,7 @@ class _ProfilePageState extends State<ProfilePage> {
           name = userDoc['name'] ?? 'No Name';
           email = userDoc['email'] ?? 'No Email';
           phone = userDoc['phone'] ?? 'No Phone';
+          gender = userDoc['gender'] ?? 'No Gender';
           // profileImageUrl = userDoc['profileImageUrl'];
           _isLoading = false;
         });
@@ -123,7 +125,8 @@ class _ProfilePageState extends State<ProfilePage> {
                               name: name,
                               email: email,
                               phone: phone,
-                              profileImageUrl: profileImageUrl,
+                              gender: gender,
+                              // profileImageUrl: profileImageUrl,
                             ),
                           ),
                         );
@@ -134,7 +137,8 @@ class _ProfilePageState extends State<ProfilePage> {
                             name = updatedProfile['name'];
                             email = updatedProfile['email'];
                             phone = updatedProfile['phone'];
-                            profileImageUrl = updatedProfile['profileImageUrl'];
+                            gender = updatedProfile['gender'];
+                            // profileImageUrl = updatedProfile['profileImageUrl'];
                           });
                         }
                       },
@@ -173,6 +177,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             _buildProfileDetailRow('Name:', name),
                             _buildProfileDetailRow('Email:', email),
                             _buildProfileDetailRow('Phone:', phone),
+                            _buildProfileDetailRow('Gender:', gender),
                           ],
                         ),
                       ),

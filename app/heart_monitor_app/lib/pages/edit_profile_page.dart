@@ -8,6 +8,7 @@ class EditProfilePage extends StatefulWidget {
   final String name;
   final String email;
   final String phone;
+  final String gender;
   final String? profileImageUrl;
 
   const EditProfilePage({
@@ -15,6 +16,7 @@ class EditProfilePage extends StatefulWidget {
     required this.name,
     required this.email,
     required this.phone,
+    required this.gender,
     this.profileImageUrl,
   }) : super(key: key);
 
@@ -30,6 +32,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final TextEditingController _passwordController = TextEditingController();
 
   File? _profileImage;
+  String? _selectedGender;
   bool _isLoading = false; // To show loading indicator
 
   @override
@@ -38,6 +41,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _nameController.text = widget.name;
     _emailController.text = widget.email;
     _phoneController.text = widget.phone;
+    _selectedGender = widget.gender; // Initialize gender
   }
 
   Future<void> _pickImage() async {
@@ -80,6 +84,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           'name': _nameController.text.trim(),
           'email': _emailController.text.trim(),
           'phone': _phoneController.text.trim(),
+          'gender': _selectedGender,
           // Add logic to upload profile image if needed
         });
 
@@ -88,8 +93,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
           const SnackBar(content: Text('Profile updated successfully!')),
         );
 
-        // Navigate back to the previous screen
-        Navigator.pop(context);
+        // Return updated profile data to the previous screen
+        Navigator.pop(context, {
+          'name': _nameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'phone': _phoneController.text.trim(),
+          'gender': _selectedGender,
+          'profileImageUrl': _profileImage?.path ?? widget.profileImageUrl,
+        });
       } on FirebaseAuthException catch (e) {
         // Handle errors
         String errorMessage = 'Failed to update profile. Please try again.';
@@ -203,6 +214,36 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+
+              // Gender Dropdown
+              const Text(
+                "Select Your Gender",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedGender,
+                items: const [
+                  DropdownMenuItem(value: 'Male', child: Text('Male')),
+                  DropdownMenuItem(value: 'Female', child: Text('Female')),
+                  DropdownMenuItem(value: 'Other', child: Text('Other')),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _selectedGender = value;
+                  });
+                },
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                hint: const Text('Select your gender'),
               ),
               const SizedBox(height: 16),
 

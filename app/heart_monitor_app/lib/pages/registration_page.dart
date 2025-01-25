@@ -14,6 +14,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
 
   // List of available doctors (fetched from Firestore)
   List<String> _doctors = [];
@@ -21,6 +22,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
 
   // Role selection
   String? _selectedRole; // 'patient' or 'doctor'
+  String? _selectedGender; // 'Male', 'Female', or 'Other'
   bool _isLoading = false; // To show loading indicator
 
   @override
@@ -67,6 +69,14 @@ class _RegistrationPageState extends State<RegistrationPage> {
         return;
       }
 
+      // Ensure gender is selected
+      if (_selectedGender == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select your gender.')),
+        );
+        return;
+      }
+
       setState(() {
         _isLoading = true;
       });
@@ -87,6 +97,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
           'userId': userId,
           'name': _nameController.text.trim(),
           'email': _emailController.text.trim(),
+          'phone': _phoneController.text.trim(),
+          'gender': _selectedGender,
           'role': _selectedRole, // 'patient' or 'doctor'
           'assignedDoctor': _selectedRole == 'patient' ? _selectedDoctor : null,
           'createdAt': Timestamp.now(), // Add a timestamp
@@ -239,6 +251,50 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   }
                   return null;
                 },
+              ),
+              _buildInputField(
+                controller: _phoneController,
+                label: "Phone Number",
+                isPassword: false,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your phone number';
+                  }
+                  if (!RegExp(r"^[0-9]{11}$").hasMatch(value)) {
+                    return 'Please enter a valid 11-digit phone number';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Gender Selection Dropdown
+              const Text(
+                "Select Your Gender",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedGender,
+                items: const [
+                  DropdownMenuItem(value: 'Male', child: Text('Male')),
+                  DropdownMenuItem(value: 'Female', child: Text('Female')),
+                  DropdownMenuItem(value: 'Other', child: Text('Other')),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _selectedGender = value;
+                  });
+                },
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                hint: const Text('Select your gender'),
               ),
               const SizedBox(height: 16),
 
