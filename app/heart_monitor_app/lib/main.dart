@@ -18,6 +18,7 @@ import 'pages/forgot_password_page.dart'; // Import your ForgotPasswordPage
 import 'doctor pages/patient_analytics_page.dart'; // Import your PatientAnalyticsPage
 import 'pages/chat_page.dart'; // Import your ChatPage
 import 'package:logger/logger.dart'; // For logging
+import 'doctor pages/DoctorsPatients.dart'; // Import your DoctorsPatientsPage
 
 final logger = Logger();
 
@@ -83,6 +84,7 @@ class HeartMonitorApp extends StatelessWidget {
           '/forgetpass': (context) =>  ForgotPasswordPage(),
           '/patientAnalytics': (context) =>  PatientAnalyticsPage(),
           '/chat': (context) => const ChatPage(recipientName: 'Dr. Smith'),
+          '/doctorsPatients': (context) => const DoctorsPatientsPage(),
         };
 
         final builder = routes[settings.name];

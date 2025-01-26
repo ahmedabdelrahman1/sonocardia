@@ -40,9 +40,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
           .get();
 
       setState(() {
-        _doctors = snapshot.docs
-            .map((doc) => '${doc['name']}')
-            .toList();
+        _doctors = snapshot.docs.map((doc) => doc['name'] as String).toList();
       });
     } catch (e) {
       print('Error fetching doctors: $e');
@@ -52,89 +50,117 @@ class _RegistrationPageState extends State<RegistrationPage> {
     }
   }
 
-  void _register() async {
-    if (_formKey.currentState?.validate() ?? false) {
-      if (_selectedRole == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select a role.')),
-        );
-        return;
-      }
+  Future<void> _register() async {
+  if (_formKey.currentState?.validate() ?? false) {
+    if (_selectedRole == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a role.')),
+      );
+      return;
+    }
 
-      // If the user is a patient, ensure a doctor is selected
-      if (_selectedRole == 'patient' && _selectedDoctor == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select a doctor.')),
-        );
-        return;
-      }
+    // If the user is a patient, ensure a doctor is selected
+    if (_selectedRole == 'patient' && _selectedDoctor == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a doctor.')),
+      );
+      return;
+    }
 
-      // Ensure gender is selected
-      if (_selectedGender == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select your gender.')),
-        );
-        return;
-      }
+    // Ensure gender is selected
+    if (_selectedGender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select your gender.')),
+      );
+      return;
+    }
 
-      setState(() {
-        _isLoading = true;
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Create user with email and password using Firebase Auth
+      final UserCredential userCredential =
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
+
+      // Get the user ID
+      final String userId = userCredential.user!.uid;
+
+      // Save user data to Firestore
+      await FirebaseFirestore.instance.collection('users').doc(userId).set({
+        'userId': userId,
+        'name': _nameController.text.trim(),
+        'email': _emailController.text.trim(),
+        'phone': _phoneController.text.trim(),
+        'gender': _selectedGender,
+        'role': _selectedRole, // 'patient' or 'doctor'
+        'assignedDoctor': _selectedRole == 'patient' ? _selectedDoctor : null,
+        'status': _selectedRole == 'patient' ? 'pending' : null,
+        'createdAt': Timestamp.now(),
       });
 
-      try {
-        // Create user with email and password using Firebase Auth
-        final UserCredential userCredential =
-            await FirebaseAuth.instance.createUserWithEmailAndPassword(
-          email: _emailController.text.trim(),
-          password: _passwordController.text.trim(),
-        );
+      // If the user is a patient, add them to the doctor's pending list
+      if (_selectedRole == 'patient' && _selectedDoctor != null) {
+        // Fetch the doctor's document ID based on their name
+        final QuerySnapshot doctorSnapshot = await FirebaseFirestore.instance
+            .collection('users')
+            .where('name', isEqualTo: _selectedDoctor)
+            .where('role', isEqualTo: 'doctor')
+            .get();
 
-        // Get the user ID
-        final String userId = userCredential.user!.uid;
+        if (doctorSnapshot.docs.isNotEmpty) {
+          final String doctorId = doctorSnapshot.docs.first.id;
 
-        // Save user data to Firestore
-        await FirebaseFirestore.instance.collection('users').doc(userId).set({
-          'userId': userId,
-          'name': _nameController.text.trim(),
-          'email': _emailController.text.trim(),
-          'phone': _phoneController.text.trim(),
-          'gender': _selectedGender,
-          'role': _selectedRole, // 'patient' or 'doctor'
-          'assignedDoctor': _selectedRole == 'patient' ? _selectedDoctor : null,
-          'createdAt': Timestamp.now(), // Add a timestamp
-        });
-
-        // Navigate to the home page after successful registration
-        Navigator.pushReplacementNamed(context, '/login');
-      } on FirebaseAuthException catch (e) {
-        // Handle registration errors
-        String errorMessage = 'Registration failed. Please try again.';
-        if (e.code == 'weak-password') {
-          errorMessage = 'The password provided is too weak.';
-        } else if (e.code == 'email-already-in-use') {
-          errorMessage = 'The account already exists for that email.';
-        } else if (e.code == 'invalid-email') {
-          errorMessage = 'The email address is invalid.';
-        } else if (e.code == 'network-request-failed') {
-          errorMessage = 'A network error occurred. Please check your internet connection.';
+          await FirebaseFirestore.instance
+              .collection('doctors')
+              .doc(doctorId)
+              .collection('pendingPatients')
+              .doc(userId)
+              .set({
+            'name': _nameController.text.trim(),
+            'email': _emailController.text.trim(),
+            'phone': _phoneController.text.trim(),
+            'gender': _selectedGender,
+            'status': 'pending',
+            'createdAt': Timestamp.now(),
+          });
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMessage)),
-        );
-      } catch (e) {
-        // Handle other errors
-        print('Error: $e');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('An error occurred: $e')),
-        );
-      } finally {
-        setState(() {
-          _isLoading = false;
-        });
       }
+
+      // Navigate to the home page after successful registration
+      Navigator.pushReplacementNamed(context, '/login');
+    } on FirebaseAuthException catch (e) {
+      // Handle registration errors
+      String errorMessage = 'Registration failed. Please try again.';
+      if (e.code == 'weak-password') {
+        errorMessage = 'The password provided is too weak.';
+      } else if (e.code == 'email-already-in-use') {
+        errorMessage = 'The account already exists for that email.';
+      } else if (e.code == 'invalid-email') {
+        errorMessage = 'The email address is invalid.';
+      } else if (e.code == 'network-request-failed') {
+        errorMessage = 'A network error occurred. Please check your internet connection.';
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorMessage)),
+      );
+    } catch (e) {
+      // Handle other errors
+      print('Error: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('An error occurred: $e')),
+      );
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
-
+}
   @override
   Widget build(BuildContext context) {
     return Scaffold(

@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class DoctorDashboardPage extends StatelessWidget {
   const DoctorDashboardPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final User? user = FirebaseAuth.instance.currentUser;
+    final String doctorId = user?.uid ?? '';
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Doctor Dashboard'),
         backgroundColor: Colors.blueAccent,
         elevation: 0,
-        automaticallyImplyLeading: false, // Removes the back icon
-
+        automaticallyImplyLeading: false,
         centerTitle: true,
         actions: [
           IconButton(
@@ -30,7 +34,7 @@ class DoctorDashboardPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Dashboard Header
-              _buildDashboardHeader(context),
+              _buildDashboardHeader(context, doctorId),
               const SizedBox(height: 30),
 
               // Section Title
@@ -67,44 +71,58 @@ class DoctorDashboardPage extends StatelessWidget {
   }
 
   // Dashboard Header Widget
-  Widget _buildDashboardHeader(BuildContext context) {
-    return Card(
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Row(
-          children: [
-            Expanded(
-              child: _buildMetric(
-                context,
-                title: "Total Patients",
-                value: "12",
-                color: Colors.greenAccent,
-                route: '/managePatients',
+  Widget _buildDashboardHeader(BuildContext context, String doctorId) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('doctors')
+          .doc(doctorId)
+          .collection('pendingPatients')
+          .snapshots(),
+      builder: (context, snapshot) {
+        final pendingCount = snapshot.hasData ? snapshot.data!.docs.length : 0;
+
+        return StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection('doctors')
+              .doc(doctorId)
+              .collection('acceptedPatients')
+              .snapshots(),
+          builder: (context, snapshot) {
+            final acceptedCount = snapshot.hasData ? snapshot.data!.docs.length : 0;
+
+            return Card(
+              elevation: 3,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildMetric(
+                        context,
+                        title: "Total Patients",
+                        value: (acceptedCount).toString(),
+                        color: Colors.greenAccent,
+                        route: '/doctorsPatients',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMetric(
+                        context,
+                        title: "Pending Patients",
+                        value: pendingCount.toString(),
+                        color: Colors.redAccent,
+                        route: '/managePatients',
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildMetric(
-                context,
-                title: "New Readings",
-                value: "5",
-                color: Colors.blueAccent,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _buildMetric(
-                context,
-                title: "Pending Cases",
-                value: "3",
-                color: Colors.redAccent,
-              ),
-            ),
-          ],
-        ),
-      ),
+            );
+          },
+        );
+      },
     );
   }
 
