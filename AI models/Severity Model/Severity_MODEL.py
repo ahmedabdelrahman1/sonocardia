@@ -66,8 +66,8 @@ def process_dataset(audio_folder, csv_file, max_length=200):
     return np.array(X), y
 
 # Paths
-audio_folder = "Organized_Patients_final"
-csv_file = "training_data.csv"
+audio_folder = "AI models/Severity Model/Organized_Patients_final"
+csv_file = "AI models/Severity Model/Severity_training_data.csv"
 
 # Load dataset with augmentation
 X, y = process_dataset(audio_folder, csv_file)
