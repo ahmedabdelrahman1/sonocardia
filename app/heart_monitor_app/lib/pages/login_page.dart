@@ -6,7 +6,8 @@ import '../app_animations.dart';
 import '../doctor pages/Doctor_Dashboard.dart';
 import 'forgot_password_page.dart';
 import 'home_page.dart';
-import 'registration_page.dart'; // Import the animations file
+import 'registration_page.dart';
+import 'update_assigned_doctor.dart'; // Import the new page
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -38,13 +39,32 @@ class _LoginPageState extends State<LoginPage> {
         // Get the user ID
         final String userId = userCredential.user!.uid;
 
-        // Fetch user role from Firestore
+        // Fetch user role and status from Firestore
         final DocumentSnapshot userDoc = await FirebaseFirestore.instance
             .collection('users')
             .doc(userId)
             .get();
 
-        final String role = userDoc['role'];
+        // Check if the document exists
+        if (!userDoc.exists) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User document not found.')),
+          );
+          return;
+        }
+
+        // Get role and status with null checks
+        final String role = userDoc['role'] ?? 'patient'; // Default to 'patient' if role is null
+        final String status = userDoc['status'] ?? 'pending'; // Default to 'pending' if status is null
+
+        // Check if the user is a patient and their status is "rejected"
+        if (role == 'patient' && status == 'rejected') {
+          Navigator.pushReplacement(
+            context,
+            createSlideRoute(UpdateAssignedDoctorPage(userId: userId)),
+          );
+          return;
+        }
 
         // Navigate to the appropriate page based on the user's role
         if (role == 'doctor') {
