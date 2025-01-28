@@ -23,6 +23,8 @@ dependencies:
   firebase_storage: ^12.4.1 
   file_picker: ^8.1.7  
   logger: ^2.0.0 # Add this line
+  uuid: ^3.0.7
+
 
 
 dev_dependencies:

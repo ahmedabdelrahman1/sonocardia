@@ -81,9 +81,15 @@ class HeartMonitorApp extends StatelessWidget {
           '/settings': (context) => const SettingsPage(),
           '/forgetpass': (context) => ForgotPasswordPage(),
           '/patientAnalytics': (context) => PatientAnalyticsPage(),
-          '/chat': (context) => const ChatPage(recipientName: 'Dr. Smith'),
           '/doctorsPatients': (context) => const DoctorsPatientsPage(),
           '/updateAssignedDoctor': (context) => UpdateAssignedDoctorPage(userId: settings.arguments as String),
+          '/chat': (context) {
+            final args = settings.arguments as Map<String, dynamic>;
+            return ChatPage(
+              chatId: args['chatId'],
+              recipientName: args['recipientName'],
+            );
+          },
         };
 
         final builder = routes[settings.name];
@@ -119,7 +125,7 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return const Scaffold(
       body: Center(
         child: CircularProgressIndicator(),
       ),
@@ -135,43 +141,6 @@ class AppThemes {
       colorScheme: const ColorScheme.light(
         primary: Color(0xFFFF4C4C),
         secondary: Color(0xFF0078FF),
-        surface: Color(0xFFF8F9FA),
-        background: Color(0xFFF8F9FA),
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
-        onSurface: Color(0xFF495057),
-        onBackground: Color(0xFF495057),
-      ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: const Color(0xFFFF4C4C),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        titleTextStyle: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: Color(0xFF495057)),
-        bodyMedium: TextStyle(color: Color(0xFF495057)),
-        titleLarge: TextStyle(color: Color(0xFF495057)),
-        titleMedium: TextStyle(color: Color(0xFF495057)),
-      ),
-      cardTheme: CardTheme(
-        color: Colors.white,
-        elevation: 3,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-      buttonTheme: const ButtonThemeData(
-        buttonColor: Color(0xFFFF4C4C),
-        textTheme: ButtonTextTheme.primary,
-      ),
-      dividerTheme: const DividerThemeData(
-        color: Color(0xFFE9ECEF),
-        thickness: 1,
       ),
     );
   }
@@ -183,43 +152,6 @@ class AppThemes {
       colorScheme: const ColorScheme.dark(
         primary: Color(0xFFD64040),
         secondary: Color(0xFF0056B3),
-        surface: Color(0xFF121212),
-        background: Color(0xFF121212),
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
-        onSurface: Color(0xFFB0B0B0),
-        onBackground: Color(0xFFB0B0B0),
-      ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: const Color(0xFFD64040),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        titleTextStyle: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: Color(0xFFB0B0B0)),
-        bodyMedium: TextStyle(color: Color(0xFFB0B0B0)),
-        titleLarge: TextStyle(color: Color(0xFFB0B0B0)),
-        titleMedium: TextStyle(color: Color(0xFFB0B0B0)),
-      ),
-      cardTheme: CardTheme(
-        color: const Color(0xFF303030),
-        elevation: 3,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-      buttonTheme: const ButtonThemeData(
-        buttonColor: Color(0xFFD64040),
-        textTheme: ButtonTextTheme.primary,
-      ),
-      dividerTheme: const DividerThemeData(
-        color: Color(0xFF303030),
-        thickness: 1,
       ),
     );
   }

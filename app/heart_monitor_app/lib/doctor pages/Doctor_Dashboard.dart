@@ -2,8 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-class DoctorDashboardPage extends StatelessWidget {
+import '../pages/chat_page.dart';
+
+class DoctorDashboardPage extends StatefulWidget {
   const DoctorDashboardPage({super.key});
+
+  @override
+  State<DoctorDashboardPage> createState() => _DoctorDashboardPageState();
+}
+
+class _DoctorDashboardPageState extends State<DoctorDashboardPage>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -14,63 +36,122 @@ class DoctorDashboardPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Doctor Dashboard'),
         backgroundColor: Colors.blueAccent,
-        elevation: 0,
-        automaticallyImplyLeading: false,
         centerTitle: true,
+        elevation: 0,
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: const [
+            Tab(text: 'Dashboard'),
+            Tab(text: 'Chats'),
+          ],
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
-              Navigator.pushNamedAndRemoveUntil(
-                  context, '/login', (route) => false);
+              FirebaseAuth.instance.signOut();
+              Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
             },
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Dashboard Header
-              _buildDashboardHeader(context, doctorId),
-              const SizedBox(height: 30),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildDashboard(context, doctorId), // Dashboard Screen
+          _buildChatList(context), // Chats Screen
+        ],
+      ),
+    );
+  }
 
-              // Section Title
-              const Text(
-                "Patient Consultations",
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-
-              // Patient Cards
-              _buildPatientCard(
-                context,
-                name: "John Doe",
-                description: "Experiencing irregular heartbeats.",
-                status: "Pending",
-              ),
-              _buildPatientCard(
-                context,
-                name: "Jane Smith",
-                description: "Mild chest pain after exercise.",
-                status: "In Progress",
-              ),
-              _buildPatientCard(
-                context,
-                name: "Alice Johnson",
-                description: "Reports dizziness and fatigue.",
-                status: "Completed",
-              ),
-            ],
-          ),
+  Widget _buildDashboard(BuildContext context, String doctorId) {
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildDashboardHeader(context, doctorId),
+            const SizedBox(height: 30),
+            const Text(
+              "Patient Consultations",
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            _buildPatientCard(
+              context,
+              name: "John Doe",
+              description: "Experiencing irregular heartbeats.",
+              status: "Pending",
+            ),
+            _buildPatientCard(
+              context,
+              name: "Jane Smith",
+              description: "Mild chest pain after exercise.",
+              status: "In Progress",
+            ),
+            _buildPatientCard(
+              context,
+              name: "Alice Johnson",
+              description: "Reports dizziness and fatigue.",
+              status: "Completed",
+            ),
+          ],
         ),
       ),
     );
   }
 
-  // Dashboard Header Widget
+  Widget _buildChatList(BuildContext context) {
+    final User? user = FirebaseAuth.instance.currentUser;
+    final String doctorId = user?.uid ?? '';
+
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('chats')
+          .where('doctorId', isEqualTo: doctorId)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return const Center(child: Text("No chats available."));
+        }
+
+        final chatDocs = snapshot.data!.docs;
+
+        return ListView.builder(
+          itemCount: chatDocs.length,
+          itemBuilder: (context, index) {
+            final chat = chatDocs[index];
+            final patientName = chat['patientName'] ?? 'Unknown Patient';
+            final chatId = chat.id;
+
+            return ListTile(
+              leading: const Icon(Icons.chat, color: Colors.blueAccent),
+              title: Text(patientName),
+              subtitle: const Text('Tap to view conversation'),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ChatPage(
+                      chatId: chatId,
+                      recipientName: patientName,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildDashboardHeader(BuildContext context, String doctorId) {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
@@ -101,7 +182,7 @@ class DoctorDashboardPage extends StatelessWidget {
                       child: _buildMetric(
                         context,
                         title: "Total Patients",
-                        value: (acceptedCount).toString(),
+                        value: acceptedCount.toString(),
                         color: Colors.greenAccent,
                         route: '/doctorsPatients',
                       ),
@@ -126,20 +207,17 @@ class DoctorDashboardPage extends StatelessWidget {
     );
   }
 
-  // Metric Card
   Widget _buildMetric(
     BuildContext context, {
     required String title,
     required String value,
     required Color color,
-    String? route,
+    required String route,
   }) {
     return GestureDetector(
-      onTap: route != null
-          ? () {
-              Navigator.pushNamed(context, route);
-            }
-          : null,
+      onTap: () {
+        Navigator.pushNamed(context, route);
+      },
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -147,7 +225,10 @@ class DoctorDashboardPage extends StatelessWidget {
             child: Text(
               value,
               style: TextStyle(
-                  fontSize: 24, fontWeight: FontWeight.bold, color: color),
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -162,7 +243,6 @@ class DoctorDashboardPage extends StatelessWidget {
     );
   }
 
-  // Patient Card Widget
   Widget _buildPatientCard(
     BuildContext context, {
     required String name,
