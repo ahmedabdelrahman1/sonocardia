@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import 'chat_page.dart'; // Import the Chat Page
 
 class HomePage extends StatelessWidget {
@@ -7,6 +10,9 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final User? user = FirebaseAuth.instance.currentUser;
+    final String patientId = user?.uid ?? '';
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -99,7 +105,28 @@ class HomePage extends StatelessWidget {
                       title: "Chat",
                       icon: Icons.chat,
                       color: const Color(0xFF9C27B0), // Purple for Chat
-                      route: '/chat',
+                      route: '/chat', // Set the correct route for chat page
+                      onTap: () async {
+                        // Fetch the assigned doctor's chat ID
+                        final chatId = await _getAssignedDoctorChatId(patientId);
+                        if (chatId != null) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ChatPage(
+                                chatId: chatId, // Use the fetched chatId
+                                recipientName: 'Doctor',
+                              ),
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("No assigned doctor found."),
+                            ),
+                          );
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -141,6 +168,28 @@ class HomePage extends StatelessWidget {
     );
   }
 
+  // Fetch the assigned doctor's chat ID from Firestore
+  Future<String?> _getAssignedDoctorChatId(String patientId) async {
+    try {
+      // Fetch the patient's document from the `users` collection
+      final patientSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(patientId)
+          .get();
+
+      if (patientSnapshot.exists) {
+        // Get the chatId from the patient's document
+        final chatId = patientSnapshot.data()?['chatId'];
+        return chatId;
+      } else {
+        return null;
+      }
+    } catch (e) {
+      print('Error fetching chatId: $e');
+      return null;
+    }
+  }
+
   // Quick Action Card Widget
   Widget _buildQuickActionCard({
     required BuildContext context,
@@ -148,6 +197,7 @@ class HomePage extends StatelessWidget {
     required IconData icon,
     required Color color,
     required String route,
+    VoidCallback? onTap,
   }) {
     return Card(
       elevation: 3,
@@ -155,19 +205,7 @@ class HomePage extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: InkWell(
-        onTap: () {
-          if (route == '/chat') {
-            // Navigate to the Chat Page with a default recipient name
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ChatPage(recipientName: 'Patient Name'),
-              ),
-            );
-          } else {
-            Navigator.pushNamed(context, route);
-          }
-        },
+        onTap: onTap ?? () => Navigator.pushNamed(context, route),
         borderRadius: BorderRadius.circular(16),
         child: Container(
           decoration: BoxDecoration(

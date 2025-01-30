@@ -15,17 +15,17 @@ class PatientDetailsPage extends StatelessWidget {
         elevation: 0,
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.chat),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ChatPage(recipientName: 'John Doe'),
-                ),
-              );
-            },
-          ),
+          // IconButton(
+          //   icon: const Icon(Icons.chat),
+          //   onPressed: () {
+          //     Navigator.push(
+          //       context,
+          //       MaterialPageRoute(
+          //         builder: (context) => ChatPage(recipientName: 'John Doe'),
+          //       ),
+          //     );
+          //   },
+          // ),
         ],
       ),
       body: SingleChildScrollView(
