@@ -88,6 +88,7 @@ class HeartMonitorApp extends StatelessWidget {
             return ChatPage(
               chatId: args['chatId'],
               recipientName: args['recipientName'],
+              recipientId: args['recipientId'], // Pass recipientId
             );
           },
         };

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'chat_page.dart'; // Import the Chat Page
 
@@ -107,15 +107,17 @@ class HomePage extends StatelessWidget {
                       color: const Color(0xFF9C27B0), // Purple for Chat
                       route: '/chat', // Set the correct route for chat page
                       onTap: () async {
-                        // Fetch the assigned doctor's chat ID
+                        // Fetch the assigned doctor's chat ID and recipientId
                         final chatId = await _getAssignedDoctorChatId(patientId);
-                        if (chatId != null) {
+                        final recipientId = await _getAssignedDoctorId(patientId);
+                        if (chatId != null && recipientId != null) {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) => ChatPage(
-                                chatId: chatId, // Use the fetched chatId
+                                chatId: chatId,
                                 recipientName: 'Doctor',
+                                recipientId: recipientId,
                               ),
                             ),
                           );
@@ -186,6 +188,28 @@ class HomePage extends StatelessWidget {
       }
     } catch (e) {
       print('Error fetching chatId: $e');
+      return null;
+    }
+  }
+
+  // Fetch the assigned doctor's ID from Firestore
+  Future<String?> _getAssignedDoctorId(String patientId) async {
+    try {
+      // Fetch the patient's document from the `users` collection
+      final patientSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(patientId)
+          .get();
+
+      if (patientSnapshot.exists) {
+        // Get the assigned doctor's ID from the patient's document
+        final doctorId = patientSnapshot.data()?['doctorId'];
+        return doctorId;
+      } else {
+        return null;
+      }
+    } catch (e) {
+      print('Error fetching doctorId: $e');
       return null;
     }
   }

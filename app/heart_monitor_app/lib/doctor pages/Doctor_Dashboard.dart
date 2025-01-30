@@ -129,6 +129,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
             final chat = chatDocs[index];
             final patientName = chat['patientName'] ?? 'Unknown Patient';
             final chatId = chat.id;
+            final patientId = chat['patientId'] ?? '';
 
             return ListTile(
               leading: const Icon(Icons.chat, color: Colors.blueAccent),
@@ -141,6 +142,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                     builder: (context) => ChatPage(
                       chatId: chatId,
                       recipientName: patientName,
+                      recipientId: patientId, // Pass patientId
                     ),
                   ),
                 );
