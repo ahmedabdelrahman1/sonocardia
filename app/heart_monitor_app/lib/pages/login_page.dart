@@ -21,6 +21,8 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false; // To show loading indicator
+  bool isHovering = false;
+  bool _rememberMe = false;
 
   void _login() async {
     if (_formKey.currentState?.validate() ?? false) {
@@ -145,6 +147,7 @@ class _LoginPageState extends State<LoginPage> {
                 controller: _emailController,
                 decoration: InputDecoration(
                   labelText: 'Email',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
                   labelStyle: GoogleFonts.poppins(
                     color: Colors.grey[700],
                   ),
@@ -154,8 +157,7 @@ class _LoginPageState extends State<LoginPage> {
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon:
-                      const Icon(Icons.email, color: Color(0xFFFF4C4C)),
+                  prefixIcon: const Icon(Icons.email, color: Color(0xFFFF4C4C)),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -176,6 +178,7 @@ class _LoginPageState extends State<LoginPage> {
                 obscureText: true,
                 decoration: InputDecoration(
                   labelText: 'Password',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
                   labelStyle: GoogleFonts.poppins(
                     color: Colors.grey[700],
                   ),
@@ -219,31 +222,89 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 16),
 
               // Forgot Password Link
-              TextButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    createSlideRoute(ForgotPasswordPage()), // Use custom slide transition
-                  );
-                },
-                child: const Text('Forgot Password?'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Remember Me checkbox
+                  Row(
+                    children: [
+                      Checkbox(
+                        value: _rememberMe,
+                        onChanged: (bool? value) {
+                          setState(() {
+                            _rememberMe = value ?? false;
+                          });
+                        },
+                        activeColor: const Color(0xFFFF4C4C), // Heart Red to match your theme
+                      ),
+                      Text(
+                        'Remember me',
+                        style: GoogleFonts.poppins(
+                          color: const Color.fromARGB(255, 55, 55, 55),
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                  
+                  // Forgot Password link
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        createSlideRoute(ForgotPasswordPage()),
+                      );
+                    },
+                    child: Text(
+                      'Forgot Password?',
+                      style: GoogleFonts.poppins(
+                        color: const Color.fromARGB(255, 55, 55, 55), // Heart Red to match your theme
+                      ),
+                    ),
+                  ),
+                ],
               ),
 
               // Register Link
               Center(
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      createSlideRoute(const RegistrationPage()), // Use custom slide transition
-                    );
-                  },
-                  child: Text(
-                    'Don’t have an account? Register',
-                    style: GoogleFonts.poppins(
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  onEnter: (_) => setState(() => isHovering = true),
+                  onExit: (_) => setState(() => isHovering = false),
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        createSlideRoute(const RegistrationPage()), // Use custom slide transition
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isHovering ? const Color.fromARGB(255, 255, 241, 241) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: RichText(
+                        text: TextSpan(
+                          text: "Don't have an account? ",
+                          style: GoogleFonts.poppins(
                       color: const Color(0xFFFF4C4C), // Heart Red
+
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: "Register",
+                              style: GoogleFonts.poppins(
+                      color: const Color(0xFFFF4C4C), // Heart Red
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
