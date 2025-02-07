@@ -5,9 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../app_animations.dart';
 import '../doctor pages/Doctor_Dashboard.dart';
 import 'forgot_password_page.dart';
-import 'home_page.dart';
+// import 'home_page.dart';
 import 'registration_page.dart';
-import 'update_assigned_doctor.dart'; // Import the new page
+import 'update_assigned_doctor.dart'; 
+import 'main_screen.dart'; 
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -77,7 +78,7 @@ class _LoginPageState extends State<LoginPage> {
         } else if (role == 'patient') {
           Navigator.pushReplacement(
             context,
-            createSlideRoute(const HomePage()),
+            createSlideRoute(const MainScreen()),
           );
         }
       } on FirebaseAuthException catch (e) {
