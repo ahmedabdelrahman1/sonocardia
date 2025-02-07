@@ -121,7 +121,7 @@ class _LoginPageState extends State<LoginPage> {
               // Header
               const SizedBox(height: 80),
               Text(
-                'Welcome Back!',
+                'Welcome!',
                 style: GoogleFonts.poppins(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,

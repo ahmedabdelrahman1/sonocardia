@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'firebase_options.dart';
 import 'package:provider/provider.dart';
 import 'theme_provider.dart';
@@ -20,6 +21,8 @@ import 'pages/chat_page.dart';
 import 'package:logger/logger.dart';
 import 'doctor pages/DoctorsPatients.dart';
 import 'pages/update_assigned_doctor.dart';
+import 'dart:math';
+import 'dart:async';
 
 final logger = Logger();
 
@@ -61,9 +64,9 @@ class HeartMonitorApp extends StatelessWidget {
         ),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.done) {
-            return const LoginPage();
+            return const SplashScreen();
           }
-          return const SplashScreen();
+          return const Center(child: CircularProgressIndicator());
         },
       ),
       onGenerateRoute: (settings) {
@@ -121,17 +124,207 @@ class HeartMonitorApp extends StatelessWidget {
   }
 }
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: CircularProgressIndicator(),
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _opacityAnimation;
+  final List<Widget> _hearts = [];
+  final Random random = Random();
+  bool _heartsGenerated = false;
+
+  List<double> wavePoints = List.generate(100, (index) => sin(index * 0.1) * 0.5);
+  Timer? _timer;
+  double phase = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(seconds: 1),
+      vsync: this,
+    );
+
+    _scaleAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+    );
+
+    _opacityAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeIn),
+    );
+
+    _controller.forward();
+
+    // Animate waveform
+    _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
+      setState(() {
+        phase += 0.1;
+        wavePoints = List.generate(100, (index) => 
+          sin(index * 0.1 + phase) * 0.5 + 
+          sin(index * 0.2 + phase * 1.2) * 0.3
+        );
+      });
+    });
+
+    // Add automatic navigation after 3 seconds
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => const LoginPage()),
+        );
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_heartsGenerated) {
+      _generateHearts();
+      _heartsGenerated = true;
+    }
+  }
+
+  void _generateHearts() {
+    _hearts.clear();
+    for (int i = 0; i < 20; i++) {
+      _hearts.add(_buildFloatingHeart(i));
+    }
+  }
+
+  Widget _buildFloatingHeart(int index) {
+    final random = Random();
+    return AnimatedPositioned(
+      duration: Duration(milliseconds: 2000 + random.nextInt(2000)),
+      left: MediaQuery.of(context).size.width * (random.nextDouble() * 0.8 + 0.1),
+      top: MediaQuery.of(context).size.height * (random.nextDouble() * 0.8 + 0.1),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 2000),
+        opacity: random.nextDouble() * 0.5 + 0.1,
+        child: Icon(
+          Icons.favorite,
+          color: Colors.red.withAlpha((0.3 * 255).round()),
+          size: 20.0 + random.nextDouble() * 30,
+        ),
       ),
     );
   }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFE6E6),
+      body: Stack(
+        children: [
+          // Waveform background
+          CustomPaint(
+            size: Size(MediaQuery.of(context).size.width, MediaQuery.of(context).size.height),
+            painter: WaveformPainter(wavePoints: wavePoints),
+          ),
+          
+          // Main content
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Logo image
+                Image.asset(
+                  'images/logo_project.png', // Update this path to match your logo's location
+                  width: 150, // Adjust size as needed
+                  height: 150,
+                ),
+                const SizedBox(height: 20),
+                AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, child) {
+                    return Transform.scale(
+                      scale: _scaleAnimation.value,
+                      child: Opacity(
+                        opacity: _opacityAnimation.value,
+                        child: ShaderMask(
+                          shaderCallback: (bounds) => const LinearGradient(
+                            colors: [
+                              Color(0xFFFF0000),
+                              Color(0xFFFF4C4C),
+                            ],
+                          ).createShader(bounds),
+                          child: Text(
+                            'SONOCARDIA',
+                            style: TextStyle(
+                              fontSize: 48,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              letterSpacing: 3,
+                              fontFamily: GoogleFonts.orbitron().fontFamily,
+                              shadows: const [
+                                Shadow(
+                                  color: Colors.black26,
+                                  offset: Offset(2, 2),
+                                  blurRadius: 4,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class WaveformPainter extends CustomPainter {
+  final List<double> wavePoints;
+
+  WaveformPainter({required this.wavePoints});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.red.withOpacity(0.3)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+
+    final path = Path();
+    final width = size.width;
+    final height = size.height;
+    final centerY = height / 2;
+    final spacing = width / (wavePoints.length - 1);
+    final amplitude = height * 0.1;
+
+    path.moveTo(0, centerY + wavePoints[0] * amplitude);
+    
+    for (int i = 1; i < wavePoints.length; i++) {
+      final x = spacing * i;
+      final y = centerY + wavePoints[i] * amplitude;
+      path.lineTo(x, y);
+    }
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
 class AppThemes {
