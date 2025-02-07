@@ -16,10 +16,11 @@ class HomePage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Heart Monitor',
-          style: GoogleFonts.poppins(
+          'SONOCARDIA',
+          style: GoogleFonts.orbitron(
             fontSize: 24,
             fontWeight: FontWeight.bold,
+            color: Colors.white,
           ),
         ),
         backgroundColor: const Color(0xFFFF4C4C), // Heart Red
