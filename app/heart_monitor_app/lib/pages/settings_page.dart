@@ -57,41 +57,6 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-
-            // Admin Dashboard Button
-            Card(
-              elevation: 3,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: InkWell(
-                onTap: () {
-                  Navigator.pushNamed(context, '/adminDashboard');
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Admin Dashboard',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const Icon(
-                        Icons.admin_panel_settings,
-                        color: Color(0xFFFF4C4C), // Heart Red
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // Other settings options...
           ],
         ),
       ),
