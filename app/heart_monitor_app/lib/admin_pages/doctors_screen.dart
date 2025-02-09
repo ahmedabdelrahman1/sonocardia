@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class DoctorsScreen extends StatelessWidget {
   const DoctorsScreen({super.key});
@@ -30,9 +31,9 @@ class DoctorsScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Text(
+                    Text(
                       'Doctors',
-                      style: TextStyle(
+                      style: GoogleFonts.orbitron(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),

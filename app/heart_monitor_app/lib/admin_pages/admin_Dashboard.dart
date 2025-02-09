@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../admin_pages/doctors_screen.dart';
 import '../admin_pages/patients_screen.dart';
 import '../admin_pages/dashboard_screen.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -82,9 +83,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
           },
         ),
         centerTitle: true,
-        title: const Text(
+        title: Text(
           'Admin Dashboard',
-          style: TextStyle(
+          style: GoogleFonts.orbitron(
             color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 24,
@@ -104,7 +105,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           color: const Color(0xFFFF4C4C),
           child: Column(
             children: [
-              const DrawerHeader(
+              DrawerHeader(
                 decoration: BoxDecoration(
                   color: Color(0xFFFF4C4C),
                 ),
@@ -122,7 +123,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     SizedBox(height: 12),
                     Text(
                       'Welcome Admin',
-                      style: TextStyle(
+                      style: GoogleFonts.orbitron(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
