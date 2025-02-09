@@ -15,9 +15,14 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: SingleChildScrollView(
-        //padding: EdgeInsets.all(defaultPadding),
         child: Container(
-          padding: EdgeInsets.all(defaultPadding),
+          padding: EdgeInsets.only(
+            left: defaultPadding,
+            right: defaultPadding,
+            top: defaultPadding,
+            bottom: defaultPadding + (Responsive.isMobile(context) ? 52 : 0),
+          ),
+          color: Colors.white,
           child: Column(
             children: [
               Header(),

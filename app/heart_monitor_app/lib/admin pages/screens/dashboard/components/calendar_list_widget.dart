@@ -23,7 +23,10 @@ class _Empty extends StatelessWidget {
     return const Center(
       child: Text(
         'There are no interviews.',
-        style: TextStyle(fontSize: 14),
+        style: TextStyle(
+          fontSize: 14,
+          color: Colors.black54,
+        ),
       ),
     );
   }
@@ -40,7 +43,13 @@ class _List extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("🔥 Upcoming events"),
+        Text(
+          "🔥 Upcoming events",
+          style: TextStyle(
+            color: Colors.black87,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         SizedBox(
           height: 8,
         ),

@@ -49,7 +49,16 @@ class _CalendarWidgetState extends State<CalendarWidget> {
     
     return Container(
       decoration: BoxDecoration(
-          color: secondaryColor, borderRadius: BorderRadius.circular(10)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
       padding: EdgeInsets.all(10),
       child: Material(
         color: Colors.transparent,
@@ -60,7 +69,11 @@ class _CalendarWidgetState extends State<CalendarWidget> {
               children: [
                 Text(
                   "${DateFormat("MMM, yyyy").format(_focusedDay)}",
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: Colors.black87,
+                  ),
                 ),
                 Row(
                   children: [

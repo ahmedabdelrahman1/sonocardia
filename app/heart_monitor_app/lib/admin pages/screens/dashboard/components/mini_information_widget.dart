@@ -25,59 +25,70 @@ class _MiniInformationWidgetState extends State<MiniInformationWidget> {
       child: Container(
         padding: EdgeInsets.all(defaultPadding),
         decoration: BoxDecoration(
-          color: secondaryColor,
+          color: Colors.white,
           borderRadius: const BorderRadius.all(Radius.circular(10)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: Container(
-                    padding: EdgeInsets.all(defaultPadding * 0.75),
-                    height: 40,
-                    width: 40,
-                    decoration: BoxDecoration(
-                      color: widget.dailyData.color!.withOpacity(0.1),
-                      borderRadius: const BorderRadius.all(Radius.circular(10)),
-                    ),
-                    child: Icon(
-                      widget.dailyData.icon,
-                      color: widget.dailyData.color,
-                      size: 18,
-                    ),
+                Container(
+                  padding: EdgeInsets.all(defaultPadding * 0.75),
+                  height: 45,  // Slightly larger for better visibility
+                  width: 45,
+                  decoration: BoxDecoration(
+                    color: widget.dailyData.color!.withOpacity(0.12),  // Slightly more opaque
+                    borderRadius: const BorderRadius.all(Radius.circular(10)),
+                  ),
+                  child: Icon(
+                    widget.dailyData.icon,
+                    color: widget.dailyData.color,
+                    size: 20,  // Slightly larger icon
                   ),
                 ),
-                DropdownButton(
-                  icon: Icon(Icons.more_vert, size: 18),
-                  underline: SizedBox(),
-                  style: Theme.of(context).textTheme.labelLarge,
-                  value: _value,
-                  items: [
-                    DropdownMenuItem(
-                      child: Text("Daily"),
-                      value: 1,
+                Material(
+                  color: Colors.transparent,
+                  child: DropdownButton(
+                    icon: Icon(Icons.more_vert, size: 20),
+                    underline: SizedBox(),
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w500,  // Medium weight for better readability
                     ),
-                    DropdownMenuItem(
-                      child: Text("Weekly"),
-                      value: 2,
-                    ),
-                    DropdownMenuItem(
-                      child: Text("Monthly"),
-                      value: 3,
-                    ),
-                  ],
-                  onChanged: (int? value) {
-                    setState(() {
-                      _value = value!;
-                    });
-                  },
+                    value: _value,
+                    items: [
+                      DropdownMenuItem(
+                        child: Text("Daily"),
+                        value: 1,
+                      ),
+                      DropdownMenuItem(
+                        child: Text("Weekly"),
+                        value: 2,
+                      ),
+                      DropdownMenuItem(
+                        child: Text("Monthly"),
+                        value: 3,
+                      ),
+                    ],
+                    onChanged: (int? value) {
+                      setState(() {
+                        _value = value!;
+                      });
+                    },
+                  ),
                 ),
               ],
             ),
+            SizedBox(height: defaultPadding),  // Consistent spacing
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -87,11 +98,16 @@ class _MiniInformationWidgetState extends State<MiniInformationWidget> {
                     widget.dailyData.title!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
                   ),
                 ),
-                SizedBox(width: 8),
+                SizedBox(width: defaultPadding),
                 SizedBox(
-                  width: 80,
+                  width: 90,  // Slightly wider for better visualization
+                  height: 35,  // Fixed height for consistency
                   child: LineChartWidget(
                     colors: widget.dailyData.colors,
                     spotsData: widget.dailyData.spots,
@@ -99,34 +115,35 @@ class _MiniInformationWidgetState extends State<MiniInformationWidget> {
                 ),
               ],
             ),
-            SizedBox(height: 8),
+            SizedBox(height: defaultPadding),  // Consistent spacing
             ProgressLine(
               color: widget.dailyData.color!,
               percentage: widget.dailyData.percentage!,
             ),
+            SizedBox(height: defaultPadding * 0.5),  // Smaller spacing for related content
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
                   child: Text(
                     "${widget.dailyData.volumeData}",
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall!
-                        .copyWith(color: Colors.white70),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Colors.white70,
+                      height: 1.5,  // Better line height
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                SizedBox(width: 8),
+                SizedBox(width: defaultPadding),
                 Text(
                   widget.dailyData.totalStorage!,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall!
-                      .copyWith(color: Colors.white),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,  // Medium weight for emphasis
+                  ),
                 ),
               ],
-            )
+            ),
           ],
         ),
       ),

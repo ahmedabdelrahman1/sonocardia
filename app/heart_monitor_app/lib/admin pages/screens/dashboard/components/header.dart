@@ -58,9 +58,16 @@ class ProfileCard extends StatelessWidget {
         vertical: defaultPadding / 2,
       ),
       decoration: BoxDecoration(
-        color: secondaryColor,
+        color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(10)),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: Colors.grey[300]!),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -91,7 +98,7 @@ class SearchField extends StatelessWidget {
       child: TextField(
         decoration: InputDecoration(
           hintText: "Search",
-          fillColor: secondaryColor,
+          fillColor: Colors.grey[100],
           filled: true,
           border: OutlineInputBorder(
             borderSide: BorderSide.none,

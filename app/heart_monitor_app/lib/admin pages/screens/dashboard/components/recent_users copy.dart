@@ -24,38 +24,40 @@ class RecentUsers extends StatelessWidget {
           Text(
             "Recent Users",
             style: Theme.of(context).textTheme.titleMedium,
-
           ),
-          SingleChildScrollView(
-            //scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: double.infinity,
-              child: DataTable(
-                horizontalMargin: 0,
-                columnSpacing: defaultPadding,
-                columns: [
-                  DataColumn(
-                    label: Text("Name Surname"),
+          const SizedBox(height: defaultPadding),
+          Scrollbar(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: double.infinity,
+                child: DataTable(
+                  horizontalMargin: 0,
+                  columnSpacing: defaultPadding,
+                  columns: [
+                    DataColumn(
+                      label: Text("Name Surname"),
+                    ),
+                    DataColumn(
+                      label: Text("Role"),
+                    ),
+                    DataColumn(
+                      label: Text("E-mail"),
+                    ),
+                    DataColumn(
+                      label: Text("Registration Date"),
+                    ),
+                    DataColumn(
+                      label: Text("Likes"),
+                    ),
+                    DataColumn(
+                      label: Text("Operation"),
+                    ),
+                  ],
+                  rows: List.generate(
+                    recentUsers.length,
+                    (index) => recentUserDataRow(recentUsers[index], context),
                   ),
-                  DataColumn(
-                    label: Text("Role"),
-                  ),
-                  DataColumn(
-                    label: Text("E-mail"),
-                  ),
-                  DataColumn(
-                    label: Text("Registration Date"),
-                  ),
-                  DataColumn(
-                    label: Text("Likes"),
-                  ),
-                  DataColumn(
-                    label: Text("Operation"),
-                  ),
-                ],
-                rows: List.generate(
-                  recentUsers.length,
-                  (index) => recentUserDataRow(recentUsers[index], context),
                 ),
               ),
             ),
@@ -108,98 +110,105 @@ DataRow recentUserDataRow(RecentUser userInfo, BuildContext context) {
       DataCell(
         Row(
           children: [
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue.withOpacity(0.5),
-              ),
-              icon: Icon(
-                Icons.edit,
-                size: 14,
-              ),
+            _buildActionButton(
+              icon: Icons.edit,
+              label: "Edit",
+              color: Colors.blue,
               onPressed: () {},
-              // Edit
-              label: Text("Edit"),
             ),
-            SizedBox(
-              width: 6,
-            ),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                 backgroundColor: Colors.green.withOpacity(0.5),
-              ),
-              icon: Icon(
-                Icons.visibility,
-                size: 14,
-              ),
+            const SizedBox(width: 8),
+            _buildActionButton(
+              icon: Icons.visibility,
+              label: "View",
+              color: Colors.green,
               onPressed: () {},
-              //View
-              label: Text("View"),
             ),
-            SizedBox(
-              width: 6,
-            ),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.withOpacity(0.5),
-              ),
-              icon: Icon(Icons.delete),
-              onPressed: () {
-                showDialog(
-                    context: context,
-                    builder: (_) {
-                      return AlertDialog(
-                          title: Center(
-                            child: Text("Confirm Deletion"),
-                          ),
-                          content: Container(
-                            color: secondaryColor,
-                            height: 70,
-                            child: Column(
-                              children: [
-                                Text(
-                                    "Are you sure want to delete '${userInfo.name}'?"),
-                                SizedBox(
-                                  height: 16,
-                                ),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    ElevatedButton.icon(
-                                        icon: Icon(
-                                          Icons.close,
-                                          size: 14,
-                                        ),
-                                        style: ElevatedButton.styleFrom(
-                                             backgroundColor: Colors.grey),
-                                        onPressed: () {
-                                          Navigator.of(context).pop();
-                                        },
-                                        label: Text("Cancel")),
-                                    SizedBox(
-                                      width: 20,
-                                    ),
-                                    ElevatedButton.icon(
-                                        icon: Icon(
-                                          Icons.delete,
-                                          size: 14,
-                                        ),
-                                        style: ElevatedButton.styleFrom(
-                                             backgroundColor: Colors.red),
-                                        onPressed: () {},
-                                        label: Text("Delete"))
-                                  ],
-                                )
-                              ],
-                            ),
-                          ));
-                    });
-              },
-              // Delete
-              label: Text("Delete"),
+            const SizedBox(width: 8),
+            _buildActionButton(
+              icon: Icons.delete,
+              label: "Delete",
+              color: Colors.red,
+              onPressed: () => _showDeleteDialog(context, userInfo),
             ),
           ],
         ),
       ),
     ],
+  );
+}
+
+Widget _buildActionButton({
+  required IconData icon,
+  required String label,
+  required Color color,
+  required VoidCallback onPressed,
+}) {
+  return ElevatedButton.icon(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: color.withOpacity(0.5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    ),
+    icon: Icon(icon, size: 14),
+    onPressed: onPressed,
+    label: Text(label),
+  );
+}
+
+void _showDeleteDialog(BuildContext context, RecentUser userInfo) {
+  showDialog(
+    context: context,
+    builder: (_) => AlertDialog(
+      title: const Text(
+        "Confirm Deletion",
+        textAlign: TextAlign.center,
+      ),
+      content: Container(
+        width: 300,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text("Are you sure want to delete '${userInfo.name}'?"),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildDialogButton(
+                  icon: Icons.close,
+                  label: "Cancel",
+                  color: Colors.grey,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                const SizedBox(width: 16),
+                _buildDialogButton(
+                  icon: Icons.delete,
+                  label: "Delete",
+                  color: Colors.red,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _buildDialogButton({
+  required IconData icon,
+  required String label,
+  required Color color,
+  required VoidCallback onPressed,
+}) {
+  return ElevatedButton.icon(
+    icon: Icon(icon, size: 14),
+    style: ElevatedButton.styleFrom(
+      backgroundColor: color,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    ),
+    onPressed: onPressed,
+    label: Text(label),
   );
 }
