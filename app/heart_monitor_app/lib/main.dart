@@ -23,6 +23,9 @@ import 'doctor pages/DoctorsPatients.dart';
 import 'pages/update_assigned_doctor.dart';
 import 'dart:math';
 import 'dart:async';
+import 'admin pages/screens/dashboard/dashboard_screen.dart';
+
+
 
 final logger = Logger();
 
@@ -95,7 +98,9 @@ class HeartMonitorApp extends StatelessWidget {
               recipientId: args['recipientId'], // Pass recipientId
             );
           },
+          '/adminDashboard': (context) =>  DashboardScreen(),
         };
+
 
         final builder = routes[settings.name];
         if (builder != null) {
