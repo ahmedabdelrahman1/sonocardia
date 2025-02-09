@@ -24,6 +24,7 @@ import 'pages/update_assigned_doctor.dart';
 import 'dart:math';
 import 'dart:async';
 import 'admin_pages/admin_Dashboard.dart';
+import 'admin_pages/setting_dashboard.dart';
 
 
 
@@ -85,7 +86,7 @@ class HeartMonitorApp extends StatelessWidget {
           '/doctorDashboard': (context) => const DoctorDashboardPage(),
           '/detailedPatient': (context) => const PatientDetailsPage(),
           '/managePatients': (context) => const ManagePatientsPage(),
-          '/settings': (context) => const SettingsPage(),
+          '/settings': (context) => const SettingDashboard(),
           '/forgetpass': (context) => ForgotPasswordPage(),
           '/patientAnalytics': (context) => PatientAnalyticsPage(),
           '/doctorsPatients': (context) => const DoctorsPatientsPage(),
