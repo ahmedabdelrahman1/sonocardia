@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class RecordingPage extends StatelessWidget {
   const RecordingPage({super.key});
@@ -7,11 +8,15 @@ class RecordingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Recording',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: GoogleFonts.orbitron(
+            fontSize: 26,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+          ),
         ),
-        backgroundColor: Theme.of(context).primaryColor,
+        backgroundColor: const Color(0xFFFF4C4C),
         elevation: 0,
         centerTitle: true,
       ),
