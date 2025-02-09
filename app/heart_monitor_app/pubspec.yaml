@@ -28,6 +28,7 @@ dependencies:
   uuid: ^3.0.7
   curved_navigation_bar: ^1.0.3
   animated_bottom_navigation_bar: ^1.3.3
+  shared_preferences: ^2.2.2
   
 
   # From smart_admin_dashboard (with adjusted versions where needed)
