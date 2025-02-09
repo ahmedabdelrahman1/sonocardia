@@ -18,95 +18,138 @@ class HomePage extends StatelessWidget {
         title: Text(
           'SONOCARDIA',
           style: GoogleFonts.orbitron(
-            fontSize: 24,
+            fontSize: 28,
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),
         ),
-        backgroundColor: const Color(0xFFFF4C4C), // Heart Red
+        actions: [
+          CircleAvatar(
+            backgroundColor: Colors.white24,
+            child: IconButton(
+              icon: const Icon(Icons.person, color: Colors.white),
+              onPressed: () => Navigator.pushNamed(context, '/profile'),
+            ),
+          ),
+          const SizedBox(width: 16),
+        ],
+        backgroundColor: const Color(0xFFFF4C4C),
         elevation: 0,
         centerTitle: true,
-        automaticallyImplyLeading: false, // Removes the back icon
+        automaticallyImplyLeading: false,
       ),
-      body: SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: MediaQuery.of(context).size.height,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFFFF4C4C).withOpacity(0.1),
+              Colors.white,
+            ],
           ),
+        ),
+        child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Welcome Header
-                Text(
-                  "Welcome Back!",
-                  style: GoogleFonts.poppins(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFFFF4C4C), // Heart Red
+                // Welcome Section with Card
+                Card(
+                  elevation: 8,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      gradient: LinearGradient(
+                        colors: [
+                          const Color(0xFFFF4C4C),
+                          const Color(0xFFFF4C4C).withOpacity(0.8),
+                        ],
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Welcome Back!",
+                          style: GoogleFonts.poppins(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "Monitor your heart health with confidence.",
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            color: Colors.white.withOpacity(0.9),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  "Monitor your heart health with confidence.",
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    color: Colors.grey[600],
+                const SizedBox(height: 24),
+
+                // Quick Actions Section Title
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                  child: Text(
+                    "Quick Actions",
+                    style: GoogleFonts.poppins(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 16),
 
                 // Quick Actions Grid
                 GridView.count(
-                  shrinkWrap: true, // Allow the grid to shrink-wrap its content
-                  physics:
-                      const NeverScrollableScrollPhysics(), // Disable grid scrolling
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
                   crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
+                  crossAxisSpacing: 20,
+                  mainAxisSpacing: 20,
                   children: [
                     _buildQuickActionCard(
                       context: context,
                       title: "Record",
+                      subtitle: "Start recording",
                       icon: Icons.mic,
-                      color: const Color(0xFFFF4C4C), // Heart Red
+                      color: const Color(0xFFFF4C4C),
                       route: '/record',
                     ),
                     _buildQuickActionCard(
                       context: context,
                       title: "History",
+                      subtitle: "View recordings",
                       icon: Icons.history,
-                      color: const Color(0xFF0078FF), // Vital Blue
+                      color: const Color(0xFF0078FF),
                       route: '/history',
                     ),
                     _buildQuickActionCard(
                       context: context,
                       title: "Doctor",
+                      subtitle: "Consultation",
                       icon: Icons.local_hospital,
-                      color: const Color(0xFF3FA96F), // Healing Green
+                      color: const Color(0xFF3FA96F),
                       route: '/DoctorConsultation',
                     ),
                     _buildQuickActionCard(
                       context: context,
-                      title: "Profile",
-                      icon: Icons.person,
-                      color: const Color(0xFFFFC107), // Energy Yellow
-                      route: '/profile',
-                    ),
-                    _buildQuickActionCard(
-                      context: context,
-                      title: "Settings",
-                      icon: Icons.settings,
-                      color: const Color(0xFF00B3A6), // Tranquil Teal
-                      route: '/settings',
-                    ),
-                    _buildQuickActionCard(
-                      context: context,
                       title: "Chat",
+                      subtitle: "Message doctor",
                       icon: Icons.chat,
-                      color: const Color(0xFF9C27B0), // Purple for Chat
-                      route: '/chat', // Set the correct route for chat page
+                      color: const Color(0xFF9C27B0),
+                      route: '/chat',
                       onTap: () async {
                         // Fetch the assigned doctor's chat ID and recipientId
                         final chatId = await _getAssignedDoctorChatId(patientId);
@@ -133,35 +176,69 @@ class HomePage extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 24),
 
-                // Recent Activity Section
-                Text(
-                  "Recent Activity",
-                  style: GoogleFonts.poppins(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFFFF4C4C), // Heart Red
+                // Recent Activity Section with enhanced styling
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.grey.withOpacity(0.1),
+                        spreadRadius: 5,
+                        blurRadius: 10,
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 16),
-                _buildRecentActivityCard(
-                  title: "Recording 1",
-                  date: "Jan 15, 2024",
-                  status: "Normal",
-                  statusColor: Colors.green,
-                ),
-                _buildRecentActivityCard(
-                  title: "Recording 2",
-                  date: "Jan 14, 2024",
-                  status: "Irregular",
-                  statusColor: Colors.orange,
-                ),
-                _buildRecentActivityCard(
-                  title: "Recording 3",
-                  date: "Jan 13, 2024",
-                  status: "Normal",
-                  statusColor: Colors.green,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            "Recent Activity",
+                            style: GoogleFonts.poppins(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pushNamed(context, '/history'),
+                            child: Text(
+                              "See All",
+                              style: GoogleFonts.poppins(
+                                color: const Color(0xFFFF4C4C),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _buildRecentActivityCard(
+                        title: "Recording 1",
+                        date: "Jan 15, 2024",
+                        status: "Normal",
+                        statusColor: Colors.green,
+                      ),
+                      _buildRecentActivityCard(
+                        title: "Recording 2",
+                        date: "Jan 14, 2024",
+                        status: "Irregular",
+                        statusColor: Colors.orange,
+                      ),
+                      _buildRecentActivityCard(
+                        title: "Recording 3",
+                        date: "Jan 13, 2024",
+                        status: "Normal",
+                        statusColor: Colors.green,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -215,31 +292,39 @@ class HomePage extends StatelessWidget {
     }
   }
 
-  // Quick Action Card Widget
+  // Updated Quick Action Card Widget
   Widget _buildQuickActionCard({
     required BuildContext context,
     required String title,
+    String? subtitle,
     required IconData icon,
     required Color color,
     required String route,
     VoidCallback? onTap,
   }) {
     return Card(
-      elevation: 3,
+      elevation: 4,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: InkWell(
         onTap: onTap ?? () => Navigator.pushNamed(context, route),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [color.withOpacity(0.8), color],
+              colors: [color.withOpacity(0.9), color],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: color.withOpacity(0.3),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -248,19 +333,30 @@ class HomePage extends StatelessWidget {
               children: [
                 Icon(
                   icon,
-                  size: 40,
+                  size: 44,
                   color: Colors.white,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Text(
                   title,
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
                   textAlign: TextAlign.center,
                 ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: Colors.white.withOpacity(0.9),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ],
             ),
           ),
@@ -269,74 +365,70 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  // Recent Activity Card Widget
+  // Enhanced Recent Activity Card
   Widget _buildRecentActivityCard({
     required String title,
     required String date,
     required String status,
     required Color statusColor,
   }) {
-    return Card(
-      elevation: 3,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+    return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            // Status Indicator
-            Container(
-              height: 50,
-              width: 50,
-              decoration: BoxDecoration(
-                color: statusColor.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.favorite,
-                color: statusColor,
-                size: 28,
-              ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 2,
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Container(
+          height: 50,
+          width: 50,
+          decoration: BoxDecoration(
+            color: statusColor.withOpacity(0.2),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            Icons.favorite_border,
+            color: statusColor,
+            size: 28,
+          ),
+        ),
+        title: Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(
+          date,
+          style: GoogleFonts.poppins(
+            fontSize: 14,
+            color: Colors.grey[600],
+          ),
+        ),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: statusColor.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            status,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: statusColor,
             ),
-            const SizedBox(width: 16),
-
-            // Details
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    date,
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Status
-            Text(
-              status,
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: statusColor,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
