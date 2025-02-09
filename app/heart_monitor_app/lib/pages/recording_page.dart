@@ -75,7 +75,7 @@ class RecordingPage extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.waves, color: Colors.blue),
+                              Icon(Icons.multitrack_audio, color: Colors.blue),
                               SizedBox(width: 8),
                               Text('Heart Sound Waveform'),
                             ],
