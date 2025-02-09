@@ -27,12 +27,14 @@ class UserDetailsMiniCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          SizedBox(
-              height: 20,
-              width: 20,
-              child: Container(
-                color: color,
-              )),
+          Container(
+            height: 20,
+            width: 20,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: defaultPadding),
@@ -43,19 +45,23 @@ class UserDetailsMiniCard extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
+                  const SizedBox(height: 4),
                   Text(
                     "$numberOfIncrease",
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall!
-                        .copyWith(color: Colors.white70),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.white70,
+                        ),
                   ),
                 ],
               ),
             ),
           ),
-          Text(amountOfFiles)
+          Text(
+            amountOfFiles,
+            style: Theme.of(context).textTheme.titleMedium,
+          )
         ],
       ),
     );

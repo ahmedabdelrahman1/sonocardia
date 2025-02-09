@@ -23,44 +23,70 @@ class _ChartState extends State<Chart> {
         aspectRatio: 1.3,
         child: Row(
           children: <Widget>[
-            const SizedBox(
-              height: 18,
-            ),
             Expanded(
-              child: AspectRatio(
-                aspectRatio: 1,
-                child:PieChart(
-  PieChartData(
-    pieTouchData: PieTouchData(
-      touchCallback: (FlTouchEvent event, PieTouchResponse? pieTouchResponse) {
-        setState(() {
-          // Check if the event is not of interest or if there is no touched section
-          if (!event.isInterestedForInteractions ||
-              pieTouchResponse == null ||
-              pieTouchResponse.touchedSection == null) {
-            touchedIndex = -1;
-            return;
-          }
-          // Update touchedIndex based on the touched section
-          touchedIndex = pieTouchResponse.touchedSection!.touchedSectionIndex;
-        });
-      },
-    ),
-    borderData: FlBorderData(show: false),
-    sectionsSpace: 0,
-    centerSpaceRadius: 40,
-    sections: showingSections(),
-  ),
-),
-
+              child: PieChart(
+                PieChartData(
+                  pieTouchData: PieTouchData(
+                    touchCallback: (FlTouchEvent event, PieTouchResponse? pieTouchResponse) {
+                      setState(() {
+                        if (!event.isInterestedForInteractions ||
+                            pieTouchResponse == null ||
+                            pieTouchResponse.touchedSection == null) {
+                          touchedIndex = -1;
+                          return;
+                        }
+                        touchedIndex = pieTouchResponse.touchedSection!.touchedSectionIndex;
+                      });
+                    },
+                  ),
+                  borderData: FlBorderData(show: false),
+                  sectionsSpace: 2,
+                  centerSpaceRadius: 40,
+                  sections: showingSections(),
+                ),
               ),
             ),
-            const SizedBox(
-              width: 28,
+            const SizedBox(width: 16),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildLegendItem('Normal', const Color(0xff0293ee)),
+                const SizedBox(height: 8),
+                _buildLegendItem('Warning', const Color(0xfff8b250)),
+                const SizedBox(height: 8),
+                _buildLegendItem('Critical', const Color(0xff845bef)),
+                const SizedBox(height: 8),
+                _buildLegendItem('Stable', const Color(0xff13d38e)),
+              ],
             ),
+            const SizedBox(width: 16),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildLegendItem(String label, Color color) {
+    return Row(
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Colors.black87,
+          ),
+        ),
+      ],
     );
   }
 
@@ -69,50 +95,59 @@ class _ChartState extends State<Chart> {
       final isTouched = i == touchedIndex;
       final fontSize = isTouched ? 25.0 : 16.0;
       final radius = isTouched ? 60.0 : 50.0;
+      
+      const values = [40.0, 30.0, 15.0, 15.0];
+      final total = values.reduce((a, b) => a + b);
+      final percentage = ((values[i] / total) * 100).toStringAsFixed(1);
+
       switch (i) {
         case 0:
           return PieChartSectionData(
-            color: const Color(0xff0293ee),
-            value: 40,
-            title: '28.3%',
+            color: const Color(0xff0293ee).withOpacity(0.8),
+            value: values[0],
+            title: '$percentage%',
             radius: radius,
             titleStyle: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xffffffff)),
+              fontSize: fontSize,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xffffffff),
+            ),
           );
         case 1:
           return PieChartSectionData(
-            color: const Color(0xfff8b250),
-            value: 30,
-            title: '16.7%',
+            color: const Color(0xfff8b250).withOpacity(0.8),
+            value: values[1],
+            title: '$percentage%',
             radius: radius,
             titleStyle: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xffffffff)),
+              fontSize: fontSize,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xffffffff),
+            ),
           );
         case 2:
           return PieChartSectionData(
-            color: const Color(0xff845bef),
-            value: 15,
-            title: '22.4%',
+            color: const Color(0xff845bef).withOpacity(0.8),
+            value: values[2],
+            title: '$percentage%',
             radius: radius,
             titleStyle: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xffffffff)),
+              fontSize: fontSize,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xffffffff),
+            ),
           );
         case 3:
           return PieChartSectionData(
-            color: const Color(0xff13d38e),
-            value: 15,
-            title: '2.3%',
+            color: const Color(0xff13d38e).withOpacity(0.8),
+            value: values[3],
+            title: '$percentage%',
             radius: radius,
             titleStyle: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xffffffff)),
+              fontSize: fontSize,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xffffffff),
+            ),
           );
         default:
           throw Error();
@@ -120,36 +155,3 @@ class _ChartState extends State<Chart> {
     });
   }
 }
-
-List<PieChartSectionData> paiChartSelectionDatas = [
-  PieChartSectionData(
-    color: primaryColor,
-    value: 25,
-    showTitle: false,
-    radius: 25,
-  ),
-  PieChartSectionData(
-    color: Color(0xFF26E5FF),
-    value: 20,
-    showTitle: false,
-    radius: 22,
-  ),
-  PieChartSectionData(
-    color: Color(0xFFFFCF26),
-    value: 10,
-    showTitle: false,
-    radius: 19,
-  ),
-  PieChartSectionData(
-    color: Color(0xFFEE2727),
-    value: 15,
-    showTitle: false,
-    radius: 16,
-  ),
-  PieChartSectionData(
-    color: primaryColor.withOpacity(0.1),
-    value: 25,
-    showTitle: false,
-    radius: 13,
-  ),
-];

@@ -14,20 +14,28 @@ class RecentUsers extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(defaultPadding),
       decoration: BoxDecoration(
-        color: secondaryColor,
+        color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(10)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             "Recent Candidates",
-           style: Theme.of(context).textTheme.titleMedium,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Colors.black87,
+            ),
           ),
           SingleChildScrollView(
-            //scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: double.infinity,
+            scrollDirection: Axis.horizontal,
+            child: SingleChildScrollView(
               child: DataTable(
                 horizontalMargin: 0,
                 columnSpacing: defaultPadding,
@@ -106,15 +114,21 @@ DataRow recentUserDataRow(RecentUser userInfo, BuildContext context) {
       DataCell(
         Row(
           children: [
-            TextButton(
-              child: Text('View', style: TextStyle(color: greenColor)),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: greenColor.withOpacity(0.1),
+                foregroundColor: greenColor,
+              ),
+              child: Text('View'),
               onPressed: () {},
             ),
-            SizedBox(
-              width: 6,
-            ),
-            TextButton(
-              child: Text("Delete", style: TextStyle(color: Colors.redAccent)),
+            SizedBox(width: 8),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.redAccent.withOpacity(0.1),
+                foregroundColor: Colors.redAccent,
+              ),
+              child: Text("Delete"),
               onPressed: () {
                 showDialog(
                     context: context,
@@ -122,6 +136,7 @@ DataRow recentUserDataRow(RecentUser userInfo, BuildContext context) {
                       return AlertDialog(
                           title: Center(
                             child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.warning_outlined,
                                     size: 36, color: Colors.red),
@@ -131,39 +146,42 @@ DataRow recentUserDataRow(RecentUser userInfo, BuildContext context) {
                             ),
                           ),
                           content: Container(
+                            padding: EdgeInsets.all(defaultPadding),
                             color: secondaryColor,
-                            height: 70,
                             child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                    "Are you sure want to delete '${userInfo.name}'?"),
-                                SizedBox(
-                                  height: 16,
+                                  "Are you sure want to delete '${userInfo.name}'?",
+                                  textAlign: TextAlign.center,
                                 ),
+                                SizedBox(height: 24),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     ElevatedButton.icon(
-                                        icon: Icon(
-                                          Icons.close,
-                                          size: 14,
-                                        ),
+                                        icon: Icon(Icons.close, size: 14),
                                         style: ElevatedButton.styleFrom(
-                                             backgroundColor: Colors.grey),
+                                          backgroundColor: Colors.grey,
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: defaultPadding,
+                                            vertical: defaultPadding / 2,
+                                          ),
+                                        ),
                                         onPressed: () {
                                           Navigator.of(context).pop();
                                         },
                                         label: Text("Cancel")),
-                                    SizedBox(
-                                      width: 20,
-                                    ),
+                                    SizedBox(width: 20),
                                     ElevatedButton.icon(
-                                        icon: Icon(
-                                          Icons.delete,
-                                          size: 14,
-                                        ),
+                                        icon: Icon(Icons.delete, size: 14),
                                         style: ElevatedButton.styleFrom(
-                                             backgroundColor: Colors.red),
+                                          backgroundColor: Colors.red,
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: defaultPadding,
+                                            vertical: defaultPadding / 2,
+                                          ),
+                                        ),
                                         onPressed: () {},
                                         label: Text("Delete"))
                                   ],
@@ -173,7 +191,6 @@ DataRow recentUserDataRow(RecentUser userInfo, BuildContext context) {
                           ));
                     });
               },
-              // Delete
             ),
           ],
         ),

@@ -13,30 +13,41 @@ class RecentDiscussions extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(defaultPadding),
       decoration: BoxDecoration(
-        color: secondaryColor,
+        color: Colors.white,
         borderRadius: const BorderRadius.all(Radius.circular(10)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             "Recent Open Positions",
-           style: Theme.of(context).textTheme.titleMedium,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
           ),
-          SizedBox(
-            width: double.infinity,
+          const SizedBox(height: defaultPadding),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             child: DataTable(
               horizontalMargin: 0,
               columnSpacing: defaultPadding,
-              columns: [
+              columns: const [
                 DataColumn(
-                  label: Text("Position Name"),
+                  label: Text("Position Name", style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
                 DataColumn(
-                  label: Text("Create Date"),
+                  label: Text("Create Date", style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
                 DataColumn(
-                  label: Text("Total Application"),
+                  label: Text("Total Application", style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
               rows: List.generate(
@@ -54,17 +65,22 @@ class RecentDiscussions extends StatelessWidget {
 DataRow recentUserDataRow(RecentUser userInfo) {
   return DataRow(
     cells: [
-      DataCell(Container(
-          padding: EdgeInsets.all(5),
+      DataCell(
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: getRoleColor(userInfo.role).withOpacity(.2),
             border: Border.all(color: getRoleColor(userInfo.role)),
-            borderRadius: BorderRadius.all(Radius.circular(5.0) //
-                ),
+            borderRadius: const BorderRadius.all(Radius.circular(5.0)),
           ),
-          child: Text(userInfo.role!))),
-      DataCell(Text(userInfo.date!)),
-      DataCell(Text(userInfo.posts!)),
+          child: Text(
+            userInfo.role ?? 'N/A',
+            style: TextStyle(color: getRoleColor(userInfo.role)),
+          ),
+        ),
+      ),
+      DataCell(Text(userInfo.date ?? 'N/A')),
+      DataCell(Text(userInfo.posts ?? 'N/A')),
     ],
   );
 }
