@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import './Chat_Page.dart';  // Add this import
 // Import the Chat Page
 
 class DoctorConsultationPage extends StatefulWidget {
@@ -9,6 +10,20 @@ class DoctorConsultationPage extends StatefulWidget {
 }
 
 class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
+  String? patientId = 'PATIENT_ID'; // Replace PATIENT_ID with actual patient ID from your auth system
+
+  Future<String?> _getAssignedDoctorChatId(String? patientId) async {
+    // TODO: Implement your logic to fetch the chat ID
+    // This should query your backend/database to get the chat ID for the patient-doctor pair
+    return 'CHAT_ID'; // Replace with actual implementation
+  }
+
+  Future<String?> _getAssignedDoctorId(String? patientId) async {
+    // TODO: Implement your logic to fetch the doctor ID
+    // This should query your backend/database to get the assigned doctor's ID
+    return 'DOCTOR_ID'; // Replace with actual implementation
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -16,7 +31,12 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
       appBar: AppBar(
         title: const Text(
           'Doctor Consultation',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 24,
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.w600,
+          ),
         ),
         backgroundColor: Color(0xFF1A6A83),
         elevation: 0,
@@ -28,10 +48,18 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Doctor Card
-            Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.3),
+                    spreadRadius: 2,
+                    blurRadius: 5,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -47,15 +75,17 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                       'Dr. Sarah Johnson',
                       style: TextStyle(
                         fontSize: 24,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Poppins',
                         color: Color(0xFF1A6A83),
                       ),
                     ),
-                    const Text(
+                    Text(
                       'Cardiologist',
                       style: TextStyle(
                         fontSize: 16,
-                        color: Colors.grey,
+                        fontFamily: 'Poppins',
+                        color: Colors.grey[700],
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -77,40 +107,105 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
             Row(
               children: [
                 Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      // Add booking logic
-                    },
-                    icon: const Icon(Icons.calendar_today, size: 28),
-                    label: const Text(
-                      'Book Appointment',
-                      style: TextStyle(fontSize: 18),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF1A6A83), Color(0xFF2E8BA1)],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                      borderRadius: BorderRadius.circular(15),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF1A6A83).withOpacity(0.3),
+                          spreadRadius: 2,
+                          blurRadius: 5,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xFF1A6A83),
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        // Add booking logic
+                      },
+                      icon: const Icon(Icons.calendar_today, size: 28),
+                      label: const Text(
+                        'Book Appointment',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      // Add consultation logic
-                    },
-                    icon: const Icon(Icons.message, size: 28),
-                    label: const Text(
-                      'Consult Now',
-                      style: TextStyle(fontSize: 18),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF1A6A83), Color(0xFF2E8BA1)],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                      borderRadius: BorderRadius.circular(15),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF1A6A83).withOpacity(0.3),
+                          spreadRadius: 2,
+                          blurRadius: 5,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xFF1A6A83),
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                    child: ElevatedButton.icon(
+                      onPressed: () async {  // Added async here
+                        final chatId = await _getAssignedDoctorChatId(patientId);
+                        final recipientId = await _getAssignedDoctorId(patientId);
+                        if (chatId != null && recipientId != null) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ChatPage(
+                                chatId: chatId,
+                                recipientName: 'Doctor',
+                                recipientId: recipientId,
+                              ),
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("No assigned doctor found."),
+                            ),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.message, size: 28),
+                      label: const Text(
+                        'Consult Now',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
                       ),
                     ),
                   ),
@@ -130,15 +225,17 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
           value,
           style: const TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Poppins',
             color: Color(0xFF1A6A83),
           ),
         ),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
-            color: Colors.grey,
+            fontFamily: 'Poppins',
+            color: Colors.grey[700],
           ),
         ),
       ],
@@ -175,7 +272,9 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
           time,
           style: const TextStyle(
             color: Color(0xFF1A6A83),
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Poppins',
+            fontSize: 14,
           ),
         ),
       ),
