@@ -115,7 +115,7 @@ class SettingDashboard extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFFFF4C4C),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title:  Text(
