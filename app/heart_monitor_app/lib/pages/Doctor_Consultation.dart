@@ -9,110 +9,174 @@ class DoctorConsultationPage extends StatefulWidget {
 }
 
 class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
-  // Assigned doctor (this should be fetched from the app state or database)
-  final String _assignedDoctor = 'Dr. Sarah Johnson - Cardiologist';
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: const Text('Doctor Consultation'),
-        backgroundColor: Colors.redAccent,
+        title: const Text(
+          'Doctor Consultation',
+          style: TextStyle(color: Colors.white),
+        ),
+        backgroundColor: Color(0xFF1A6A83),
         elevation: 0,
         centerTitle: true,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header
-            const Text(
-              "Request a Consultation",
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Colors.redAccent,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-
-            // Assigned Doctor
-            const Text(
-              "Your Assigned Doctor",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
+            // Doctor Card
             Card(
-              elevation: 3,
+              elevation: 4,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(15),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  _assignedDoctor,
-                  style: const TextStyle(fontSize: 16),
+                child: Column(
+                  children: [
+                    const CircleAvatar(
+                      radius: 50,
+                      backgroundImage: NetworkImage(
+                          'https://placekitten.com/200/200'), // Replace with actual doctor image
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Dr. Sarah Johnson',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1A6A83),
+                      ),
+                    ),
+                    const Text(
+                      'Cardiologist',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _buildInfoColumn('Experience', '15 Years'),
+                        _buildInfoColumn('Patients', '1000+'),
+                        _buildInfoColumn('Rating', '4.9'),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 30),
 
-            // Consultation Request Form
-            const Text(
-              "Describe Your Concern",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              maxLines: 5,
-              decoration: InputDecoration(
-                hintText: "Write a brief description of your concern...",
-                filled: true,
-                fillColor: Colors.grey[100],
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Upload Data Button
-            ElevatedButton.icon(
-              onPressed: () {
-                // Logic to attach readings (e.g., ECG or sound files)
-              },
-              icon: const Icon(Icons.attach_file),
-              label: const Text('Attach Readings'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blueAccent,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Submit Request Button
-            ElevatedButton(
-              onPressed: () {
-                // Logic to send consultation request to the assigned doctor
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Consultation request submitted to $_assignedDoctor.'),
+            // Action Buttons
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      // Add booking logic
+                    },
+                    icon: const Icon(Icons.calendar_today, size: 28),
+                    label: const Text(
+                      'Book Appointment',
+                      style: TextStyle(fontSize: 18),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Color(0xFF1A6A83),
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
                   ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.redAccent,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: const Text(
-                'Submit Request',
-                style: TextStyle(fontSize: 16, color: Colors.white),
-              ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      // Add consultation logic
+                    },
+                    icon: const Icon(Icons.message, size: 28),
+                    label: const Text(
+                      'Consult Now',
+                      style: TextStyle(fontSize: 18),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Color(0xFF1A6A83),
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoColumn(String title, String value) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF1A6A83),
+          ),
+        ),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 14,
+            color: Colors.grey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTimeSlots() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        '09:00 AM',
+        '10:00 AM',
+        '11:00 AM',
+        '02:00 PM',
+        '03:00 PM',
+        '04:00 PM',
+      ].map((time) => _buildTimeSlot(time)).toList(),
+    );
+  }
+
+  Widget _buildTimeSlot(String time) {
+    return InkWell(
+      onTap: () {
+        // Add time slot selection logic
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border.all(color: Color(0xFF1A6A83)),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          time,
+          style: const TextStyle(
+            color: Color(0xFF1A6A83),
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );
