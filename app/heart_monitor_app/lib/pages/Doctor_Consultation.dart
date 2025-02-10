@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import './Chat_Page.dart';  // Add this import
+import './Appointment_Page.dart';  // Add this import
 // Import the Chat Page
 
 class DoctorConsultationPage extends StatefulWidget {
@@ -126,7 +127,16 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                     ),
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        // Add booking logic
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => AppointmentPage(
+                              doctorName: 'Dr. Sarah Johnson',
+                              doctorSpecialty: 'Cardiologist',
+                              doctorImage: 'https://placekitten.com/200/200',
+                            ),
+                          ),
+                        );
                       },
                       icon: const Icon(Icons.calendar_today, size: 28),
                       label: const Text(
