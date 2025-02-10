@@ -156,20 +156,28 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          CircleAvatar(
-                            radius: 50,
-                            backgroundColor: Colors.white,
-                            backgroundImage: profileImageUrl != null
-                                ? NetworkImage(profileImageUrl!)
-                                : null,
-                            child: profileImageUrl == null
-                                ? const Icon(Icons.person, size: 50, color: Color(0xFFFF4C4C))
-                                : null,
+                          Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.9),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(
+                                name.isNotEmpty ? name[0].toUpperCase() : 'A',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 40,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFFFF4C4C),
+                                ),
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 16),
                           Text(
                             name,
-                            style: const TextStyle(
+                            style: GoogleFonts.poppins(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -177,9 +185,9 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           Text(
                             email,
-                            style: const TextStyle(
+                            style: GoogleFonts.poppins(
                               fontSize: 16,
-                              color: Colors.white70,
+                              color: Colors.white.withOpacity(0.9),
                             ),
                           ),
                         ],
@@ -201,18 +209,31 @@ class _ProfilePageState extends State<ProfilePage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Personal Information',
-                              style: TextStyle(
+                              style: GoogleFonts.poppins(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFFFF4C4C),
+                                color: const Color(0xFFFF4C4C),
                               ),
                             ),
                             const SizedBox(height: 20),
-                            _buildInfoTile(Icons.phone, 'Phone', phone),
-                            const Divider(),
-                            _buildInfoTile(Icons.person, 'Gender', gender),
+                            _buildInfoCard('Name', name, Icons.person_outline),
+                            _buildInfoCard('Email', email, Icons.email_outlined),
+                            _buildInfoCard('Phone', phone, Icons.phone),
+                            _buildInfoCard('Age', 'N/A', Icons.calendar_today),
+                            _buildInfoCard('Gender', gender, Icons.person),
+                            _buildInfoCard('Address', 'N/A', Icons.location_on),
+                            if (FirebaseAuth.instance.currentUser?.uid == 'patient') ...[
+                              _buildInfoCard('Assigned Doctor', 'N/A', Icons.medical_services),
+                              _buildInfoCard('Status', 'N/A', Icons.info_outline),
+                            ],
+                            if (FirebaseAuth.instance.currentUser?.uid == 'doctor') ...[
+                              _buildInfoCard('Specialty', 'N/A', Icons.medical_services),
+                              _buildInfoCard('Experience', 'N/A', Icons.work),
+                              _buildInfoCard('Role', 'Doctor', Icons.badge),
+                            ],
+                            // _buildInfoCard('Created At', _formatDate(FirebaseFirestore.instance.collection('users').doc(FirebaseAuth.instance.currentUser?.uid).get().then((doc) => doc.data()['createdAt'])), Icons.access_time),
                           ],
                         ),
                       ),
@@ -277,7 +298,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildInfoTile(IconData icon, String label, String value) {
+  Widget _buildInfoCard(String label, String value, IconData icon) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -307,6 +328,15 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+
+  // String _formatDate(dynamic timestamp) {
+  //   if (timestamp == null) return 'N/A';
+  //   if (timestamp is Timestamp) {
+  //     final DateTime date = timestamp.toDate();
+  //     return '${date.day}/${date.month}/${date.year}';
+  //   }
+  //   return 'N/A';
+  // }
 
   Widget _buildActionButton(String text, IconData icon, VoidCallback onPressed, {bool isLogout = false, bool isDelete = false}) {
     return Container(
