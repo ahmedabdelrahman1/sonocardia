@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import 'package:google_fonts/google_fonts.dart';
 
 class EditProfilePage extends StatefulWidget {
   final String name;
@@ -30,6 +31,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _ageController = TextEditingController();
+  final TextEditingController _heightController = TextEditingController();
+  final TextEditingController _weightController = TextEditingController();
+  final TextEditingController _medicalHistoryController = TextEditingController();
+  final TextEditingController _allergiesController = TextEditingController();
+  final TextEditingController _medicationsController = TextEditingController();
+  final TextEditingController _addressController = TextEditingController();
 
   File? _profileImage;
   String? _selectedGender;
@@ -42,6 +50,35 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _emailController.text = widget.email;
     _phoneController.text = widget.phone;
     _selectedGender = widget.gender; // Initialize gender
+    
+    // Fetch additional user data
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      final User? user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final userData = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+            
+        if (userData.exists) {
+          setState(() {
+            _addressController.text = userData.data()?['address'] ?? '';
+            _ageController.text = userData.data()?['age']?.toString() ?? '';
+            _heightController.text = userData.data()?['height']?.toString() ?? '';
+            _weightController.text = userData.data()?['weight']?.toString() ?? '';
+            _medicalHistoryController.text = userData.data()?['medicalHistory'] ?? '';
+            _allergiesController.text = userData.data()?['allergies'] ?? '';
+            _medicationsController.text = userData.data()?['medications'] ?? '';
+          });
+        }
+      }
+    } catch (e) {
+      print('Error loading user data: $e');
+    }
   }
 
   Future<void> _pickImage() async {
@@ -79,12 +116,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
           await user.updatePassword(_passwordController.text.trim());
         }
 
-        // Update user data in Firestore
+        // Update user data in Firestore with address
         await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
           'name': _nameController.text.trim(),
           'email': _emailController.text.trim(),
           'phone': _phoneController.text.trim(),
+          'address': _addressController.text.trim(),
           'gender': _selectedGender,
+          'age': int.tryParse(_ageController.text.trim()) ?? 0,
+          'height': double.tryParse(_heightController.text.trim()) ?? 0.0,
+          'weight': double.tryParse(_weightController.text.trim()) ?? 0.0,
+          'medicalHistory': _medicalHistoryController.text.trim(),
+          'allergies': _allergiesController.text.trim(),
+          'medications': _medicationsController.text.trim(),
           // Add logic to upload profile image if needed
         });
 
@@ -93,12 +137,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
           const SnackBar(content: Text('Profile updated successfully!')),
         );
 
-        // Return updated profile data to the previous screen
+        // Return updated data including address
         Navigator.pop(context, {
           'name': _nameController.text.trim(),
           'email': _emailController.text.trim(),
           'phone': _phoneController.text.trim(),
+          'address': _addressController.text.trim(),
           'gender': _selectedGender,
+          'age': _ageController.text.trim(),
+          'height': _heightController.text.trim(),
+          'weight': _weightController.text.trim(),
+          'medicalHistory': _medicalHistoryController.text.trim(),
+          'allergies': _allergiesController.text.trim(),
+          'medications': _medicationsController.text.trim(),
           'profileImageUrl': _profileImage?.path ?? widget.profileImageUrl,
         });
       } on FirebaseAuthException catch (e) {
@@ -137,14 +188,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Edit Profile',
-          style: TextStyle(
+          style: GoogleFonts.orbitron(
             color: Colors.white,
             fontWeight: FontWeight.bold,
+            fontSize: 26,
           ),
         ),
         centerTitle: true,
+
       ),
       drawer: Drawer(
         child: Container(
@@ -241,177 +294,261 @@ class _EditProfilePageState extends State<EditProfilePage> {
               // Profile Picture
               GestureDetector(
                 onTap: _pickImage,
-                child: CircleAvatar(
-                  radius: 50,
-                  backgroundImage: _profileImage != null
-                      ? FileImage(_profileImage!)
-                      : (widget.profileImageUrl != null
-                          ? NetworkImage(widget.profileImageUrl!)
-                          : null),
-                  child: _profileImage == null && widget.profileImageUrl == null
-                      ? const Icon(Icons.camera_alt, size: 40, color: Colors.white)
-                      : null,
+                child: Stack(
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 3,
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 50,
+                        backgroundImage: _profileImage != null
+                            ? FileImage(_profileImage!)
+                            : (widget.profileImageUrl != null
+                                ? NetworkImage(widget.profileImageUrl!)
+                                : null) as ImageProvider?,
+                        child: _profileImage == null && widget.profileImageUrl == null
+                            ? const Icon(Icons.person, size: 50, color: Colors.white)
+                            : null,
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF4C4C),
+                          border: Border.all(
+                            color: Colors.white,
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Icon(
+                          Icons.upload,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 20),
 
-              // Name Field
-              TextFormField(
+              // Basic Information Section
+              _buildSectionTitle('Basic Information'),
+              _buildTextField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your name';
-                  }
-                  return null;
-                },
+                label: 'Name',
+                validator: (value) => value?.isEmpty ?? true ? 'Please enter your name' : null,
               ),
               const SizedBox(height: 16),
-
-              // Email Field
-              TextFormField(
+              _buildTextField(
                 controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  border: OutlineInputBorder(),
-                ),
+                label: 'Email',
                 validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your email';
-                  }
-                  if (!RegExp(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
-                      .hasMatch(value)) {
+                  if (value?.isEmpty ?? true) return 'Please enter your email';
+                  if (!RegExp(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$").hasMatch(value!)) {
                     return 'Please enter a valid email';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-
-              // Phone Field
-              TextFormField(
+              _buildTextField(
                 controller: _phoneController,
-                decoration: const InputDecoration(
-                  labelText: 'Phone',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your phone number';
-                  }
-                  return null;
-                },
+                label: 'Phone',
+                validator: (value) => value?.isEmpty ?? true ? 'Please enter your phone number' : null,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: _addressController,
+                label: 'Address',
+                maxLines: 2,
+                validator: (value) => value?.isEmpty ?? true ? 'Please enter your address' : null,
               ),
               const SizedBox(height: 16),
 
-              // Gender Dropdown
+              // Health Information Section
+              _buildSectionTitle('Health Information'),
+              _buildTextField(
+                controller: _ageController,
+                label: 'Age',
+                keyboardType: TextInputType.number,
+                validator: (value) => value?.isEmpty ?? true ? 'Please enter your age' : null,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: _heightController,
+                label: 'Height (cm)',
+                keyboardType: TextInputType.number,
+                validator: (value) => value?.isEmpty ?? true ? 'Please enter your height' : null,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: _weightController,
+                label: 'Weight (kg)',
+                keyboardType: TextInputType.number,
+                validator: (value) => value?.isEmpty ?? true ? 'Please enter your weight' : null,
+              ),
+              const SizedBox(height: 16),
+
+              // Medical Information Section
+              _buildSectionTitle('Medical Information'),
+              _buildTextField(
+                controller: _medicalHistoryController,
+                label: 'Medical History',
+                maxLines: 3,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: _allergiesController,
+                label: 'Allergies',
+                maxLines: 2,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: _medicationsController,
+                label: 'Current Medications',
+                maxLines: 2,
+              ),
+              const SizedBox(height: 16),
+
+              // Gender Selection
               const Text(
                 "Select Your Gender",
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                value: _selectedGender,
-                items: const [
-                  DropdownMenuItem(value: 'Male', child: Text('Male')),
-                  DropdownMenuItem(value: 'Female', child: Text('Female')),
-                  DropdownMenuItem(value: 'Other', child: Text('Other')),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    _selectedGender = value;
-                  });
-                },
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.grey[100],
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-                hint: const Text('Select your gender'),
-              ),
+              _buildGenderDropdown(),
               const SizedBox(height: 16),
 
-              // Change Password Field
-              TextFormField(
+              // Password Field
+              _buildTextField(
                 controller: _passwordController,
+                label: 'New Password (optional)',
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'New Password (optional)',
-                  border: OutlineInputBorder(),
-                ),
               ),
               const SizedBox(height: 20),
 
               // Save Button
-              Center(
-                child: Container(
-                  height: 55,
-                  margin: const EdgeInsets.symmetric(vertical: 20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFFFF4C4C),
-                        Color(0xFFFF6666),
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                    borderRadius: BorderRadius.circular(15),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFF4C4C).withOpacity(0.3),
-                        spreadRadius: 1,
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _saveProfile,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      padding: const EdgeInsets.symmetric(horizontal: 30),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.save_rounded, color: Colors.white),
-                              SizedBox(width: 10),
-                              Text(
-                                'Save Changes',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
-              ),
+              _buildSaveButton(),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFFFF4C4C),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    bool obscureText = false,
+    TextInputType? keyboardType,
+    String? Function(String?)? validator,
+    int? maxLines = 1,
+  }) {
+    return TextFormField(
+      controller: controller,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      maxLines: maxLines,
+      decoration: InputDecoration(
+        labelText: label,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        filled: true,
+        fillColor: Colors.grey[100],
+      ),
+      validator: validator,
+    );
+  }
+
+  Widget _buildGenderDropdown() {
+    return DropdownButtonFormField<String>(
+      value: _selectedGender,
+      items: const [
+        DropdownMenuItem(value: 'Male', child: Text('Male')),
+        DropdownMenuItem(value: 'Female', child: Text('Female')),
+        DropdownMenuItem(value: 'Other', child: Text('Other')),
+      ],
+      onChanged: (value) {
+        setState(() {
+          _selectedGender = value;
+        });
+      },
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: Colors.grey[100],
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      validator: (value) => value == null ? 'Please select your gender' : null,
+    );
+  }
+
+  Widget _buildSaveButton() {
+    return Container(
+      width: double.infinity,
+      height: 55,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFF4C4C), Color(0xFFFF6666)],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFFF4C4C).withOpacity(0.3),
+            spreadRadius: 1,
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ElevatedButton(
+        onPressed: _isLoading ? null : _saveProfile,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+        child: _isLoading
+            ? const CircularProgressIndicator(color: Colors.white)
+            : const Text(
+                'Save Changes',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
       ),
     );
   }

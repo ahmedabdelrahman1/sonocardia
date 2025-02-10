@@ -218,22 +218,79 @@ class _ProfilePageState extends State<ProfilePage> {
                               ),
                             ),
                             const SizedBox(height: 20),
-                            _buildInfoCard('Name', name, Icons.person_outline),
-                            _buildInfoCard('Email', email, Icons.email_outlined),
+                            _buildInfoCard('Name', name, Icons.person),
+                            _buildInfoCard('Email', email, Icons.email),
                             _buildInfoCard('Phone', phone, Icons.phone),
-                            _buildInfoCard('Age', 'N/A', Icons.calendar_today),
-                            _buildInfoCard('Gender', gender, Icons.person),
-                            _buildInfoCard('Address', 'N/A', Icons.location_on),
-                            if (FirebaseAuth.instance.currentUser?.uid == 'patient') ...[
-                              _buildInfoCard('Assigned Doctor', 'N/A', Icons.medical_services),
-                              _buildInfoCard('Status', 'N/A', Icons.info_outline),
-                            ],
-                            if (FirebaseAuth.instance.currentUser?.uid == 'doctor') ...[
-                              _buildInfoCard('Specialty', 'N/A', Icons.medical_services),
-                              _buildInfoCard('Experience', 'N/A', Icons.work),
-                              _buildInfoCard('Role', 'Doctor', Icons.badge),
-                            ],
-                            // _buildInfoCard('Created At', _formatDate(FirebaseFirestore.instance.collection('users').doc(FirebaseAuth.instance.currentUser?.uid).get().then((doc) => doc.data()['createdAt'])), Icons.access_time),
+                            StreamBuilder<DocumentSnapshot>(
+                              stream: FirebaseFirestore.instance
+                                  .collection('users')
+                                  .doc(FirebaseAuth.instance.currentUser?.uid)
+                                  .snapshots(),
+                              builder: (context, snapshot) {
+                                if (snapshot.hasData && snapshot.data != null) {
+                                  final userData = snapshot.data!.data() as Map<String, dynamic>;
+                                  return Column(
+                                    children: [
+                                      _buildInfoCard(
+                                        'Address',
+                                        userData['address']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : userData['address'],
+                                        Icons.location_on,
+                                      ),
+                                      _buildInfoCard(
+                                        'Age',
+                                        userData['age']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : '${userData['age']} years',
+                                        Icons.calendar_today,
+                                      ),
+                                      _buildInfoCard(
+                                        'Height',
+                                        userData['height']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : '${userData['height']} cm',
+                                        Icons.height,
+                                      ),
+                                      _buildInfoCard(
+                                        'Weight',
+                                        userData['weight']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : '${userData['weight']} kg',
+                                        Icons.monitor_weight,
+                                      ),
+                                      _buildInfoCard(
+                                        'Gender',
+                                        userData['gender'] ?? 'Not provided',
+                                        Icons.person_outline,
+                                      ),
+                                      _buildInfoCard(
+                                        'Medical History',
+                                        userData['medicalHistory']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : userData['medicalHistory'],
+                                        Icons.medical_services,
+                                      ),
+                                      _buildInfoCard(
+                                        'Allergies',
+                                        userData['allergies']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : userData['allergies'],
+                                        Icons.warning,
+                                      ),
+                                      _buildInfoCard(
+                                        'Medications',
+                                        userData['medications']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : userData['medications'],
+                                        Icons.medication,
+                                      ),
+                                    ],
+                                  );
+                                }
+                                return const Center(child: CircularProgressIndicator());
+                              },
+                            ),
                           ],
                         ),
                       ),
