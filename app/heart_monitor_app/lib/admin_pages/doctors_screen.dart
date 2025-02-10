@@ -29,7 +29,7 @@ class DoctorsScreen extends StatelessWidget {
   Future<void> _editDoctor(BuildContext context, String doctorId, Map<String, dynamic> currentData) async {
     final nameController = TextEditingController(text: currentData['name']);
     final emailController = TextEditingController(text: currentData['email']);
-    final ageController = TextEditingController(text: currentData['age']?.toString());
+    final ageController = TextEditingController(text: currentData['age']?.toString() ?? '');
     final phoneController = TextEditingController(text: currentData['phone']);
     final specialtyController = TextEditingController(text: currentData['specialty']);
     final experienceController = TextEditingController(text: currentData['experience']);
@@ -38,7 +38,13 @@ class DoctorsScreen extends StatelessWidget {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Edit Doctor'),
+          title: Text(
+            'Edit Doctor',
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF2196F3),
+            ),
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -48,35 +54,29 @@ class DoctorsScreen extends StatelessWidget {
                   label: 'Name',
                   icon: Icons.person,
                 ),
-                const SizedBox(height: 16),
                 _buildTextField(
                   controller: emailController,
                   label: 'Email',
                   icon: Icons.email,
                   enabled: false,
                 ),
-                const SizedBox(height: 16),
                 _buildTextField(
                   controller: ageController,
                   label: 'Age',
                   icon: Icons.calendar_today,
                   keyboardType: TextInputType.number,
-                  hintText: 'Enter age (e.g., 35)',
                 ),
-                const SizedBox(height: 16),
                 _buildTextField(
                   controller: phoneController,
                   label: 'Phone',
                   icon: Icons.phone,
                   keyboardType: TextInputType.phone,
                 ),
-                const SizedBox(height: 16),
                 _buildTextField(
                   controller: specialtyController,
                   label: 'Specialty',
                   icon: Icons.medical_services,
                 ),
-                const SizedBox(height: 16),
                 _buildTextField(
                   controller: experienceController,
                   label: 'Experience',
@@ -88,7 +88,10 @@ class DoctorsScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(
+                'Cancel',
+                style: GoogleFonts.poppins(color: Colors.grey),
+              ),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -119,10 +122,13 @@ class DoctorsScreen extends StatelessWidget {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF4C4C),
+                backgroundColor: const Color(0xFF2196F3),
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Save'),
+              child: Text(
+                'Save',
+                style: GoogleFonts.poppins(),
+              ),
             ),
           ],
         );
@@ -146,22 +152,29 @@ class DoctorsScreen extends StatelessWidget {
     TextInputType? keyboardType,
     String? hintText,
   }) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hintText,
-        hintStyle: const TextStyle(
-          color: Colors.grey,
-          fontSize: 14,
-          fontStyle: FontStyle.italic,
-        ),
-        prefixIcon: Icon(icon, color: const Color(0xFFFF4C4C)),
-        border: const OutlineInputBorder(),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: TextField(
+        controller: controller,
         enabled: enabled,
+        keyboardType: keyboardType,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hintText,
+          prefixIcon: Icon(icon, color: const Color(0xFF2196F3)),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF2196F3)),
+          ),
+        ),
       ),
-      keyboardType: keyboardType,
-      enabled: enabled,
     );
   }
 
@@ -343,7 +356,7 @@ class DoctorsScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _buildInfoRow('Age', doctorData['age']?.toString() ?? 'N/A'),
+                                  _buildInfoRow('Age', (doctorData['age'] ?? 'N/A').toString()),
                                   _buildInfoRow('Phone', doctorData['phone'] ?? 'N/A'),
                                   _buildInfoRow('Specialty', doctorData['specialty'] ?? 'N/A'),
                                   _buildInfoRow('Experience', doctorData['experience'] ?? 'N/A'),
