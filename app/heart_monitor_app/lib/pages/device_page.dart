@@ -24,80 +24,105 @@ class DevicePage extends StatelessWidget {
         child: Column(
           children: [
             // Hero Image with Gradient Overlay
-            Stack(
-              children: [
-                Container(
-                  height: 300, // Increased height
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        const Color(0xFFFF4C4C).withOpacity(0.2),
-                        Colors.white,
-                      ],
-                    ),
-                  ),
-                  child: Image.asset(
-                    'assets/images/device.png',
-                    fit: BoxFit.contain,
-                  ),
+            Container(
+              height: 350,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFF4C4C),
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(40),
+                  bottomRight: Radius.circular(40),
                 ),
-                Positioned(
-                  bottom: 0,
-                  right: 20,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFF4C4C),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '\$199.99',
-                      style: GoogleFonts.poppins(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              child: Stack(
                 children: [
-                  // Product Title with Subtitle
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'SONOCARDIA',
+                  // Background Pattern
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: CirclePatternPainter(),
+                    ),
+                  ),
+                  // Device Image
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Image.asset(
+                      'assets/images/device.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        print('Error loading image: $error');
+                        return const Center(
+                          child: Text('Image not found', style: TextStyle(color: Colors.white)),
+                        );
+                      },
+                    ),
+                  ),
+                  // Price Tag
+                  Positioned(
+                    bottom: 20,
+                    right: 20,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(25),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        '\$199.99',
                         style: GoogleFonts.poppins(
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w600,
                           color: const Color(0xFFFF4C4C),
                         ),
                       ),
-                      Text(
-                        'Smart Heart Monitoring Device',
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                    ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Product Title
+                  Text(
+                    'SONOCARDIA',
+                    style: GoogleFonts.poppins(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFFF4C4C),
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  Text(
+                    'Smart Heart Monitoring Device',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      color: Colors.grey[600],
+                      letterSpacing: 0.5,
+                    ),
                   ),
                   const SizedBox(height: 30),
                   // Features Section
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: Colors.grey[50],
-                      borderRadius: BorderRadius.circular(15),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.grey.withOpacity(0.1),
+                          blurRadius: 20,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,9 +132,10 @@ class DevicePage extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
+                            color: Colors.black87,
                           ),
                         ),
-                        const SizedBox(height: 15),
+                        const SizedBox(height: 20),
                         _buildFeatureItem('High-precision heart sound recording'),
                         _buildFeatureItem('Bluetooth connectivity'),
                         _buildFeatureItem('Long battery life'),
@@ -120,18 +146,9 @@ class DevicePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 30),
                   // Buy Button
-                  Container(
+                  SizedBox(
                     width: double.infinity,
                     height: 60,
-                    decoration: BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF4C4C).withOpacity(0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
                     child: ElevatedButton(
                       onPressed: () {
                         Navigator.push(
@@ -148,12 +165,20 @@ class DevicePage extends StatelessWidget {
                         ),
                         elevation: 0,
                       ),
-                      child: Text(
-                        'Buy Now',
-                        style: GoogleFonts.poppins(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.shopping_cart_outlined, size: 24),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Buy Now - \$199.99',
+                            style: GoogleFonts.poppins(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -175,12 +200,12 @@ class DevicePage extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: const Color(0xFFFF4C4C).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
-              Icons.check_circle,
+              Icons.check_circle_rounded,
               color: Color(0xFFFF4C4C),
-              size: 20,
+              size: 24,
             ),
           ),
           const SizedBox(width: 15),
@@ -190,6 +215,7 @@ class DevicePage extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 color: Colors.grey[800],
+                height: 1.5,
               ),
             ),
           ),
@@ -197,53 +223,25 @@ class DevicePage extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _showPaymentModal(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Select Payment Method',
-              style: GoogleFonts.poppins(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 20),
-            _buildPaymentOption(context, 'Credit Card', Icons.credit_card),
-            _buildPaymentOption(context, 'PayPal', Icons.payment),
-            _buildPaymentOption(context, 'Apple Pay', Icons.apple),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
+// Custom Painter for background pattern
+class CirclePatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.1)
+      ..style = PaintingStyle.fill;
+
+    for (var i = 0; i < 5; i++) {
+      canvas.drawCircle(
+        Offset(size.width * 0.2 * i, size.height * 0.3),
+        30,
+        paint,
+      );
+    }
   }
 
-  Widget _buildPaymentOption(BuildContext context, String title, IconData icon) {
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(
-        title,
-        style: GoogleFonts.poppins(),
-      ),
-      onTap: () {
-        // Implement payment processing
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Processing $title payment...'),
-          ),
-        );
-      },
-    );
-  }
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 } 

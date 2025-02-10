@@ -80,8 +80,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 keyboardType: TextInputType.number,
                 maxLength: 16,
                 validator: (value) {
-                  if (value?.isEmpty ?? true || value!.length < 16) {
-                    return 'Please enter a valid card number';
+                  if (value?.isEmpty ?? true) {
+                    return 'Please enter a card number';
+                  }
+                  if (value!.length < 16) {
+                    return 'Card number must be 16 digits';
                   }
                   return null;
                 },
@@ -111,8 +114,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       keyboardType: TextInputType.number,
                       maxLength: 3,
                       validator: (value) {
-                        if (value?.isEmpty ?? true || value!.length < 3) {
+                        if (value?.isEmpty ?? true) {
                           return 'Enter CVC';
+                        }
+                        if (value!.length < 3) {
+                          return 'CVC must be 3 digits';
                         }
                         return null;
                       },
@@ -142,6 +148,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
+                    color: Colors.white,
                   ),
                 ),
               ),
