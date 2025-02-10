@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class RegistrationPage extends StatefulWidget {
-  const RegistrationPage({super.key});
+  const RegistrationPage({Key? key}) : super(key: key);
 
   @override
   State<RegistrationPage> createState() => _RegistrationPageState();
@@ -15,6 +16,11 @@ class _RegistrationPageState extends State<RegistrationPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _ageController = TextEditingController();
+  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _specialtyController = TextEditingController();
+  final TextEditingController _experienceController = TextEditingController();
+  final TextEditingController _addressController = TextEditingController();
 
   // List of available doctors (fetched from Firestore)
   List<String> _doctors = [];
@@ -24,6 +30,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
   String? _selectedRole; // 'patient' or 'doctor'
   String? _selectedGender; // 'Male', 'Female', or 'Other'
   bool _isLoading = false; // To show loading indicator
+  bool isHovering = false;
 
   @override
   void initState() {
@@ -51,197 +58,168 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }
 
   Future<void> _register() async {
-  if (_formKey.currentState?.validate() ?? false) {
-    if (_selectedRole == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a role.')),
-      );
-      return;
-    }
-
-    // If the user is a patient, ensure a doctor is selected
-    if (_selectedRole == 'patient' && _selectedDoctor == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a doctor.')),
-      );
-      return;
-    }
-
-    // Ensure gender is selected
-    if (_selectedGender == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select your gender.')),
-      );
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      // Create user with email and password using Firebase Auth
-      final UserCredential userCredential =
-          await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-      );
-
-      // Get the user ID
-      final String userId = userCredential.user!.uid;
-
-      // Save user data to Firestore
-      await FirebaseFirestore.instance.collection('users').doc(userId).set({
-        'userId': userId,
-        'name': _nameController.text.trim(),
-        'email': _emailController.text.trim(),
-        'phone': _phoneController.text.trim(),
-        'gender': _selectedGender,
-        'role': _selectedRole, // 'patient' or 'doctor'
-        'assignedDoctor': _selectedRole == 'patient' ? _selectedDoctor : null,
-        'status': _selectedRole == 'patient' ? 'pending' : null,
-        'createdAt': Timestamp.now(),
-      });
-
-      // If the user is a patient, add them to the doctor's pending list
-      if (_selectedRole == 'patient' && _selectedDoctor != null) {
-        // Fetch the doctor's document ID based on their name
-        final QuerySnapshot doctorSnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .where('name', isEqualTo: _selectedDoctor)
-            .where('role', isEqualTo: 'doctor')
-            .get();
-
-        if (doctorSnapshot.docs.isNotEmpty) {
-          final String doctorId = doctorSnapshot.docs.first.id;
-
-          await FirebaseFirestore.instance
-              .collection('doctors')
-              .doc(doctorId)
-              .collection('pendingPatients')
-              .doc(userId)
-              .set({
-            'name': _nameController.text.trim(),
-            'email': _emailController.text.trim(),
-            'phone': _phoneController.text.trim(),
-            'gender': _selectedGender,
-            'status': 'pending',
-            'createdAt': Timestamp.now(),
-          });
-        }
+    if (_formKey.currentState?.validate() ?? false) {
+      if (_selectedRole == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a role.')),
+        );
+        return;
       }
 
-      // Navigate to the home page after successful registration
-      Navigator.pushReplacementNamed(context, '/login');
-    } on FirebaseAuthException catch (e) {
-      // Handle registration errors
-      String errorMessage = 'Registration failed. Please try again.';
-      if (e.code == 'weak-password') {
-        errorMessage = 'The password provided is too weak.';
-      } else if (e.code == 'email-already-in-use') {
-        errorMessage = 'The account already exists for that email.';
-      } else if (e.code == 'invalid-email') {
-        errorMessage = 'The email address is invalid.';
-      } else if (e.code == 'network-request-failed') {
-        errorMessage = 'A network error occurred. Please check your internet connection.';
+      // If the user is a patient, ensure a doctor is selected
+      if (_selectedRole == 'patient' && _selectedDoctor == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a doctor.')),
+        );
+        return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorMessage)),
-      );
-    } catch (e) {
-      // Handle other errors
-      print('Error: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('An error occurred: $e')),
-      );
-    } finally {
+
+      // Ensure gender is selected
+      if (_selectedGender == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select your gender.')),
+        );
+        return;
+      }
+
       setState(() {
-        _isLoading = false;
+        _isLoading = true;
       });
+
+      try {
+        final UserCredential userCredential =
+            await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: _emailController.text.trim(),
+          password: _passwordController.text.trim(),
+        );
+
+        final String userId = userCredential.user!.uid;
+
+        // Save user data to Firestore
+        await FirebaseFirestore.instance.collection('users').doc(userId).set({
+          'userId': userId,
+          'name': _nameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'phone': _phoneController.text.trim(),
+          'age': int.parse(_ageController.text.trim()),
+          'address': _addressController.text.trim(),
+          'gender': _selectedGender,
+          'role': _selectedRole,
+          'assignedDoctor': _selectedRole == 'patient' ? _selectedDoctor : null,
+          'specialty': _selectedRole == 'doctor' ? _specialtyController.text.trim() : null,
+          'experience': _selectedRole == 'doctor' ? _experienceController.text.trim() : null,
+          'status': _selectedRole == 'patient' ? 'pending' : null,
+          'createdAt': Timestamp.now(),
+        });
+
+        // If the user is a patient, add them to the doctor's pending list
+        if (_selectedRole == 'patient' && _selectedDoctor != null) {
+          // Fetch the doctor's document ID based on their name
+          final QuerySnapshot doctorSnapshot = await FirebaseFirestore.instance
+              .collection('users')
+              .where('name', isEqualTo: _selectedDoctor)
+              .where('role', isEqualTo: 'doctor')
+              .get();
+
+          if (doctorSnapshot.docs.isNotEmpty) {
+            final String doctorId = doctorSnapshot.docs.first.id;
+
+            await FirebaseFirestore.instance
+                .collection('doctors')
+                .doc(doctorId)
+                .collection('pendingPatients')
+                .doc(userId)
+                .set({
+              'name': _nameController.text.trim(),
+              'email': _emailController.text.trim(),
+              'phone': _phoneController.text.trim(),
+              'gender': _selectedGender,
+              'status': 'pending',
+              'createdAt': Timestamp.now(),
+            });
+          }
+        }
+
+        Navigator.pushReplacementNamed(context, '/login');
+      } on FirebaseAuthException catch (e) {
+        // Handle registration errors
+        String errorMessage = 'Registration failed. Please try again.';
+        if (e.code == 'weak-password') {
+          errorMessage = 'The password provided is too weak.';
+        } else if (e.code == 'email-already-in-use') {
+          errorMessage = 'The account already exists for that email.';
+        } else if (e.code == 'invalid-email') {
+          errorMessage = 'The email address is invalid.';
+        } else if (e.code == 'network-request-failed') {
+          errorMessage = 'A network error occurred. Please check your internet connection.';
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorMessage)),
+        );
+      } catch (e) {
+        // Handle other errors
+        print('Error: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('An error occurred: $e')),
+        );
+      } finally {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
-}
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Register'),
-        backgroundColor: Colors.redAccent,
-        elevation: 0,
-        centerTitle: true,
-        automaticallyImplyLeading: false, // Removes the back icon
-      ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Form(
           key: _formKey,
-          child: ListView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header Section
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const Text(
-                      "Create an Account",
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.redAccent,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      "Enter your details to get started.",
-                      style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+              // Header
+              const SizedBox(height: 60),
+              Text(
+                'Create Account',
+                style: GoogleFonts.poppins(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFFFF4C4C), // Heart Red
                 ),
-              ),
-
-              // Role Selection (Patient or Doctor)
-              const Text(
-                "Select Your Role",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: RadioListTile<String>(
-                      title: const Text('Patient'),
-                      value: 'patient',
-                      groupValue: _selectedRole,
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedRole = value;
-                        });
-                      },
-                    ),
-                  ),
-                  Expanded(
-                    child: RadioListTile<String>(
-                      title: const Text('Doctor'),
-                      value: 'doctor',
-                      groupValue: _selectedRole,
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedRole = value;
-                        });
-                      },
-                    ),
-                  ),
-                ],
+              Text(
+                'Please fill in the form to continue',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  color: Colors.grey[600],
+                ),
+                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 40),
 
-              // Registration Form Fields
-              _buildInputField(
+              // Name Field
+              TextFormField(
                 controller: _nameController,
-                label: "Name",
-                isPassword: false,
+                decoration: InputDecoration(
+                  labelText: 'Full Name',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  labelStyle: GoogleFonts.poppins(
+                    color: Colors.grey[700],
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  prefixIcon: const Icon(Icons.person, color: Color(0xFFFF4C4C)),
+                ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter your name';
@@ -249,10 +227,25 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   return null;
                 },
               ),
-              _buildInputField(
+              const SizedBox(height: 16),
+
+              // Email Field
+              TextFormField(
                 controller: _emailController,
-                label: "Email",
-                isPassword: false,
+                decoration: InputDecoration(
+                  labelText: 'Email',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  labelStyle: GoogleFonts.poppins(
+                    color: Colors.grey[700],
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  prefixIcon: const Icon(Icons.email, color: Color(0xFFFF4C4C)),
+                ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter your email';
@@ -264,166 +257,409 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   return null;
                 },
               ),
-              _buildInputField(
-                controller: _passwordController,
-                label: "Password",
-                isPassword: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your password';
-                  }
-                  if (value.length < 6) {
-                    return 'Password must be at least 6 characters long';
-                  }
-                  return null;
-                },
-              ),
-              _buildInputField(
-                controller: _phoneController,
-                label: "Phone Number",
-                isPassword: false,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your phone number';
-                  }
-                  if (!RegExp(r"^[0-9]{11}$").hasMatch(value)) {
-                    return 'Please enter a valid 11-digit phone number';
-                  }
-                  return null;
-                },
-              ),
               const SizedBox(height: 16),
 
-              // Gender Selection Dropdown
-              const Text(
-                "Select Your Gender",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                value: _selectedGender,
-                items: const [
-                  DropdownMenuItem(value: 'Male', child: Text('Male')),
-                  DropdownMenuItem(value: 'Female', child: Text('Female')),
-                  DropdownMenuItem(value: 'Other', child: Text('Other')),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    _selectedGender = value;
-                  });
-                },
+              // Phone Field
+              TextFormField(
+                controller: _phoneController,
                 decoration: InputDecoration(
+                  labelText: 'Phone Number',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  labelStyle: GoogleFonts.poppins(
+                    color: Colors.grey[700],
+                  ),
                   filled: true,
                   fillColor: Colors.grey[100],
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
+                  prefixIcon: const Icon(Icons.phone, color: Color(0xFFFF4C4C)),
                 ),
-                hint: const Text('Select your gender'),
+                keyboardType: TextInputType.phone,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your phone number';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
 
-              // Doctor Selection Dropdown (only for patients)
-              if (_selectedRole == 'patient') ...[
-                const Text(
-                  "Select Your Doctor",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              // Age Field
+              TextFormField(
+                controller: _ageController,
+                decoration: InputDecoration(
+                  labelText: 'Age',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  labelStyle: GoogleFonts.poppins(
+                    color: Colors.grey[700],
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  prefixIcon: const Icon(Icons.calendar_today, color: Color(0xFFFF4C4C)),
                 ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  value: _selectedDoctor,
-                  items: _doctors
-                      .map((doctor) => DropdownMenuItem<String>(
-                            value: doctor,
-                            child: Text(doctor),
-                          ))
-                      .toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedDoctor = value;
-                    });
-                  },
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your age';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Address Field
+              TextFormField(
+                controller: _addressController,
+                decoration: InputDecoration(
+                  labelText: 'Address',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  labelStyle: GoogleFonts.poppins(
+                    color: Colors.grey[700],
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  prefixIcon: const Icon(Icons.location_on, color: Color(0xFFFF4C4C)),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter your address';
+                  }
+                  return null;
+                },
+              ),
+
+              // Gender Selection
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Gender:',
+                      style: GoogleFonts.poppins(
+                        color: Colors.grey[700],
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: RadioListTile<String>(
+                            title: const Text('Male'),
+                            value: 'Male',
+                            groupValue: _selectedGender,
+                            activeColor: const Color(0xFFFF4C4C),
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedGender = value;
+                              });
+                            },
+                          ),
+                        ),
+                        Expanded(
+                          child: RadioListTile<String>(
+                            title: const Text('Female'),
+                            value: 'Female',
+                            groupValue: _selectedGender,
+                            activeColor: const Color(0xFFFF4C4C),
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedGender = value;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Role Selection
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Register as:',
+                      style: GoogleFonts.poppins(
+                        color: Colors.grey[700],
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: RadioListTile<String>(
+                            title: const Text('Patient'),
+                            value: 'patient',
+                            groupValue: _selectedRole,
+                            activeColor: const Color(0xFFFF4C4C),
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedRole = value;
+                              });
+                            },
+                          ),
+                        ),
+                        Expanded(
+                          child: RadioListTile<String>(
+                            title: const Text('Doctor'),
+                            value: 'doctor',
+                            groupValue: _selectedRole,
+                            activeColor: const Color(0xFFFF4C4C),
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedRole = value;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Show Doctor Selection only if role is Patient
+              if (_selectedRole == 'patient') ...[
+                const SizedBox(height: 16),
+                // Doctor Selection Dropdown
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: DropdownButtonFormField<String>(
+                    value: _selectedDoctor,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.medical_services, color: Color(0xFFFF4C4C)),
+                      border: InputBorder.none,
+                    ),
+                    hint: Text('Select Doctor', style: GoogleFonts.poppins(color: Colors.grey[700])),
+                    items: _doctors.map((String doctor) {
+                      return DropdownMenuItem<String>(
+                        value: doctor,
+                        child: Text(doctor),
+                      );
+                    }).toList(),
+                    onChanged: (String? newValue) {
+                      setState(() {
+                        _selectedDoctor = newValue;
+                      });
+                    },
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please select a doctor';
+                      }
+                      return null;
+                    },
+                  ),
+                ),
+              ],
+
+              // Show Specialty and Experience fields if role is Doctor
+              if (_selectedRole == 'doctor') ...[
+                const SizedBox(height: 16),
+                // Specialty Field
+                TextFormField(
+                  controller: _specialtyController,
                   decoration: InputDecoration(
+                    labelText: 'Medical Specialty',
+                    floatingLabelBehavior: FloatingLabelBehavior.never,
+                    labelStyle: GoogleFonts.poppins(
+                      color: Colors.grey[700],
+                    ),
                     filled: true,
                     fillColor: Colors.grey[100],
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
                     ),
+                    prefixIcon: const Icon(Icons.medical_services, color: Color(0xFFFF4C4C)),
                   ),
-                  hint: const Text('Select a doctor'),
+                  validator: (value) {
+                    if (_selectedRole == 'doctor' && (value == null || value.isEmpty)) {
+                      return 'Please enter your specialty';
+                    }
+                    return null;
+                  },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+                // Experience Field
+                TextFormField(
+                  controller: _experienceController,
+                  decoration: InputDecoration(
+                    labelText: 'Years of Experience',
+                    floatingLabelBehavior: FloatingLabelBehavior.never,
+                    labelStyle: GoogleFonts.poppins(
+                      color: Colors.grey[700],
+                    ),
+                    filled: true,
+                    fillColor: Colors.grey[100],
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    prefixIcon: const Icon(Icons.work, color: Color(0xFFFF4C4C)),
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (_selectedRole == 'doctor' && (value == null || value.isEmpty)) {
+                      return 'Please enter your years of experience';
+                    }
+                    return null;
+                  },
+                ),
               ],
 
-              // Register Button
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _register,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.redAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+              // Password Fields after all other inputs
+              const SizedBox(height: 16),
+              // Password Field
+              TextFormField(
+                controller: _passwordController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  labelStyle: GoogleFonts.poppins(
+                    color: Colors.grey[700],
                   ),
-                  child: _isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'Register',
-                          style: TextStyle(fontSize: 18, color: Colors.white),
-                        ),
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  prefixIcon: const Icon(Icons.lock, color: Color(0xFFFF4C4C)),
                 ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please enter a password';
+                  }
+                  if (value.length < 6) {
+                    return 'Password must be at least 6 characters';
+                  }
+                  return null;
+                },
               ),
+              const SizedBox(height: 16),
+              // Confirm Password Field
+              TextFormField(
+                controller: _confirmPasswordController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Confirm Password',
+                  floatingLabelBehavior: FloatingLabelBehavior.never,
+                  labelStyle: GoogleFonts.poppins(
+                    color: Colors.grey[700],
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey[100],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFFFF4C4C)),
+                ),
+                validator: (value) {
+                  if (value != _passwordController.text) {
+                    return 'Passwords do not match';
+                  }
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 24),
+
+              // Register Button
+              ElevatedButton(
+                onPressed: _isLoading ? null : _register,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF4C4C), // Heart Red
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: _isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : Text(
+                        'Register',
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          color: Colors.white,
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 16),
 
               // Login Link
               Center(
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.pushNamed(context, '/login');
-                  },
-                  child: const Text(
-                    "Already have an account? Log in",
-                    style: TextStyle(
-                      color: Colors.redAccent,
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  onEnter: (_) => setState(() => isHovering = true),
+                  onExit: (_) => setState(() => isHovering = false),
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isHovering ? const Color.fromARGB(255, 255, 241, 241) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: RichText(
+                        text: TextSpan(
+                          text: "Already have an account? ",
+                          style: GoogleFonts.poppins(
+                            color: const Color(0xFFFF4C4C),
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: "Login",
+                              style: GoogleFonts.poppins(
+                                color: const Color(0xFFFF4C4C),
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
+              const SizedBox(height: 20),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  // Input Field Widget
-  Widget _buildInputField({
-    required TextEditingController controller,
-    required String label,
-    required bool isPassword,
-    required String? Function(String?) validator,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
-      child: TextFormField(
-        controller: controller,
-        obscureText: isPassword,
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(color: Colors.grey[700]),
-          filled: true,
-          fillColor: Colors.grey[100],
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-        ),
-        validator: validator,
       ),
     );
   }
