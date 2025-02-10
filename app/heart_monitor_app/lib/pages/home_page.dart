@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
-
+import 'package:url_launcher/url_launcher.dart';
 import 'chat_page.dart'; // Import the Chat Page
 
 class HomePage extends StatelessWidget {
@@ -24,14 +24,33 @@ class HomePage extends StatelessWidget {
           ),
         ),
         actions: [
-          CircleAvatar(
-            backgroundColor: Colors.white24,
-            child: IconButton(
-              icon: const Icon(Icons.person, color: Colors.white),
-              onPressed: () => Navigator.pushNamed(context, '/profile'),
+          Container(
+            margin: const EdgeInsets.only(right: 16),
+            child: ElevatedButton.icon(
+              onPressed: () => _showEmergencyDialog(context),
+              icon: const Icon(
+                Icons.emergency,
+                color: Colors.white,
+                size: 24,
+              ),
+              label: Text(
+                'Emergency',
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red[700],
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              ),
             ),
           ),
-          const SizedBox(width: 16),
         ],
         backgroundColor: const Color(0xFFFF4C4C),
         elevation: 0,
@@ -406,6 +425,148 @@ class HomePage extends StatelessWidget {
               color: statusColor,
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  // Add this method to handle phone calls
+  Future<void> _makePhoneCall(String phoneNumber) async {
+    final Uri launchUri = Uri(
+      scheme: 'tel',
+      path: phoneNumber,
+    );
+    await launchUrl(launchUri);
+  }
+
+  // Add this method to show the emergency dialog
+  void _showEmergencyDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Emergency Numbers',
+                  style: GoogleFonts.poppins(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFFFF4C4C),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _buildEmergencyButton(
+                  context,
+                  'Ambulance',
+                  '123',
+                  Icons.local_hospital,
+                ),
+                const SizedBox(height: 12),
+                _buildEmergencyButton(
+                  context,
+                  'Emergency Hotline',
+                  '911',
+                  Icons.emergency,
+                ),
+                const SizedBox(height: 12),
+                _buildEmergencyButton(
+                  context,
+                  'Hospital',
+                  '0123456789',
+                  Icons.medical_services,
+                ),
+                const SizedBox(height: 20),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    'Close',
+                    style: GoogleFonts.poppins(
+                      color: const Color.fromARGB(255, 41, 40, 40),
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildEmergencyButton(
+    BuildContext context,
+    String title,
+    String number,
+    IconData icon,
+  ) {
+    return Container(
+      width: double.infinity,
+      height: 60,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFFFF4C4C),
+            const Color(0xFFFF4C4C).withOpacity(0.8),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFFF4C4C).withOpacity(0.3),
+            spreadRadius: 1,
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ElevatedButton(
+        onPressed: () => _makePhoneCall(number),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: Colors.white),
+                const SizedBox(width: 12),
+                Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              number,
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ],
         ),
       ),
     );

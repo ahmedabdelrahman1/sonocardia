@@ -11,7 +11,7 @@ class DevicePage extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           'Get Your Device',
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.orbitron(
             fontSize: 24,
             fontWeight: FontWeight.bold,
             color: Colors.white,

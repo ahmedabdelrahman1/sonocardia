@@ -18,6 +18,7 @@ class _MainScreenState extends State<MainScreen> {
   // List of pages to display
   final List<Widget> _pages = [
     const HomePage(),
+    const RecordingPage(),
     const SettingsPage(),
     const ProfilePage(),
   ];
