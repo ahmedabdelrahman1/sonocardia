@@ -34,6 +34,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
     final String doctorId = user?.uid ?? '';
 
     return Scaffold(
+      drawer: _buildDrawer(context),
       appBar: AppBar(
         title: Text(
           'Doctor Dashboard',
@@ -46,21 +47,17 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
         backgroundColor: const Color(0xFF2196F3),
         centerTitle: true,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle, color: Colors.white),
-            onPressed: () {
-              Navigator.pushNamed(context, '/doctorProfile');
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () {
-              FirebaseAuth.instance.signOut();
-              Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-            },
-          ),
-        ],
+        // actions: [
+        //   IconButton(
+        //     icon: const Icon(
+        //       Icons.settings,
+        //       color: Colors.white,
+        //     ),
+        //     onPressed: () {
+        //       Navigator.pushNamed(context, '/doctorSettings');
+        //     },
+        //   ),
+        // ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white,
@@ -358,6 +355,98 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
           },
         );
       },
+    );
+  }
+
+  Drawer _buildDrawer(BuildContext context) {
+    return Drawer(
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          DrawerHeader(
+            decoration: const BoxDecoration(
+              color: Color(0xFF2196F3),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                CircleAvatar(
+                  radius: 30,
+                  backgroundColor: Colors.white,
+                  child: Icon(
+                    Icons.person,
+                    size: 35,
+                    color: Color(0xFF2196F3),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Doctor Dashboard',
+                  style: GoogleFonts.orbitron(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 5),
+              ],
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.dashboard),
+            title: Text('Dashboard', style: GoogleFonts.poppins()),
+            onTap: () {
+              Navigator.pop(context);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.people),
+            title: Text('My Patients', style: GoogleFonts.poppins()),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/doctorsPatients');
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.pending_actions),
+            title: Text('Manage Requests', style: GoogleFonts.poppins()),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/managePatients');
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.person),
+            title: Text('Profile', style: GoogleFonts.poppins()),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/doctorProfile');
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.settings),
+            title: Text('Settings', style: GoogleFonts.poppins()),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/doctorSettings');
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.logout, color: Colors.red),
+            title: Text(
+              'Logout',
+              style: GoogleFonts.poppins(color: Colors.red),
+            ),
+            onTap: () async {
+              await FirebaseAuth.instance.signOut();
+              Navigator.pushNamedAndRemoveUntil(
+                  context, '/login', (route) => false);
+            },
+          ),
+        ],
+      ),
     );
   }
 }

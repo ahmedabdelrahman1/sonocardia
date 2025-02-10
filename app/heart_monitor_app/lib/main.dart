@@ -27,6 +27,7 @@ import 'admin_pages/admin_Dashboard.dart';
 import 'admin_pages/setting_dashboard.dart';
 import 'pages/device_page.dart';
 import 'doctor pages/Doctor_Profile.dart';
+import 'doctor pages/Doctor_Settings.dart';
 
 
 
@@ -104,6 +105,7 @@ class HeartMonitorApp extends StatelessWidget {
           },
           '/adminDashboard': (context) => const AdminDashboard(),
           '/device': (context) => const DevicePage(),
+          '/doctorSettings': (context) => const DoctorSettingsPage(),
         };
 
 
