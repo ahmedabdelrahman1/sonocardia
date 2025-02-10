@@ -40,17 +40,6 @@ class DoctorSettingsPage extends StatelessWidget {
                   Icons.person,
                   () => Navigator.pushNamed(context, '/doctorProfile'),
                 ),
-                _buildSettingTile(
-                  context,
-                  'Change Password',
-                  Icons.lock,
-                  () {
-                    // Implement password change functionality
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Coming soon')),
-                    );
-                  },
-                ),
               ],
             ),
             const SizedBox(height: 20),
@@ -117,7 +106,7 @@ class DoctorSettingsPage extends StatelessWidget {
                       context: context,
                       applicationName: 'Doctor Dashboard',
                       applicationVersion: '1.0.0',
-                      applicationIcon: Icon(Icons.local_hospital),
+                      applicationIcon: Icon(Icons.android),
                       children: [
                         Text('A comprehensive healthcare management system'),
                       ],
