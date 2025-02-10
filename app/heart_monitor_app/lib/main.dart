@@ -26,6 +26,7 @@ import 'dart:async';
 import 'admin_pages/admin_Dashboard.dart';
 import 'admin_pages/setting_dashboard.dart';
 import 'pages/device_page.dart';
+import 'doctor pages/Doctor_Profile.dart';
 
 
 
@@ -91,6 +92,7 @@ class HeartMonitorApp extends StatelessWidget {
           '/forgetpass': (context) => ForgotPasswordPage(),
           '/patientAnalytics': (context) => PatientAnalyticsPage(),
           '/doctorsPatients': (context) => const DoctorsPatientsPage(),
+          '/doctorProfile': (context) => const DoctorProfilePage(),
           '/updateAssignedDoctor': (context) => UpdateAssignedDoctorPage(userId: settings.arguments as String),
           '/chat': (context) {
             final args = settings.arguments as Map<String, dynamic>;
