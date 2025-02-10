@@ -55,7 +55,6 @@ class HomePage extends StatelessWidget {
         backgroundColor: const Color(0xFFFF4C4C),
         elevation: 0,
         centerTitle: true,
-        automaticallyImplyLeading: false,
       ),
       body: Container(
         decoration: BoxDecoration(
@@ -74,9 +73,9 @@ class HomePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Welcome Section with Card
+                // Welcome Card
                 Card(
-                  elevation: 8,
+                  elevation: 2,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
@@ -116,7 +115,7 @@ class HomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // Quick Actions Section Title
+                // Quick Actions Title
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8.0),
                   child: Text(
@@ -151,7 +150,7 @@ class HomePage extends StatelessWidget {
                       title: "History",
                       subtitle: "View recordings",
                       icon: Icons.history,
-                      color: const Color(0xFF0078FF),
+                      color: const Color(0xFF4CAF50),
                       route: '/history',
                     ),
                     _buildQuickActionCard(
@@ -159,7 +158,7 @@ class HomePage extends StatelessWidget {
                       title: "Doctor",
                       subtitle: "Consultation",
                       icon: Icons.local_hospital,
-                      color: const Color(0xFF3FA96F),
+                      color: const Color(0xFF2196F3),
                       route: '/DoctorConsultation',
                     ),
                     _buildQuickActionCard(
@@ -174,7 +173,7 @@ class HomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // Recent Activity Section with enhanced styling
+                // Recent Activity Section
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -217,7 +216,7 @@ class HomePage extends StatelessWidget {
                       const SizedBox(height: 16),
                       _buildRecentActivityCard(
                         title: "Recording 1",
-                        date: "Jan 15, 2024",
+                        date: "Today",
                         status: "Normal",
                         statusColor: Colors.green,
                       ),

@@ -8,6 +8,7 @@ class RecordingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: true,
         title: Text(
           'Recording',
           style: GoogleFonts.orbitron(
