@@ -145,34 +145,11 @@ class HomePage extends StatelessWidget {
                     ),
                     _buildQuickActionCard(
                       context: context,
-                      title: "Chat",
-                      subtitle: "Message doctor",
-                      icon: Icons.chat,
+                      title: "Get Device",
+                      subtitle: "Purchase device",
+                      icon: Icons.devices,
                       color: const Color(0xFF9C27B0),
-                      route: '/chat',
-                      onTap: () async {
-                        // Fetch the assigned doctor's chat ID and recipientId
-                        final chatId = await _getAssignedDoctorChatId(patientId);
-                        final recipientId = await _getAssignedDoctorId(patientId);
-                        if (chatId != null && recipientId != null) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ChatPage(
-                                chatId: chatId,
-                                recipientName: 'Doctor',
-                                recipientId: recipientId,
-                              ),
-                            ),
-                          );
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text("No assigned doctor found."),
-                            ),
-                          );
-                        }
-                      },
+                      route: '/device',
                     ),
                   ],
                 ),
