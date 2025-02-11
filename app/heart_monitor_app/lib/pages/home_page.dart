@@ -30,7 +30,7 @@ class _HomePageState extends State<HomePage> {
       color: Colors.blueAccent,
     ),
     SlideItem(
-      image: 'assets/images/device.png',
+      image: 'assets/images/heart_monitor3.jpg',
       text: 'Connect with healthcare professionals',
       color: Colors.greenAccent,
     ),
