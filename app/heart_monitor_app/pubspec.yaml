@@ -61,3 +61,6 @@ flutter:
     - assets/icons/
     - assets/slides/
     - assets/logo/
+    - assets/images/heart_monitor1.jpg
+    - assets/images/heart_monitor2.jpg
+    # - assets/images/heart_monitor3.jpg

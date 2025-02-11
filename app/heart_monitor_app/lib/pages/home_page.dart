@@ -4,9 +4,66 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'chat_page.dart'; // Import the Chat Page
+import 'dart:async';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int _currentIndex = 0;
+  final PageController _pageController = PageController();
+  Timer? _timer;
+
+  final List<SlideItem> _slides = [
+    SlideItem(
+      image: 'assets/images/heart_monitor1.jpg',
+      text: 'Monitor your heart health anytime, anywhere',
+      color: Colors.redAccent,
+    ),
+    SlideItem(
+      image: 'assets/images/heart_monitor2.jpg',
+      text: 'Track your heart rhythm patterns',
+      color: Colors.blueAccent,
+    ),
+    SlideItem(
+      image: 'assets/images/device.png',
+      text: 'Connect with healthcare professionals',
+      color: Colors.greenAccent,
+    ),
+
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _startAutoPlay();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _startAutoPlay() {
+    _timer = Timer.periodic(const Duration(seconds: 2), (timer) {
+      if (_currentIndex < _slides.length - 1) {
+        _currentIndex++;
+      } else {
+        _currentIndex = 0;
+      }
+      _pageController.animateToPage(
+        _currentIndex,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeIn,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,19 +151,46 @@ class HomePage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "Welcome Back!",
-                          style: GoogleFonts.poppins(
+                          "Welcome to SONOCARDIA!",
+                          style: GoogleFonts.orbitron(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
+
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          "Monitor your heart health with confidence.",
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            color: Colors.white.withOpacity(0.9),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          height: 200,
+                          child: PageView.builder(
+                            controller: _pageController,
+                            onPageChanged: (index) {
+                              setState(() {
+                                _currentIndex = index;
+                              });
+                            },
+                            itemCount: _slides.length,
+                            itemBuilder: (context, index) {
+                              return _buildSlide(_slides[index]);
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            _slides.length,
+                            (index) => Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: _currentIndex == index
+                                    ? Colors.white
+                                    : Colors.white.withOpacity(0.4),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -238,6 +322,50 @@ class HomePage extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSlide(SlideItem slide) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        image: DecorationImage(
+          image: AssetImage(slide.image),
+          fit: BoxFit.cover,
+        ),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(15),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.transparent,
+              Colors.black.withOpacity(0.7),
+            ],
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                slide.text,
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -570,4 +698,16 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
+}
+
+class SlideItem {
+  final String image;
+  final String text;
+  final Color color;
+
+  SlideItem({
+    required this.image,
+    required this.text,
+    required this.color,
+  });
 }
