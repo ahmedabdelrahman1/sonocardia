@@ -85,8 +85,16 @@ Future<void> stopRecording() async {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Recording'),
-        backgroundColor: Colors.redAccent,
+        automaticallyImplyLeading: true,
+        title: Text(
+          'Recording',
+          style: GoogleFonts.orbitron(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        backgroundColor: const Color(0xFFFF4C4C),
         elevation: 0,
         centerTitle: true,
       ),
@@ -145,9 +153,9 @@ Future<void> stopRecording() async {
                   isRecording ? 'Stop Recording' : 'Start Recording',
                   style: const TextStyle(fontSize: 18, color: Colors.white),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

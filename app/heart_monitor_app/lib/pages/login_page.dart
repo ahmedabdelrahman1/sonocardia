@@ -80,7 +80,12 @@ class _LoginPageState extends State<LoginPage> {
             context,
             createSlideRoute(const MainScreen()),
           );
+        } else if (role == 'admin') {
+          if (mounted) {
+            Navigator.pushReplacementNamed(context, '/adminDashboard');
+          }
         }
+
       } on FirebaseAuthException catch (e) {
         // Handle login errors
         String errorMessage = 'Login failed. Please try again.';

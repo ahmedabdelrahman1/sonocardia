@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'edit_profile_page.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -124,170 +125,320 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('User Profile'),
-        backgroundColor: Colors.redAccent,
+        title: Text(
+          'User Profile',
+          style: GoogleFonts.orbitron(
+            fontSize: 26,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+          ),
+        ),
+        backgroundColor: const Color(0xFFFF4C4C),
         elevation: 0,
+        centerTitle: true,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFFFF4C4C)))
           : SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    // Profile Header
-                    Center(
+              child: Column(
+                children: [
+                  // Profile Header with Curved Background
+                  Container(
+                    height: 200,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFF4C4C),
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(30),
+                        bottomRight: Radius.circular(30),
+                      ),
+                    ),
+                    child: Center(
                       child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          CircleAvatar(
-                            radius: 50,
-                            backgroundImage: profileImageUrl != null
-                                ? NetworkImage(profileImageUrl!)
-                                : null,
-                            child: profileImageUrl == null
-                                ? const Icon(Icons.person, size: 50, color: Colors.white)
-                                : null,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            name,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
+                          Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.9),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(
+                                name.isNotEmpty ? name[0].toUpperCase() : 'A',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 40,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFFFF4C4C),
+                                ),
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 16),
+                          Text(
+                            name,
+                            style: GoogleFonts.poppins(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
                           Text(
                             email,
-                            style: TextStyle(
+                            style: GoogleFonts.poppins(
                               fontSize: 16,
-                              color: Colors.grey[600],
+                              color: Colors.white.withOpacity(0.9),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
+                  ),
+                  const SizedBox(height: 20),
 
-                    // Edit Profile Button
-                    ElevatedButton(
-                      onPressed: () async {
-                        // Navigate to the EditProfilePage and wait for the result
-                        final updatedProfile = await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => EditProfilePage(
-                              name: name,
-                              email: email,
-                              phone: phone,
-                              gender: gender,
-                              // profileImageUrl: profileImageUrl,
-                            ),
-                          ),
-                        );
-
-                        // Update the profile if changes were made
-                        if (updatedProfile != null) {
-                          setState(() {
-                            name = updatedProfile['name'];
-                            email = updatedProfile['email'];
-                            phone = updatedProfile['phone'];
-                            gender = updatedProfile['gender'];
-                            // profileImageUrl = updatedProfile['profileImageUrl'];
-                          });
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.redAccent,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text('Edit Profile', style: TextStyle(fontSize: 16)),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Profile Details Card
-                    Card(
-                      elevation: 3,
+                  // Profile Details Card
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Card(
+                      elevation: 4,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(15),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(16.0),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Personal Information',
-                              style: TextStyle(
-                                fontSize: 18,
+                              style: GoogleFonts.poppins(
+                                fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.redAccent,
+                                color: const Color(0xFFFF4C4C),
                               ),
                             ),
-                            Divider(thickness: 1, color: Colors.grey[300]),
-                            const SizedBox(height: 10),
-                            _buildProfileDetailRow('Name:', name),
-                            _buildProfileDetailRow('Email:', email),
-                            _buildProfileDetailRow('Phone:', phone),
-                            _buildProfileDetailRow('Gender:', gender),
+                            const SizedBox(height: 20),
+                            _buildInfoCard('Name', name, Icons.person),
+                            _buildInfoCard('Email', email, Icons.email),
+                            _buildInfoCard('Phone', phone, Icons.phone),
+                            StreamBuilder<DocumentSnapshot>(
+                              stream: FirebaseFirestore.instance
+                                  .collection('users')
+                                  .doc(FirebaseAuth.instance.currentUser?.uid)
+                                  .snapshots(),
+                              builder: (context, snapshot) {
+                                if (snapshot.hasData && snapshot.data != null) {
+                                  final userData = snapshot.data!.data() as Map<String, dynamic>;
+                                  return Column(
+                                    children: [
+                                      _buildInfoCard(
+                                        'Address',
+                                        userData['address']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : userData['address'],
+                                        Icons.location_on,
+                                      ),
+                                      _buildInfoCard(
+                                        'Age',
+                                        userData['age']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : '${userData['age']} years',
+                                        Icons.calendar_today,
+                                      ),
+                                      _buildInfoCard(
+                                        'Height',
+                                        userData['height']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : '${userData['height']} cm',
+                                        Icons.height,
+                                      ),
+                                      _buildInfoCard(
+                                        'Weight',
+                                        userData['weight']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : '${userData['weight']} kg',
+                                        Icons.monitor_weight,
+                                      ),
+                                      _buildInfoCard(
+                                        'Gender',
+                                        userData['gender'] ?? 'Not provided',
+                                        Icons.person_outline,
+                                      ),
+                                      _buildInfoCard(
+                                        'Medical History',
+                                        userData['medicalHistory']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : userData['medicalHistory'],
+                                        Icons.medical_services,
+                                      ),
+                                      _buildInfoCard(
+                                        'Allergies',
+                                        userData['allergies']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : userData['allergies'],
+                                        Icons.warning,
+                                      ),
+                                      _buildInfoCard(
+                                        'Medications',
+                                        userData['medications']?.toString().isEmpty ?? true 
+                                            ? 'Not provided' 
+                                            : userData['medications'],
+                                        Icons.medication,
+                                      ),
+                                    ],
+                                  );
+                                }
+                                return const Center(child: CircularProgressIndicator());
+                              },
+                            ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                  ),
+                  const SizedBox(height: 20),
 
-                    // Logout Button
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        FirebaseAuth.instance.signOut();
-                        Navigator.pushReplacementNamed(context, '/login');
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.redAccent,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                  // Action Buttons
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      children: [
+                        _buildActionButton(
+                          'Edit Profile',
+                          Icons.edit,
+                          () async {
+                            final updatedProfile = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => EditProfilePage(
+                                  name: name,
+                                  email: email,
+                                  phone: phone,
+                                  gender: gender,
+                                ),
+                              ),
+                            );
+                            if (updatedProfile != null) {
+                              setState(() {
+                                name = updatedProfile['name'];
+                                email = updatedProfile['email'];
+                                phone = updatedProfile['phone'];
+                                gender = updatedProfile['gender'];
+                              });
+                            }
+                          },
                         ),
-                      ),
-                      icon: const Icon(Icons.logout),
-                      label: const Text('Log Out', style: TextStyle(fontSize: 16)),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Delete Account Button
-                    ElevatedButton.icon(
-                      onPressed: _showDeleteAccountDialog,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red[900],
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        const SizedBox(height: 12),
+                        _buildActionButton(
+                          'Log Out',
+                          Icons.logout,
+                          () {
+                            FirebaseAuth.instance.signOut();
+                            Navigator.pushReplacementNamed(context, '/login');
+                          },
+                          isLogout: true,
                         ),
-                      ),
-                      icon: const Icon(Icons.delete, color: Colors.white),
-                      label: const Text('Delete Account', style: TextStyle(fontSize: 16, color: Colors.white)),
+                        const SizedBox(height: 12),
+                        _buildActionButton(
+                          'Delete Account',
+                          Icons.delete_forever,
+                          _showDeleteAccountDialog,
+                          isDelete: true,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
               ),
             ),
     );
   }
 
-  // Helper method to build a profile detail row
-  Widget _buildProfileDetailRow(String label, String value) {
+  Widget _buildInfoCard(String label, String value, IconData icon) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 16)),
-          Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          Icon(icon, color: const Color(0xFFFF4C4C)),
+          const SizedBox(width: 16),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.grey,
+                  fontSize: 14,
+                ),
+              ),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+
+  // String _formatDate(dynamic timestamp) {
+  //   if (timestamp == null) return 'N/A';
+  //   if (timestamp is Timestamp) {
+  //     final DateTime date = timestamp.toDate();
+  //     return '${date.day}/${date.month}/${date.year}';
+  //   }
+  //   return 'N/A';
+  // }
+
+  Widget _buildActionButton(String text, IconData icon, VoidCallback onPressed, {bool isLogout = false, bool isDelete = false}) {
+    return Container(
+      width: double.infinity,
+      height: 50,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDelete
+              ? [Colors.red.shade700, Colors.red.shade900]
+              : isLogout
+                  ? [Colors.grey.shade700, Colors.grey.shade900]
+                  : [const Color(0xFFFF4C4C), const Color(0xFFFF6666)],
+        ),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: isDelete
+                ? Colors.red.withOpacity(0.3)
+                : isLogout
+                    ? Colors.grey.withOpacity(0.3)
+                    : const Color(0xFFFF4C4C).withOpacity(0.3),
+            spreadRadius: 1,
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ElevatedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, color: Colors.white),
+        label: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
       ),
     );
   }

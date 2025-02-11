@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart'; // For generating unique chat IDs
+import 'package:google_fonts/google_fonts.dart';
 
 class ManagePatientsPage extends StatelessWidget {
   const ManagePatientsPage({super.key});
@@ -13,83 +14,175 @@ class ManagePatientsPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Manage Patients'),
-        backgroundColor: Colors.greenAccent,
+        title:  Text(
+          'Manage Patients',
+          style: GoogleFonts.orbitron(
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+
+        ),
+        backgroundColor: Color(0xFF4CAF50),
+        elevation: 0,
         centerTitle: true,
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('doctors')
-            .doc(doctorId)
-            .collection('pendingPatients')
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF4CAF50).withOpacity(0.1), Colors.white],
+          ),
+        ),
+        child: StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection('doctors')
+              .doc(doctorId)
+              .collection('pendingPatients')
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(
+                  color: Color(0xFF4CAF50),
+                ),
+              );
+            }
 
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text('No pending patients.'));
-          }
-
-          final pendingPatients = snapshot.data!.docs;
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16.0),
-            itemCount: pendingPatients.length,
-            itemBuilder: (context, index) {
-              final patient = pendingPatients[index];
-              final patientId = patient.id;
-              final patientName = patient['name'];
-              final patientEmail = patient['email'];
-
-              return Card(
-                elevation: 3,
-                margin: const EdgeInsets.only(bottom: 16),
-                child: ListTile(
-                  title: Text(patientName),
-                  subtitle: Text(patientEmail),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon:
-                            const Icon(Icons.check_circle, color: Colors.green),
-                        onPressed: () async {
-                          await _handlePatientStatus(
-                            context,
-                            doctorId,
-                            patientId,
-                            patientName,
-                            'accepted',
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('$patientName accepted.')),
-                          );
-                        },
+            if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.person_search,
+                      size: 64,
+                      color: Colors.grey[400],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'No pending patients',
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w500,
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () async {
-                          await _handlePatientStatus(
-                            context,
-                            doctorId,
-                            patientId,
-                            patientName,
-                            'rejected',
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('$patientName rejected.')),
-                          );
-                        },
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            final pendingPatients = snapshot.data!.docs;
+
+            return ListView.builder(
+              padding: const EdgeInsets.all(16.0),
+              itemCount: pendingPatients.length,
+              itemBuilder: (context, index) {
+                final patient = pendingPatients[index];
+                final patientId = patient.id;
+                final patientName = patient['name'];
+                final patientEmail = patient['email'];
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.grey.withOpacity(0.1),
+                        spreadRadius: 1,
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                ),
-              );
-            },
-          );
-        },
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    leading: CircleAvatar(
+                      backgroundColor: Color(0xFF4CAF50).withOpacity(0.1),
+                      child: Text(
+                        patientName[0].toUpperCase(),
+                        style: TextStyle(
+                          color: Color(0xFF4CAF50),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      patientName,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 4),
+                        Text(
+                          patientEmail,
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        MaterialButton(
+                          onPressed: () async {
+                            await _handlePatientStatus(
+                              context,
+                              doctorId,
+                              patientId,
+                              patientName,
+                              'accepted',
+                            );
+                          },
+                          color: Color(0xFF4CAF50),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'Accept',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        MaterialButton(
+                          onPressed: () async {
+                            await _handlePatientStatus(
+                              context,
+                              doctorId,
+                              patientId,
+                              patientName,
+                              'rejected',
+                            );
+                          },
+                          color: Colors.red[400],
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'Reject',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

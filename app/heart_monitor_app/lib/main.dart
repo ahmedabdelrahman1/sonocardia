@@ -23,6 +23,13 @@ import 'doctor pages/DoctorsPatients.dart';
 import 'pages/update_assigned_doctor.dart';
 import 'dart:math';
 import 'dart:async';
+import 'admin_pages/admin_Dashboard.dart';
+import 'admin_pages/setting_dashboard.dart';
+import 'pages/device_page.dart';
+import 'doctor pages/Doctor_Profile.dart';
+import 'doctor pages/Doctor_Settings.dart';
+
+
 
 final logger = Logger();
 
@@ -82,10 +89,11 @@ class HeartMonitorApp extends StatelessWidget {
           '/doctorDashboard': (context) => const DoctorDashboardPage(),
           '/detailedPatient': (context) => const PatientDetailsPage(),
           '/managePatients': (context) => const ManagePatientsPage(),
-          '/settings': (context) => const SettingsPage(),
+          '/settings': (context) => const SettingDashboard(),
           '/forgetpass': (context) => ForgotPasswordPage(),
           '/patientAnalytics': (context) => PatientAnalyticsPage(),
           '/doctorsPatients': (context) => const DoctorsPatientsPage(),
+          '/doctorProfile': (context) => const DoctorProfilePage(),
           '/updateAssignedDoctor': (context) => UpdateAssignedDoctorPage(userId: settings.arguments as String),
           '/chat': (context) {
             final args = settings.arguments as Map<String, dynamic>;
@@ -95,7 +103,11 @@ class HeartMonitorApp extends StatelessWidget {
               recipientId: args['recipientId'], // Pass recipientId
             );
           },
+          '/adminDashboard': (context) => const AdminDashboard(),
+          '/device': (context) => const DevicePage(),
+          '/doctorSettings': (context) => const DoctorSettingsPage(),
         };
+
 
         final builder = routes[settings.name];
         if (builder != null) {

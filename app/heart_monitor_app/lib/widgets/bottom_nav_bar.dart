@@ -37,7 +37,7 @@ class CustomBottomNavBar extends StatelessWidget {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.mic),
-            label: 'Recording',
+            label: 'Record',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.settings),

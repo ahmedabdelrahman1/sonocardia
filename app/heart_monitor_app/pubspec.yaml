@@ -10,11 +10,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  # From heart_monitor_app
   http: ^1.2.2
   cupertino_icons: ^1.0.8
   provider: ^6.0.0
-  google_fonts: ^6.2.1  
   fl_chart: ^0.70.2
+  google_fonts: ^6.2.1  
   image_picker: ^1.1.2  
   firebase_core: ^3.10.1  
   cloud_firestore: ^5.6.2  
@@ -30,13 +32,40 @@ dependencies:
 
 
 
+  shared_preferences: ^2.2.2
+  url_launcher: ^6.1.14
+  
+
+  # From smart_admin_dashboard (with adjusted versions where needed)
+  flutter_svg: ^1.1.6
+  path_drawing: ^1.0.1
+  flutter_icons:
+    git:
+      url: https://github.com/adarsh-technocrat/flutter-icons.git
+      branch: null-safety-migration
+  json_annotation: ^4.0.1
+  intl: ^0.17.0
+  table_calendar: ^3.0.0
+  flutter_screenutil: ^5.0.0+2
+  smooth_page_indicator: ^0.3.0-nullsafety.0
+  colorize_text_avatar: ^1.0.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  build_runner: ^2.0.3
+  json_serializable: ^4.1.2
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/images/device.png
+    - assets/icons/
+    - assets/slides/
+    - assets/logo/
+    - assets/images/heart_monitor1.jpg
+    - assets/images/heart_monitor2.jpg
+    - assets/images/heart_monitor3.jpg
+    - assets/images/doctor1.jpg
