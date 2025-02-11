@@ -3,6 +3,8 @@ import './Chat_Page.dart';  // Add this import
 import './Appointment_Page.dart';  // Add this import
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 // Import the Chat Page
 
 class DoctorConsultationPage extends StatefulWidget {
@@ -13,18 +15,58 @@ class DoctorConsultationPage extends StatefulWidget {
 }
 
 class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
-  String? patientId = 'PATIENT_ID'; // Replace PATIENT_ID with actual patient ID from your auth system
+    late final User? user;
+    late final String patientId;
 
-  Future<String?> _getAssignedDoctorChatId(String? patientId) async {
-    // TODO: Implement your logic to fetch the chat ID
-    // This should query your backend/database to get the chat ID for the patient-doctor pair
-    return 'CHAT_ID'; // Replace with actual implementation
+    @override
+    void initState() {
+      super.initState();
+      user = FirebaseAuth.instance.currentUser;
+      patientId = user?.uid ?? '';
+    }
+
+   // Fetch the assigned doctor's chat ID from Firestore
+  Future<String?> _getAssignedDoctorChatId(String patientId) async {
+    try {
+      // Fetch the patient's document from the `users` collection
+      final patientSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(patientId)
+          .get();
+
+      if (patientSnapshot.exists) {
+        // Get the chatId from the patient's document
+        final chatId = patientSnapshot.data()?['chatId'];
+        return chatId;
+      } else {
+        return null;
+      }
+    } catch (e) {
+      print('Error fetching chatId: $e');
+      return null;
+    }
   }
 
-  Future<String?> _getAssignedDoctorId(String? patientId) async {
-    // TODO: Implement your logic to fetch the doctor ID
-    // This should query your backend/database to get the assigned doctor's ID
-    return 'DOCTOR_ID'; // Replace with actual implementation
+  // Fetch the assigned doctor's ID from Firestore
+  Future<String?> _getAssignedDoctorId(String patientId) async {
+    try {
+      // Fetch the patient's document from the `users` collection
+      final patientSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(patientId)
+          .get();
+
+      if (patientSnapshot.exists) {
+        // Get the assigned doctor's ID from the patient's document
+        final doctorId = patientSnapshot.data()?['doctorId'];
+        return doctorId;
+      } else {
+        return null;
+      }
+    } catch (e) {
+      print('Error fetching doctorId: $e');
+      return null;
+    }
   }
 
   @override
