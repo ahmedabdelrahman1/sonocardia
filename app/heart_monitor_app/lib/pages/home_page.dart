@@ -5,6 +5,23 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'chat_page.dart'; // Import the Chat Page
 
+class AuthService {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  // Store the authenticated user's UID in Firestore
+  Future<void> storeUserUID() async {
+    final user = _auth.currentUser;
+    if (user != null) {
+      final uid = user.uid;
+      await _firestore.collection('config').doc('userUID').set({
+        'uid': uid,
+      });
+      print("Stored UID in Firestore: $uid");
+    }
+  }
+}
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -12,6 +29,9 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final User? user = FirebaseAuth.instance.currentUser;
     final String patientId = user?.uid ?? '';
+
+    // Create an instance of AuthService
+    final AuthService _authService = AuthService();
 
     return Scaffold(
       appBar: AppBar(
@@ -72,6 +92,14 @@ class HomePage extends StatelessWidget {
                       icon: Icons.mic,
                       color: const Color(0xFFFF4C4C), // Heart Red
                       route: '/record',
+                      onTap: () async {
+                        // Store the UID in Firestore before navigating
+                        await _authService.storeUserUID();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("UID stored in Firestore!")),
+                        );
+                        Navigator.pushNamed(context, '/record');
+                      },
                     ),
                     _buildQuickActionCard(
                       context: context,
