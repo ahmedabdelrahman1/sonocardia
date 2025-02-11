@@ -1,7 +1,85 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-class RecordingPage extends StatelessWidget {
+class RecordingPage extends StatefulWidget {
   const RecordingPage({super.key});
+
+  @override
+  _RecordingPageState createState() => _RecordingPageState();
+}
+
+class _RecordingPageState extends State<RecordingPage> {
+  bool isRecording = false;
+  bool isLoading = false;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  Future<void> startRecording() async {
+  if (isLoading) return; // Prevent multiple recordings
+  setState(() {
+    isLoading = true;
+    isRecording = true;
+  });
+
+  try {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception("User is not authenticated.");
+    }
+
+    final uid = user.uid;
+    print("Authenticated User UID: $uid");
+
+    // Send a signal to Firebase to start recording
+    await _firestore.collection('recordings').doc(uid).set({
+      'isRecording': true,
+      'timestamp': DateTime.now(),
+    });
+
+    print("Recording started successfully.");
+  } catch (e) {
+    print("Failed to start recording: $e");
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to start recording: $e')),
+    );
+  } finally {
+    setState(() {
+      isLoading = false;
+    });
+  }
+}
+
+Future<void> stopRecording() async {
+  if (isLoading) return; // Prevent multiple stops
+  setState(() {
+    isLoading = true;
+    isRecording = false;
+  });
+
+  try {
+    final user = _auth.currentUser;
+    if (user == null) return;
+
+    // Send a signal to Firebase to stop recording
+    await _firestore.collection('recordings').doc(user.uid).set({
+      'isRecording': false,
+      'timestamp': DateTime.now(),
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Recording saved!')),
+    );
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to stop recording: $e')),
+    );
+  } finally {
+    setState(() {
+      isLoading = false;
+    });
+  }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -12,7 +90,7 @@ class RecordingPage extends StatelessWidget {
         elevation: 0,
         centerTitle: true,
       ),
-      body: SingleChildScrollView(  // Make the body scrollable
+      body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -25,22 +103,22 @@ class RecordingPage extends StatelessWidget {
                   bottom: Radius.circular(20),
                 ),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
-                    "Recording in Progress",
-                    style: TextStyle(
+                    isRecording ? "Recording in Progress" : "Recording Stopped",
+                    style: const TextStyle(
                       fontSize: 24,
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  SizedBox(height: 10),
+                  const SizedBox(height: 10),
                   Text(
-                    "Visualizing ECG and Heart Sound Below",
-                    style: TextStyle(
+                    isRecording ? "Visualizing ECG and Heart Sound Below" : "Press Start to Record",
+                    style: const TextStyle(
                       fontSize: 16,
                       color: Colors.white70,
                     ),
@@ -51,73 +129,21 @@ class RecordingPage extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Visualization Area
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // ECG Graph Placeholder
-                  Container(
-                    height: 200,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.redAccent, width: 2),
-                    ),
-                    child: Center(
-                      child: Text(
-                        "ECG Graph Here",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey[600],
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Heart Sound Placeholder
-                  Container(
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.blueAccent, width: 2),
-                    ),
-                    child: Center(
-                      child: Text(
-                        "Heart Sound Visualization",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey[600],
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Stop Recording Button
+            // Start/Stop Recording Button
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
+                onPressed: isLoading ? null : (isRecording ? stopRecording : startRecording),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.redAccent,
+                  backgroundColor: isRecording ? Colors.red : Colors.green,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text(
-                  'Stop Recording',
-                  style: TextStyle(fontSize: 18, color: Colors.white),
+                child: Text(
+                  isRecording ? 'Stop Recording' : 'Start Recording',
+                  style: const TextStyle(fontSize: 18, color: Colors.white),
                 ),
               ),
             ),
