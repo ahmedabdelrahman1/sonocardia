@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import './Chat_Page.dart';  // Add this import
 import './Appointment_Page.dart';  // Add this import
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_fonts/google_fonts.dart';
 // Import the Chat Page
 
 class DoctorConsultationPage extends StatefulWidget {
@@ -30,12 +32,11 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Doctor Consultation',
-          style: TextStyle(
+          style: GoogleFonts.orbitron(
             color: Colors.white,
             fontSize: 24,
-            fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -68,8 +69,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                   children: [
                     const CircleAvatar(
                       radius: 50,
-                      backgroundImage: NetworkImage(
-                          'https://placekitten.com/200/200'), // Replace with actual doctor image
+                      backgroundImage: AssetImage('assets/images/doctor1.jpg'), // Replace with actual doctor image
                     ),
                     const SizedBox(height: 16),
                     const Text(
@@ -90,13 +90,44 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _buildInfoColumn('Experience', '15 Years'),
-                        _buildInfoColumn('Patients', '1000+'),
-                        _buildInfoColumn('Rating', '4.9'),
-                      ],
+                    StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('users')
+                          .where('role', isEqualTo: 'doctor')
+                          .limit(1)
+                          .snapshots(),
+                      builder: (context, doctorSnapshot) {
+                        if (doctorSnapshot.connectionState == ConnectionState.waiting) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+
+                        final doctorId = doctorSnapshot.data?.docs.first.id;
+                        final doctorData = doctorSnapshot.data?.docs.first.data() as Map<String, dynamic>?;
+                        final experience = doctorData?['experience'] ?? 'N/A';
+
+                        return StreamBuilder<QuerySnapshot>(
+                          stream: FirebaseFirestore.instance
+                              .collection('users')
+                              .where('assignedDoctor', isEqualTo: doctorId)
+                              .snapshots(),
+                          builder: (context, patientSnapshot) {
+                            if (patientSnapshot.connectionState == ConnectionState.waiting) {
+                              return const Center(child: CircularProgressIndicator());
+                            }
+
+                            final patientCount = patientSnapshot.data?.docs.length ?? 0;
+
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                _buildInfoColumn('Experience', '$experience'),
+                                _buildInfoColumn('Patients', '$patientCount'),
+                                _buildInfoColumn('Rating', '4.9'),
+                              ],
+                            );
+                          },
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -133,18 +164,19 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                           builder: (context) => AppointmentPage(
                             doctorName: 'Dr. Sarah Johnson',
                             doctorSpecialty: 'Cardiologist',
-                            doctorImage: 'https://placekitten.com/200/200',
+                            doctorImage: 'assets/images/doctor1.jpg',
                           ),
                         ),
                       );
                     },
-                    icon: const Icon(Icons.calendar_today, size: 28),
+                    icon: const Icon(Icons.calendar_today, size: 28, color: Colors.white,),
                     label: const Text(
                       'Book Appointment',
                       style: TextStyle(
                         fontSize: 18,
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w500,
+                        color: Colors.white,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
@@ -199,13 +231,14 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                         );
                       }
                     },
-                    icon: const Icon(Icons.message, size: 28),
+                    icon: const Icon(Icons.chat, size: 28, color: Colors.white,),
                     label: const Text(
                       'Consult Now',
                       style: TextStyle(
                         fontSize: 18,
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w500,
+                        color: Colors.white,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
