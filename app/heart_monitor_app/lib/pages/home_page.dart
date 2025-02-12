@@ -43,7 +43,7 @@ class _HomePageState extends State<HomePage> {
       color: Colors.redAccent,
     ),
     SlideItem(
-      image: 'assets/images/heart_monitor2.jpg',
+      image: 'assets/images/heart_monitor22.jpg',
       text: 'Track your heart rhythm patterns',
       color: Colors.blueAccent,
     ),
@@ -69,7 +69,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _startAutoPlay() {
-    _timer = Timer.periodic(const Duration(seconds: 2), (timer) {
+    _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
       if (_currentIndex < _slides.length - 1) {
         _currentIndex++;
       } else {
