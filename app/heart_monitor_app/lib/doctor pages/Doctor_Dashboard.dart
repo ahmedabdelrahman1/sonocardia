@@ -127,10 +127,9 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                     const SizedBox(height: 16),
                     StreamBuilder<QuerySnapshot>(
                       stream: FirebaseFirestore.instance
-                          .collection('users')
-                          .where('role', isEqualTo: 'patient')
-                          .where('assignedDoctor', isEqualTo: doctorId)
-                          .where('status', isEqualTo: 'accepted')
+                          .collection('doctors')
+                          .doc(doctorId)
+                          .collection('acceptedPatients')
                           .snapshots(),
                       builder: (context, snapshot) {
                         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -215,13 +214,30 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                     const SizedBox(height: 16),
                     StreamBuilder<QuerySnapshot>(
                       stream: FirebaseFirestore.instance
-                          .collection('users')
-                          .where('role', isEqualTo: 'patient')
-                          .where('assignedDoctor', isEqualTo: doctorId)
-                          .where('status', isEqualTo: 'pending')
+                          .collection('doctors')
+                          .doc(doctorId)
+                          .collection('pendingPatients')
                           .snapshots(),
                       builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(
+                              color: Color(0xFFFF4C4C),
+                            ),
+                          );
+                        }
+
+                        if (snapshot.hasError) {
+                          return Center(
+                            child: Text(
+                              'Error loading requests',
+                              style: GoogleFonts.poppins(color: Colors.red),
+                            ),
+                          );
+                        }
+                        
                         int patientCount = snapshot.hasData ? snapshot.data!.docs.length : 0;
+                        
                         return Row(
                           children: [
                             const CircleAvatar(
