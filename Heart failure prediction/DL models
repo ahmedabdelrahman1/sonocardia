@@ -11,3 +11,32 @@ def build_lstm_model(input_shape):
     return model
 
 
+def build_mlp_model(input_shape):
+    model = Sequential([
+        Dense(64, activation='relu', input_shape=(input_shape,)),
+        Dropout(0.3),
+        Dense(32, activation='relu'),
+        Dropout(0.3),
+        Dense(1, activation='sigmoid')
+    ])
+    model.compile(optimizer=Adam(learning_rate=0.001), loss='binary_crossentropy', metrics=['accuracy'])
+    return model
+
+def train_dl_models(X, y):
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+    scaler = StandardScaler()
+    X_train = scaler.fit_transform(X_train)
+    X_test = scaler.transform(X_test)
+
+    lstm_model = build_lstm_model(X_train.shape[1])
+    lstm_model.fit(X_train, y_train, epochs=50, batch_size=16, validation_data=(X_test, y_test), verbose=1)
+    _, lstm_accuracy = lstm_model.evaluate(X_test, y_test)
+    print(f"LSTM Model Accuracy: {lstm_accuracy * 100:.2f}%")
+
+    mlp_model = build_mlp_model(X_train.shape[1])
+    mlp_model.fit(X_train, y_train, epochs=50, batch_size=16, validation_data=(X_test, y_test), verbose=1)
+    _, mlp_accuracy = mlp_model.evaluate(X_test, y_test)
+    print(f"MLP Model Accuracy: {mlp_accuracy * 100:.2f}%")
+
+    return lstm_model, lstm_accuracy, mlp_model, mlp_accuracy, scaler
