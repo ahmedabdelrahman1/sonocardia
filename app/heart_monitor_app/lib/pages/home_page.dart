@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'chat_page.dart'; // Import the Chat Page
+import 'dart:async';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -21,7 +22,7 @@ class AuthService {
     }
   }
 }
-import 'dart:async';
+
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
