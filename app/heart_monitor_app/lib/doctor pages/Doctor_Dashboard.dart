@@ -33,6 +33,9 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
     final User? user = FirebaseAuth.instance.currentUser;
     final String doctorId = user?.uid ?? '';
 
+    // Debug log to verify doctorId
+    print('Doctor ID: $doctorId');
+
     return Scaffold(
       drawer: _buildDrawer(context),
       appBar: AppBar(
@@ -47,17 +50,6 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
         backgroundColor: const Color(0xFF2196F3),
         centerTitle: true,
         elevation: 0,
-        // actions: [
-        //   IconButton(
-        //     icon: const Icon(
-        //       Icons.settings,
-        //       color: Colors.white,
-        //     ),
-        //     onPressed: () {
-        //       Navigator.pushNamed(context, '/doctorSettings');
-        //     },
-        //   ),
-        // ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white,
@@ -141,6 +133,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                         }
 
                         if (snapshot.hasError) {
+                          print('Error: ${snapshot.error}'); // Debug log
                           return Center(
                             child: Text(
                               'Error loading patients',
@@ -148,9 +141,20 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                             ),
                           );
                         }
-                        
-                        int patientCount = snapshot.hasData ? snapshot.data!.docs.length : 0;
-                        
+
+                        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                          print('No accepted patients found'); // Debug log
+                          return Center(
+                            child: Text(
+                              'No accepted patients found',
+                              style: GoogleFonts.poppins(color: Colors.grey),
+                            ),
+                          );
+                        }
+
+                        int patientCount = snapshot.data!.docs.length;
+                        print('Accepted Patients Count: $patientCount'); // Debug log
+
                         return Row(
                           children: [
                             const CircleAvatar(
@@ -228,6 +232,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                         }
 
                         if (snapshot.hasError) {
+                          print('Error: ${snapshot.error}'); // Debug log
                           return Center(
                             child: Text(
                               'Error loading requests',
@@ -235,9 +240,20 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                             ),
                           );
                         }
-                        
-                        int patientCount = snapshot.hasData ? snapshot.data!.docs.length : 0;
-                        
+
+                        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                          print('No pending patients found'); // Debug log
+                          return Center(
+                            child: Text(  
+                              'No pending requests found',
+                              style: GoogleFonts.poppins(color: Colors.grey),
+                            ),
+                          );
+                        }
+
+                        int patientCount = snapshot.data!.docs.length;
+                        print('Pending Patients Count: $patientCount'); // Debug log
+
                         return Row(
                           children: [
                             const CircleAvatar(
@@ -362,7 +378,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                     builder: (context) => ChatPage(
                       chatId: chatId,
                       recipientName: patientName,
-                      recipientId: patientId, // Pass patientId
+                      recipientId: patientId,
                     ),
                   ),
                 );
