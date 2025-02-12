@@ -1,0 +1,25 @@
+from sklearn.feature_selection import SelectKBest, f_classif
+
+def feature_extraction_and_selection(df, target_column='HeartDisease', k=8):
+    # Separate features (X) and target (y)
+    X = df.drop(columns=[target_column])
+    y = df[target_column]
+    
+    # Feature selection using SelectKBest (selecting top k features based on ANOVA F-statistic)
+    selector = SelectKBest(score_func=f_classif, k=k)
+    X_new = selector.fit_transform(X, y)
+    
+    # Get the selected feature columns
+    selected_features = X.columns[selector.get_support()]
+    
+    return X_new, y, selector, selected_features
+
+# Example usage
+file_path = "heart.csv"  # Path to your dataset
+df = pd.read_csv(file_path)
+
+# Perform feature extraction and selection
+X, y, selector, selected_features = feature_extraction_and_selection(df)
+
+# Display selected features
+print(f"Selected Features: {selected_features}")
