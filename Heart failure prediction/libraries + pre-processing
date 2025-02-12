@@ -12,3 +12,23 @@ from sklearn.feature_selection import SelectKBest, f_classif
 from tensorflow.keras.models import Sequential
 from tensorflow.keras.layers import Dense, Dropout, LSTM, Reshape
 from tensorflow.keras.optimizers import Adam
+
+
+def load_and_preprocess_data(file_path):
+    df = pd.read_csv(file_path)
+    categorical_cols = ['Sex', 'ChestPainType', 'RestingECG', 'ExerciseAngina', 'ST_Slope']
+
+    encoders = {}
+    for col in categorical_cols:
+        encoders[col] = LabelEncoder()
+        df[col] = encoders[col].fit_transform(df[col])
+
+    df.fillna(df.median(), inplace=True)
+
+    X = df.drop(columns=['HeartDisease'])
+    y = df['HeartDisease']
+
+    selector = SelectKBest(score_func=f_classif, k=8)
+    X_new = selector.fit_transform(X, y)
+
+    return X_new, y, selector, encoders
