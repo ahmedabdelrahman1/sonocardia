@@ -1,0 +1,35 @@
+# Test case for ML + DL (Both ML and DL Models)
+def test_ml_dl_models():
+    file_path = "heart.csv"  # Path to your dataset
+    try:
+        X, y, selector, encoders = load_and_preprocess_data(file_path)
+        ml_models, best_ml_model, scaler = train_ml_models(X, y)
+        lstm_model, lstm_accuracy, mlp_model, mlp_accuracy, dl_scaler = train_dl_models(X, y)
+
+        # Select the best model between ML and DL
+        best_model = max([(best_ml_model, accuracy_score(y, best_ml_model.predict(X))), (lstm_model, lstm_accuracy), (mlp_model, mlp_accuracy)], key=lambda x: x[1])[0]
+        best_scaler = scaler if best_model == best_ml_model else dl_scaler
+        
+        # Test with a known data point (high-risk patient)
+        patient_data = {
+            "Age": 55, "Sex": "M", "ChestPainType": "ATA", "RestingBP": 140,
+            "Cholesterol": 250, "FastingBS": 1, "RestingECG": "Normal", "MaxHR": 150,
+            "ExerciseAngina": "N", "Oldpeak": 1.2, "ST_Slope": "Flat"
+        }
+        print("Testing ML + DL Combined Prediction for High-Risk Patient")
+        predict_heart_disease(best_model, best_scaler, selector, encoders, patient_data)
+
+        # Test with a low-risk patient
+        low_risk_patient_data = {
+            "Age": 30, "Sex": "F", "ChestPainType": "NAP", "RestingBP": 110,
+            "Cholesterol": 180, "FastingBS": 0, "RestingECG": "Normal", "MaxHR": 170,
+            "ExerciseAngina": "N", "Oldpeak": 0.2, "ST_Slope": "Up"
+        }
+        print("Testing ML + DL Combined Prediction for Low-Risk Patient")
+        predict_heart_disease(best_model, best_scaler, selector, encoders, low_risk_patient_data)
+
+    except Exception as e:
+        print(f"Test failed with error: {e}")
+
+# Run the test case
+test_ml_dl_models()
