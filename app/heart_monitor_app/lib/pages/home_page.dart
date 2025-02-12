@@ -38,7 +38,7 @@ class _HomePageState extends State<HomePage> {
 
   final List<SlideItem> _slides = [
     SlideItem(
-      image: 'assets/images/heart_monitor1.jpg',
+      image: '../assets/images/heart_monitor1.jpg',
       text: 'Monitor your heart health anytime, anywhere',
       color: Colors.redAccent,
     ),
