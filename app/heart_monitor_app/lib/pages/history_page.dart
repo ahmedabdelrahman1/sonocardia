@@ -1,8 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key});
+
+  Future<List<Map<String, dynamic>>> fetchHistoryData() async {
+    String userUID = FirebaseAuth.instance.currentUser?.uid ?? "";
+
+    if (userUID.isEmpty) {
+      return [];
+    }
+
+    QuerySnapshot snapshot = await FirebaseFirestore.instance
+        .collection('reco')
+        .doc(userUID) // Fetch data for the logged-in user
+        .collection('recordings')
+        .orderBy('startTime', descending: true) // Sort by latest readings
+        .get();
+
+    return snapshot.docs.map((doc) {
+      Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+
+      return {
+        'date': data['startTime'] != null
+            ? DateTime.parse(data['startTime'].toDate().toString()).toLocal()
+            : null,
+        'heartRate': data['heartRate'] ?? 'N/A', // Replace with correct key if needed
+        'status': data['status'] ?? 'Unknown', // Replace with correct key
+      };
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,45 +64,39 @@ class HistoryPage extends StatelessWidget {
             ],
           ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // History List Title
-              Padding(
-                padding: const EdgeInsets.only(left: 4.0),
-                child: Text(
-                  "Recent Readings",
-                  style: GoogleFonts.poppins(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              
-              // History List
-              Expanded(
-                child: ListView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: 10,
-                  itemBuilder: (context, index) {
-                    return _buildHistoryCard(
-                      date: "Jan ${15 + index}, 2024",
-                      time: "09:${30 + index} AM",
-                      heartRate: "72",
-                      status: index % 2 == 0 ? "Normal" : "Irregular",
-                      statusColor: index % 2 == 0
-                          ? const Color(0xFF4CAF50)
-                          : const Color(0xFFFF4C4C),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: fetchHistoryData(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (snapshot.hasError) {
+              return const Center(child: Text("Error loading data"));
+            } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+              return const Center(child: Text("No history available"));
+            }
+
+            return ListView.builder(
+              physics: const BouncingScrollPhysics(),
+              itemCount: snapshot.data!.length,
+              itemBuilder: (context, index) {
+                final record = snapshot.data![index];
+
+                return _buildHistoryCard(
+                  date: record['date'] != null
+                      ? "${record['date']!.day}-${record['date']!.month}-${record['date']!.year}"
+                      : "Unknown Date",
+                  time: record['date'] != null
+                      ? "${record['date']!.hour}:${record['date']!.minute}"
+                      : "Unknown Time",
+                  heartRate: record['heartRate'].toString(),
+                  status: record['status'],
+                  statusColor: record['status'] == "Normal"
+                      ? const Color(0xFF4CAF50)
+                      : const Color(0xFFFF4C4C),
+                );
+              },
+            );
+          },
         ),
       ),
     );
