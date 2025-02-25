@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../pages/login_page.dart';
 
 import '../pages/chat_page.dart';
 
@@ -124,7 +126,8 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                           .collection('acceptedPatients')
                           .snapshots(),
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return const Center(
                             child: CircularProgressIndicator(
                               color: Color(0xFF4CAF50),
@@ -153,14 +156,16 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                         }
 
                         int patientCount = snapshot.data!.docs.length;
-                        print('Accepted Patients Count: $patientCount'); // Debug log
+                        print(
+                            'Accepted Patients Count: $patientCount'); // Debug log
 
                         return Row(
                           children: [
                             const CircleAvatar(
                               backgroundColor: Color(0xFF4CAF50),
                               radius: 25,
-                              child: Icon(Icons.people, color: Colors.white, size: 30),
+                              child: Icon(Icons.people,
+                                  color: Colors.white, size: 30),
                             ),
                             const SizedBox(width: 16),
                             Column(
@@ -223,7 +228,8 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                           .collection('pendingPatients')
                           .snapshots(),
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return const Center(
                             child: CircularProgressIndicator(
                               color: Color(0xFFFF4C4C),
@@ -244,7 +250,7 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                         if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                           print('No pending patients found'); // Debug log
                           return Center(
-                            child: Text(  
+                            child: Text(
                               'No pending requests found',
                               style: GoogleFonts.poppins(color: Colors.grey),
                             ),
@@ -252,14 +258,16 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                         }
 
                         int patientCount = snapshot.data!.docs.length;
-                        print('Pending Patients Count: $patientCount'); // Debug log
+                        print(
+                            'Pending Patients Count: $patientCount'); // Debug log
 
                         return Row(
                           children: [
                             const CircleAvatar(
                               backgroundColor: Color(0xFFFF4C4C),
                               radius: 25,
-                              child: Icon(Icons.pending_actions, color: Colors.white, size: 30),
+                              child: Icon(Icons.pending_actions,
+                                  color: Colors.white, size: 30),
                             ),
                             const SizedBox(width: 16),
                             Column(
@@ -296,7 +304,8 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => Navigator.pushNamed(context, '/doctorsPatients'),
+                    onPressed: () =>
+                        Navigator.pushNamed(context, '/doctorsPatients'),
                     icon: const Icon(Icons.people, color: Colors.white),
                     label: Text(
                       'View My Patients',
@@ -315,8 +324,10 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
                 const SizedBox(width: 16),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => Navigator.pushNamed(context, '/managePatients'),
-                    icon: const Icon(Icons.pending_actions, color: Colors.white),
+                    onPressed: () =>
+                        Navigator.pushNamed(context, '/managePatients'),
+                    icon:
+                        const Icon(Icons.pending_actions, color: Colors.white),
                     label: Text(
                       'Manage Requests',
                       style: GoogleFonts.poppins(),
@@ -472,9 +483,21 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
               style: GoogleFonts.poppins(color: Colors.red),
             ),
             onTap: () async {
+              // Clear saved credentials
+              final SharedPreferences prefs = await SharedPreferences.getInstance();
+              await prefs.remove('email');
+              await prefs.remove('password');
+              await prefs.remove('rememberMe');
+
+              // Sign out from Firebase
               await FirebaseAuth.instance.signOut();
+
+              // Navigate to the login page and remove all routes
               Navigator.pushNamedAndRemoveUntil(
-                  context, '/login', (route) => false);
+                context,
+                '/login',
+                (route) => false,
+              );
             },
           ),
         ],

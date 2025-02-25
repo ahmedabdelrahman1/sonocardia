@@ -2,13 +2,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../app_animations.dart';
 import '../doctor pages/Doctor_Dashboard.dart';
 import 'forgot_password_page.dart';
-// import 'home_page.dart';
 import 'registration_page.dart';
-import 'update_assigned_doctor.dart'; 
-import 'main_screen.dart'; 
+import 'update_assigned_doctor.dart';
+import 'main_screen.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -25,6 +25,48 @@ class _LoginPageState extends State<LoginPage> {
   bool isHovering = false;
   bool _rememberMe = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _autoLogin(); // Automatically log in if "Remember Me" was enabled
+  }
+
+  // Automatically log in if "Remember Me" was enabled
+  Future<void> _autoLogin() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final bool? rememberMe = prefs.getBool('rememberMe');
+    final String? email = prefs.getString('email');
+    final String? password = prefs.getString('password');
+
+    if (rememberMe == true && email != null && password != null) {
+      setState(() {
+        _emailController.text = email;
+        _passwordController.text = password;
+        _rememberMe = true;
+      });
+
+      // Automatically log in
+      _login();
+    }
+  }
+
+  // Save credentials to SharedPreferences
+  Future<void> _saveCredentials(String email, String password) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString('email', email);
+    await prefs.setString('password', password);
+    await prefs.setBool('rememberMe', true);
+  }
+
+  // Clear saved credentials
+  Future<void> _clearCredentials() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.remove('email');
+    await prefs.remove('password');
+    await prefs.remove('rememberMe');
+  }
+
+  // Login Function
   void _login() async {
     if (_formKey.currentState?.validate() ?? false) {
       setState(() {
@@ -38,6 +80,14 @@ class _LoginPageState extends State<LoginPage> {
           email: _emailController.text.trim(),
           password: _passwordController.text.trim(),
         );
+
+        // Save credentials if "Remember Me" is selected
+        if (_rememberMe) {
+          await _saveCredentials(_emailController.text.trim(), _passwordController.text.trim());
+        } else {
+          // Clear saved credentials if "Remember Me" is not selected
+          await _clearCredentials();
+        }
 
         // Get the user ID
         final String userId = userCredential.user!.uid;
@@ -241,7 +291,7 @@ class _LoginPageState extends State<LoginPage> {
                             _rememberMe = value ?? false;
                           });
                         },
-                        activeColor: const Color(0xFFFF4C4C), // Heart Red to match your theme
+                        activeColor: const Color(0xFFFF4C4C), // Heart Red
                       ),
                       Text(
                         'Remember me',
@@ -252,7 +302,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ],
                   ),
-                  
+
                   // Forgot Password link
                   TextButton(
                     onPressed: () {
@@ -264,7 +314,7 @@ class _LoginPageState extends State<LoginPage> {
                     child: Text(
                       'Forgot Password?',
                       style: GoogleFonts.poppins(
-                        color: const Color.fromARGB(255, 55, 55, 55), // Heart Red to match your theme
+                        color: const Color.fromARGB(255, 55, 55, 55), // Heart Red
                       ),
                     ),
                   ),
@@ -294,18 +344,17 @@ class _LoginPageState extends State<LoginPage> {
                         text: TextSpan(
                           text: "Don't have an account? ",
                           style: GoogleFonts.poppins(
-                      color: const Color(0xFFFF4C4C), // Heart Red
-
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+                            color: const Color(0xFFFF4C4C), // Heart Red
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
                           ),
                           children: [
                             TextSpan(
                               text: "Register",
                               style: GoogleFonts.poppins(
-                      color: const Color(0xFFFF4C4C), // Heart Red
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                                color: const Color(0xFFFF4C4C), // Heart Red
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
                           ],
