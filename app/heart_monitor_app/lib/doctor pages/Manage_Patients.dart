@@ -14,13 +14,12 @@ class ManagePatientsPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title:  Text(
+        title: Text(
           'Manage Patients',
           style: GoogleFonts.orbitron(
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),
-
         ),
         backgroundColor: Color(0xFF4CAF50),
         elevation: 0,
@@ -187,62 +186,95 @@ class ManagePatientsPage extends StatelessWidget {
     );
   }
 
- Future<void> _handlePatientStatus(
-  BuildContext context,
-  String doctorId,
-  String patientId,
-  String patientName,
-  String status,
-) async {
-  try {
-    if (status == 'accepted') {
-      // Step 1: Fetch the patient data from pendingPatients
-      final patientData = await FirebaseFirestore.instance
-          .collection('doctors')
-          .doc(doctorId)
-          .collection('pendingPatients')
-          .doc(patientId)
-          .get();
-
-      if (patientData.exists) {
-        // Step 2: Generate a unique chat ID
-        final String chatId = const Uuid().v4();
-
-        // Step 3: Fetch doctor details (name)
-        final doctorSnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(doctorId)
-            .get();
-        final doctorName = doctorSnapshot.data()?['name'] ?? '';
-
-        // Step 4: Update the patient's record in the `users` collection
-        await FirebaseFirestore.instance.collection('users').doc(patientId).update({
-          'status': 'accepted',
-          'doctorId': doctorId,
-          'chatId': chatId, // Add the chatId for patient access
-        });
-
-        // Step 5: Create a chat session in the `chats` collection
-        await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
-          'doctorId': doctorId,
-          'patientId': patientId,
-          'doctorName': doctorName, // Add the doctor's name
-          'patientName': patientName,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-
-        // Step 6: Move the patient to the `acceptedPatients` subcollection
-        await FirebaseFirestore.instance
+  Future<void> _handlePatientStatus(
+    BuildContext context,
+    String doctorId,
+    String patientId,
+    String patientName,
+    String status,
+  ) async {
+    try {
+      if (status == 'accepted') {
+        // Step 1: Fetch the patient data from pendingPatients
+        final patientData = await FirebaseFirestore.instance
             .collection('doctors')
             .doc(doctorId)
-            .collection('acceptedPatients')
+            .collection('pendingPatients')
             .doc(patientId)
-            .set({
-          ...patientData.data()!,
-          'chatId': chatId, // Add the chatId to the patient's record
+            .get();
+
+        if (patientData.exists) {
+          // Step 2: Generate a unique chat ID
+          final String chatId = const Uuid().v4();
+
+          // Step 3: Fetch doctor details (name)
+          final doctorSnapshot = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(doctorId)
+              .get();
+          final doctorName = doctorSnapshot.data()?['name'] ?? '';
+
+          // Step 4: Update the patient's record in the `users` collection
+          await FirebaseFirestore.instance.collection('users').doc(patientId).update({
+            'status': 'accepted',
+            'doctorId': doctorId,
+            'chatId': chatId, // Add the chatId for patient access
+          });
+
+          // Step 5: Create a chat session in the `chats` collection
+          await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+            'doctorId': doctorId,
+            'patientId': patientId,
+            'doctorName': doctorName, // Add the doctor's name
+            'patientName': patientName,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+
+          // Step 6: Move the patient to the `acceptedPatients` subcollection
+          await FirebaseFirestore.instance
+              .collection('doctors')
+              .doc(doctorId)
+              .collection('acceptedPatients')
+              .doc(patientId)
+              .set({
+            ...patientData.data()!,
+            'chatId': chatId, // Add the chatId to the patient's record
+          });
+
+          // Step 7: Remove the patient from the `pendingPatients` subcollection
+          await FirebaseFirestore.instance
+              .collection('doctors')
+              .doc(doctorId)
+              .collection('pendingPatients')
+              .doc(patientId)
+              .delete();
+
+          // Step 8: Update the number of accepted patients in the `users` collection
+          final doctorRef = FirebaseFirestore.instance.collection('users').doc(doctorId);
+          await FirebaseFirestore.instance.runTransaction((transaction) async {
+            final doctorDoc = await transaction.get(doctorRef);
+            if (doctorDoc.exists) {
+              final currentCount = doctorDoc.data()?['acceptedPatientsCount'] ?? 0;
+              transaction.update(doctorRef, {'acceptedPatientsCount': currentCount + 1});
+            }
+          });
+
+          // Step 9: Provide feedback to the doctor
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('$patientName accepted.')),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Patient data not found!')),
+          );
+        }
+      } else if (status == 'rejected') {
+        // Step 10: Update patient status to 'rejected' in the `users` collection
+        await FirebaseFirestore.instance.collection('users').doc(patientId).update({
+          'status': 'rejected',
         });
 
-        // Step 7: Remove the patient from the `pendingPatients` subcollection
+        // Step 11: Remove the patient from the `pendingPatients` subcollection
         await FirebaseFirestore.instance
             .collection('doctors')
             .doc(doctorId)
@@ -250,39 +282,16 @@ class ManagePatientsPage extends StatelessWidget {
             .doc(patientId)
             .delete();
 
-        // Step 8: Provide feedback to the doctor
+        // Step 12: Provide feedback to the doctor
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$patientName accepted.')),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Patient data not found!')),
+          SnackBar(content: Text('$patientName rejected.')),
         );
       }
-    } else if (status == 'rejected') {
-      // Step 9: Update patient status to 'rejected' in the `users` collection
-      await FirebaseFirestore.instance.collection('users').doc(patientId).update({
-        'status': 'rejected',
-      });
-
-      // Step 10: Remove the patient from the `pendingPatients` subcollection
-      await FirebaseFirestore.instance
-          .collection('doctors')
-          .doc(doctorId)
-          .collection('pendingPatients')
-          .doc(patientId)
-          .delete();
-
-      // Step 11: Provide feedback to the doctor
+    } catch (e) {
+      print('Error handling patient status: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$patientName rejected.')),
+        SnackBar(content: Text('Error: $e')),
       );
     }
-  } catch (e) {
-    print('Error handling patient status: $e');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Error: $e')),
-    );
   }
-}
 }

@@ -18,6 +18,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
   late final String patientId;
   Map<String, dynamic>? doctorInfo;
   bool _isLoading = true; // Track loading state
+  int _acceptedPatientsCount = 0; // Track the number of accepted patients
 
   @override
   void initState() {
@@ -67,7 +68,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
     }
   }
 
-  // Fetch the assigned doctor's information
+  // Fetch the assigned doctor's information and acceptedPatientsCount
   Future<void> _fetchAssignedDoctorInfo() async {
     final doctorId = await _getAssignedDoctorId(patientId);
     if (doctorId != null) {
@@ -79,6 +80,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
       if (doctorSnapshot.exists) {
         setState(() {
           doctorInfo = doctorSnapshot.data() as Map<String, dynamic>?;
+          _acceptedPatientsCount = doctorInfo?['acceptedPatientsCount'] ?? 0; // Fetch acceptedPatientsCount
           _isLoading = false; // Data fetched, stop loading
         });
       }
@@ -156,44 +158,13 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          StreamBuilder<QuerySnapshot>(
-                            stream: FirebaseFirestore.instance
-                                .collection('users')
-                                .where('role', isEqualTo: 'doctor')
-                                .limit(1)
-                                .snapshots(),
-                            builder: (context, doctorSnapshot) {
-                              if (doctorSnapshot.connectionState == ConnectionState.waiting) {
-                                return const Center(child: CircularProgressIndicator());
-                              }
-
-                              final doctorId = doctorSnapshot.data?.docs.first.id;
-                              final doctorData = doctorSnapshot.data?.docs.first.data() as Map<String, dynamic>?;
-                              final experience = doctorData?['experience'] ?? 'N/A';
-
-                              return StreamBuilder<QuerySnapshot>(
-                                stream: FirebaseFirestore.instance
-                                    .collection('users')
-                                    .where('assignedDoctor', isEqualTo: doctorId)
-                                    .snapshots(),
-                                builder: (context, patientSnapshot) {
-                                  if (patientSnapshot.connectionState == ConnectionState.waiting) {
-                                    return const Center(child: CircularProgressIndicator());
-                                  }
-
-                                  final patientCount = patientSnapshot.data?.docs.length ?? 0;
-
-                                  return Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                    children: [
-                                      _buildInfoColumn('Experience', '$experience'),
-                                      _buildInfoColumn('Patients', '$patientCount'),
-                                      _buildInfoColumn('Rating', '4.9'),
-                                    ],
-                                  );
-                                },
-                              );
-                            },
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              _buildInfoColumn('Experience', '${doctorInfo?['experience'] ?? 'N/A'}'),
+                              _buildInfoColumn('Patients', '$_acceptedPatientsCount'), // Display acceptedPatientsCount
+                              _buildInfoColumn('Rating', '4.9'),
+                            ],
                           ),
                         ],
                       ),
