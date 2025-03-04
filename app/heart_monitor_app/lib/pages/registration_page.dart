@@ -17,14 +17,15 @@ class _RegistrationPageState extends State<RegistrationPage> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _ageController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
   final TextEditingController _specialtyController = TextEditingController();
   final TextEditingController _experienceController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
 
-  // List of available doctors (fetched from Firestore)
-  List<String> _doctors = [];
-  String? _selectedDoctor;
+  // List of doctors with their information
+  List<Map<String, dynamic>> _doctors = [];
+  Map<String, dynamic>? _selectedDoctor;
 
   // Role selection
   String? _selectedRole; // 'patient' or 'doctor'
@@ -47,7 +48,14 @@ class _RegistrationPageState extends State<RegistrationPage> {
           .get();
 
       setState(() {
-        _doctors = snapshot.docs.map((doc) => doc['name'] as String).toList();
+        _doctors = snapshot.docs.map((doc) {
+          return {
+            'id': doc.id,
+            'name': doc['name'],
+            'specialty': doc['specialty'],
+            'experience': doc['experience'],
+          };
+        }).toList();
       });
     } catch (e) {
       print('Error fetching doctors: $e');
@@ -105,39 +113,34 @@ class _RegistrationPageState extends State<RegistrationPage> {
           'address': _addressController.text.trim(),
           'gender': _selectedGender,
           'role': _selectedRole,
-          'assignedDoctor': _selectedRole == 'patient' ? _selectedDoctor : null,
-          'specialty': _selectedRole == 'doctor' ? _specialtyController.text.trim() : null,
-          'experience': _selectedRole == 'doctor' ? _experienceController.text.trim() : null,
+          'assignedDoctor': _selectedRole == 'patient'
+              ? (_selectedDoctor != null ? _selectedDoctor!['id'] : null)
+              : null,
+          'specialty': _selectedRole == 'doctor'
+              ? _specialtyController.text.trim()
+              : null,
+          'experience': _selectedRole == 'doctor'
+              ? _experienceController.text.trim()
+              : null,
           'status': _selectedRole == 'patient' ? 'pending' : null,
           'createdAt': Timestamp.now(),
         });
 
         // If the user is a patient, add them to the doctor's pending list
         if (_selectedRole == 'patient' && _selectedDoctor != null) {
-          // Fetch the doctor's document ID based on their name
-          final QuerySnapshot doctorSnapshot = await FirebaseFirestore.instance
-              .collection('users')
-              .where('name', isEqualTo: _selectedDoctor)
-              .where('role', isEqualTo: 'doctor')
-              .get();
-
-          if (doctorSnapshot.docs.isNotEmpty) {
-            final String doctorId = doctorSnapshot.docs.first.id;
-
-            await FirebaseFirestore.instance
-                .collection('doctors')
-                .doc(doctorId)
-                .collection('pendingPatients')
-                .doc(userId)
-                .set({
-              'name': _nameController.text.trim(),
-              'email': _emailController.text.trim(),
-              'phone': _phoneController.text.trim(),
-              'gender': _selectedGender,
-              'status': 'pending',
-              'createdAt': Timestamp.now(),
-            });
-          }
+          await FirebaseFirestore.instance
+              .collection('doctors')
+              .doc(_selectedDoctor!['id'])
+              .collection('pendingPatients')
+              .doc(userId)
+              .set({
+            'name': _nameController.text.trim(),
+            'email': _emailController.text.trim(),
+            'phone': _phoneController.text.trim(),
+            'gender': _selectedGender,
+            'status': 'pending',
+            'createdAt': Timestamp.now(),
+          });
         }
 
         Navigator.pushReplacementNamed(context, '/login');
@@ -151,7 +154,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
         } else if (e.code == 'invalid-email') {
           errorMessage = 'The email address is invalid.';
         } else if (e.code == 'network-request-failed') {
-          errorMessage = 'A network error occurred. Please check your internet connection.';
+          errorMessage =
+              'A network error occurred. Please check your internet connection.';
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(errorMessage)),
@@ -218,7 +222,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon: const Icon(Icons.person, color: Color(0xFFFF4C4C)),
+                  prefixIcon:
+                      const Icon(Icons.person, color: Color(0xFFFF4C4C)),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -250,7 +255,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter your email';
                   }
-                  if (!RegExp(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+                  if (!RegExp(
+                          r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
                       .hasMatch(value)) {
                     return 'Please enter a valid email';
                   }
@@ -301,7 +307,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon: const Icon(Icons.calendar_today, color: Color(0xFFFF4C4C)),
+                  prefixIcon: const Icon(Icons.calendar_today,
+                      color: Color(0xFFFF4C4C)),
                 ),
                 keyboardType: TextInputType.number,
                 validator: (value) {
@@ -328,7 +335,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon: const Icon(Icons.location_on, color: Color(0xFFFF4C4C)),
+                  prefixIcon:
+                      const Icon(Icons.location_on, color: Color(0xFFFF4C4C)),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -447,31 +455,68 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 const SizedBox(height: 16),
                 // Doctor Selection Dropdown
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     color: Colors.grey[100],
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: DropdownButtonFormField<String>(
+                  child: DropdownButtonFormField<Map<String, dynamic>>(
                     value: _selectedDoctor,
                     decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.medical_services, color: Color(0xFFFF4C4C)),
+                      prefixIcon: Icon(Icons.medical_services,
+                          color: Color(0xFFFF4C4C)),
                       border: InputBorder.none,
                     ),
-                    hint: Text('Select Doctor', style: GoogleFonts.poppins(color: Colors.grey[700])),
-                    items: _doctors.map((String doctor) {
-                      return DropdownMenuItem<String>(
+                    hint: Text('Select Doctor',
+                        style: GoogleFonts.poppins(color: Colors.grey[700])),
+                    items: _doctors.map((Map<String, dynamic> doctor) {
+                      return DropdownMenuItem<Map<String, dynamic>>(
                         value: doctor,
-                        child: Text(doctor),
+                        child: SizedBox(
+                          height: 60, // Adjust the height as needed
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment
+                                .center, // Center content vertically
+                            children: [
+                              Text(
+                                doctor['name'],
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14, // Reduce font size if needed
+                                ),
+                              ),
+                              Text(
+                                '${doctor['specialty']} (${doctor['experience']} years)',
+                                style: GoogleFonts.poppins(
+                                  color: Colors.grey[600],
+                                  fontSize: 12, // Reduce font size if needed
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       );
                     }).toList(),
-                    onChanged: (String? newValue) {
+                    onChanged: (Map<String, dynamic>? newValue) {
                       setState(() {
                         _selectedDoctor = newValue;
                       });
                     },
+                    selectedItemBuilder: (BuildContext context) {
+                      return _doctors
+                          .map<Widget>((Map<String, dynamic> doctor) {
+                        return Text(
+                          doctor['name'],
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        );
+                      }).toList();
+                    },
                     validator: (value) {
-                      if (value == null || value.isEmpty) {
+                      if (value == null) {
                         return 'Please select a doctor';
                       }
                       return null;
@@ -479,7 +524,6 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   ),
                 ),
               ],
-
               // Show Specialty and Experience fields if role is Doctor
               if (_selectedRole == 'doctor') ...[
                 const SizedBox(height: 16),
@@ -498,10 +542,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
                     ),
-                    prefixIcon: const Icon(Icons.medical_services, color: Color(0xFFFF4C4C)),
+                    prefixIcon: const Icon(Icons.medical_services,
+                        color: Color(0xFFFF4C4C)),
                   ),
                   validator: (value) {
-                    if (_selectedRole == 'doctor' && (value == null || value.isEmpty)) {
+                    if (_selectedRole == 'doctor' &&
+                        (value == null || value.isEmpty)) {
                       return 'Please enter your specialty';
                     }
                     return null;
@@ -523,11 +569,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
                     ),
-                    prefixIcon: const Icon(Icons.work, color: Color(0xFFFF4C4C)),
+                    prefixIcon:
+                        const Icon(Icons.work, color: Color(0xFFFF4C4C)),
                   ),
                   keyboardType: TextInputType.number,
                   validator: (value) {
-                    if (_selectedRole == 'doctor' && (value == null || value.isEmpty)) {
+                    if (_selectedRole == 'doctor' &&
+                        (value == null || value.isEmpty)) {
                       return 'Please enter your years of experience';
                     }
                     return null;
@@ -582,7 +630,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFFFF4C4C)),
+                  prefixIcon:
+                      const Icon(Icons.lock_outline, color: Color(0xFFFF4C4C)),
                 ),
                 validator: (value) {
                   if (value != _passwordController.text) {
@@ -627,9 +676,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       Navigator.pop(context);
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: isHovering ? const Color.fromARGB(255, 255, 241, 241) : Colors.transparent,
+                        color: isHovering
+                            ? const Color.fromARGB(255, 255, 241, 241)
+                            : Colors.transparent,
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: RichText(
