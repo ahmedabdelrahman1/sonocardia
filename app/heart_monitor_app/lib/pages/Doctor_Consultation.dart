@@ -19,6 +19,8 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
   Map<String, dynamic>? doctorInfo;
   bool _isLoading = true; // Track loading state
   int _acceptedPatientsCount = 0; // Track the number of accepted patients
+  double _averageRating = 0.0; // Track the average rating of the doctor
+  int _selectedRating = 0; // Track the selected rating (1-5 stars)
 
   @override
   void initState() {
@@ -68,7 +70,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
     }
   }
 
-  // Fetch the assigned doctor's information and acceptedPatientsCount
+  // Fetch the assigned doctor's information, acceptedPatientsCount, and average rating
   Future<void> _fetchAssignedDoctorInfo() async {
     final doctorId = await _getAssignedDoctorId(patientId);
     if (doctorId != null) {
@@ -78,9 +80,29 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
           .get();
 
       if (doctorSnapshot.exists) {
+        // Fetch doctor info
         setState(() {
           doctorInfo = doctorSnapshot.data() as Map<String, dynamic>?;
-          _acceptedPatientsCount = doctorInfo?['acceptedPatientsCount'] ?? 0; // Fetch acceptedPatientsCount
+          _acceptedPatientsCount = doctorInfo?['acceptedPatientsCount'] ?? 0;
+        });
+
+        // Fetch and calculate the average rating
+        final ratingsSnapshot = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(doctorId)
+            .collection('ratings')
+            .get();
+
+        double totalRating = 0.0;
+        int ratingCount = 0;
+
+        for (var doc in ratingsSnapshot.docs) {
+          totalRating += doc['rating'];
+          ratingCount++;
+        }
+
+        setState(() {
+          _averageRating = ratingCount > 0 ? totalRating / ratingCount : 0.0;
           _isLoading = false; // Data fetched, stop loading
         });
       }
@@ -89,6 +111,135 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
         _isLoading = false; // No doctor found, stop loading
       });
     }
+  }
+
+  // Show a dialog to rate the doctor using stars
+  Future<void> _showRatingDialog() async {
+    setState(() {
+      _selectedRating = 0; // Reset selected rating
+    });
+
+    await showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Rate Your Doctor'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Please rate your doctor:'),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  return IconButton(
+                    icon: Icon(
+                      index < _selectedRating ? Icons.star : Icons.star_border,
+                      color: Colors.amber,
+                      size: 40,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _selectedRating = index + 1;
+                      });
+                    },
+                  );
+                }),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                if (_selectedRating > 0) {
+                  await _saveRating(_selectedRating.toDouble());
+                  Navigator.pop(context);
+                }
+              },
+              child: const Text('Submit'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Save the rating to Firestore
+  Future<void> _saveRating(double rating) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You must be logged in to rate your doctor.')),
+      );
+      return;
+    }
+
+    final doctorId = await _getAssignedDoctorId(patientId);
+    if (doctorId != null) {
+      // Check if the patient has already rated the doctor
+      final existingRatingQuery = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(doctorId)
+          .collection('ratings')
+          .where('patientId', isEqualTo: patientId)
+          .get();
+
+      if (existingRatingQuery.docs.isNotEmpty) {
+        // Update the existing rating
+        final existingRatingId = existingRatingQuery.docs.first.id;
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(doctorId)
+            .collection('ratings')
+            .doc(existingRatingId)
+            .update({
+          'rating': rating,
+          'timestamp': FieldValue.serverTimestamp(),
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Your rating has been updated.')),
+        );
+      } else {
+        // Create a new rating
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(doctorId)
+            .collection('ratings')
+            .add({
+          'rating': rating,
+          'patientId': patientId,
+          'timestamp': FieldValue.serverTimestamp(),
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Thank you for rating your doctor!')),
+        );
+      }
+
+      // Recalculate the average rating
+      await _fetchAssignedDoctorInfo();
+    }
+  }
+
+  // Build a row of stars for the average rating
+  Widget _buildAverageRatingStars(double rating) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(5, (index) {
+        return Icon(
+          index < rating.round() ? Icons.star : Icons.star_border,
+          color: Colors.amber,
+          size: 24,
+        );
+      }),
+    );
   }
 
   @override
@@ -163,8 +314,29 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                             children: [
                               _buildInfoColumn('Experience', '${doctorInfo?['experience'] ?? 'N/A'}'),
                               _buildInfoColumn('Patients', '$_acceptedPatientsCount'), // Display acceptedPatientsCount
-                              _buildInfoColumn('Rating', '4.9'),
+                              _buildInfoColumn('Rating', '${_averageRating.toStringAsFixed(1)}'), // Display average rating
                             ],
+                          ),
+                          const SizedBox(height: 16),
+                          _buildAverageRatingStars(_averageRating), // Display average rating as stars
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: _showRatingDialog,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF1A6A83),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: const Text(
+                              'Rate Your Doctor',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
                         ],
                       ),
