@@ -20,7 +20,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
   bool _isLoading = true; // Track loading state
   int _acceptedPatientsCount = 0; // Track the number of accepted patients
   double _averageRating = 0.0; // Track the average rating of the doctor
-  int _selectedRating = 0; // Track the selected rating (1-5 stars)
+  double _userRating = 0.0; // Track the user's rating (if any)
 
   @override
   void initState() {
@@ -70,7 +70,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
     }
   }
 
-  // Fetch the assigned doctor's information, acceptedPatientsCount, and average rating
+  // Fetch the assigned doctor's information, acceptedPatientsCount, average rating, and user's rating
   Future<void> _fetchAssignedDoctorInfo() async {
     final doctorId = await _getAssignedDoctorId(patientId);
     if (doctorId != null) {
@@ -102,8 +102,22 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
           ratingCount++;
         }
 
+        // Fetch the user's rating (if any)
+        final userRatingQuery = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(doctorId)
+            .collection('ratings')
+            .where('patientId', isEqualTo: patientId)
+            .get();
+
+        double userRating = 0.0;
+        if (userRatingQuery.docs.isNotEmpty) {
+          userRating = userRatingQuery.docs.first['rating'];
+        }
+
         setState(() {
           _averageRating = ratingCount > 0 ? totalRating / ratingCount : 0.0;
+          _userRating = userRating;
           _isLoading = false; // Data fetched, stop loading
         });
       }
@@ -116,56 +130,58 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
 
   // Show a dialog to rate the doctor using stars
   Future<void> _showRatingDialog() async {
-    setState(() {
-      _selectedRating = 0; // Reset selected rating
-    });
+    int tempSelectedRating = _userRating.round(); // Pre-select the user's rating (if any)
 
     await showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: const Text('Rate Your Doctor'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Please rate your doctor:'),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (index) {
-                  return IconButton(
-                    icon: Icon(
-                      index < _selectedRating ? Icons.star : Icons.star_border,
-                      color: Colors.amber,
-                      size: 40,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _selectedRating = index + 1;
-                      });
-                    },
-                  );
-                }),
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text('Rate Your Doctor'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Please rate your doctor:'),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(5, (index) {
+                      return IconButton(
+                        icon: Icon(
+                          index < tempSelectedRating ? Icons.star : Icons.star_border,
+                          color: Colors.amber,
+                          size: 40,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            tempSelectedRating = index + 1;
+                          });
+                        },
+                      );
+                    }),
+                  ),
+                ],
               ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () async {
-                if (_selectedRating > 0) {
-                  await _saveRating(_selectedRating.toDouble());
-                  Navigator.pop(context);
-                }
-              },
-              child: const Text('Submit'),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    if (tempSelectedRating > 0) {
+                      await _saveRating(tempSelectedRating.toDouble());
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: const Text('Submit'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -224,13 +240,13 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
         );
       }
 
-      // Recalculate the average rating
+      // Recalculate the average rating and fetch the user's rating
       await _fetchAssignedDoctorInfo();
     }
   }
 
-  // Build a row of stars for the average rating
-  Widget _buildAverageRatingStars(double rating) {
+  // Build a row of stars for the user's rating
+  Widget _buildUserRatingStars(double rating) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(5, (index) {
@@ -319,7 +335,8 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                             ],
                           ),
                           const SizedBox(height: 16),
-                          _buildAverageRatingStars(_averageRating), // Display average rating as stars
+                          // Display the user's rating stars (zero stars if unrated)
+                          _buildUserRatingStars(_userRating),
                           const SizedBox(height: 16),
                           ElevatedButton(
                             onPressed: _showRatingDialog,
@@ -348,6 +365,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                   // Action Buttons
                   Column(
                     children: [
+                      // Book Appointment Button
                       Container(
                         width: double.infinity,
                         decoration: BoxDecoration(
@@ -402,6 +420,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
+                      // Consult Now Button
                       Container(
                         width: double.infinity,
                         decoration: BoxDecoration(
