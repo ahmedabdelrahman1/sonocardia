@@ -480,7 +480,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                 .center, // Center content vertically
                             children: [
                               Text(
-                                doctor['name'],
+                                'Dr. ${doctor['name']}',
                                 style: GoogleFonts.poppins(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14, // Reduce font size if needed
