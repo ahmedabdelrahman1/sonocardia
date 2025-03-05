@@ -3,8 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../pages/login_page.dart';
-
 import '../pages/chat_page.dart';
 
 class DoctorDashboardPage extends StatefulWidget {

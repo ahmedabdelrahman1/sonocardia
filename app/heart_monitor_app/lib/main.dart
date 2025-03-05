@@ -14,7 +14,6 @@ import 'pages/Doctor_Consultation.dart';
 import 'doctor pages/Doctor_Dashboard.dart';
 import 'doctor pages/Detailed_Patient.dart';
 import 'doctor pages/Manage_Patients.dart';
-import 'pages/settings_page.dart';
 import 'pages/forgot_password_page.dart';
 import 'doctor pages/patient_analytics_page.dart';
 import 'pages/chat_page.dart';
@@ -132,6 +131,7 @@ class HeartMonitorApp extends StatelessWidget {
     );
   }
 
+  // ignore: unused_element
   PageRouteBuilder _createRoute(Widget page) {
     return PageRouteBuilder(
       pageBuilder: (context, animation, secondaryAnimation) => page,

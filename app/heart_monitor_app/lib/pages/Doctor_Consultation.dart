@@ -82,6 +82,7 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
       if (doctorSnapshot.exists) {
         // Fetch doctor info
         setState(() {
+          // ignore: unnecessary_cast
           doctorInfo = doctorSnapshot.data() as Map<String, dynamic>?;
           _acceptedPatientsCount = doctorInfo?['acceptedPatientsCount'] ?? 0;
         });

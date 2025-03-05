@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:heart_monitor_app/pages/chat_page.dart';
 import 'patient_analytics_page.dart';
 
 class PatientDetailsPage extends StatelessWidget {
