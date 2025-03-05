@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../doctor pages/Detailed_Patient.dart'; // Import the Detailed_Patient page
 
 class DoctorsPatientsPage extends StatelessWidget {
   const DoctorsPatientsPage({super.key});
@@ -19,7 +20,6 @@ class DoctorsPatientsPage extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
-
         ),
         backgroundColor: const Color(0xFF4CAF50),
         elevation: 0,
@@ -82,6 +82,7 @@ class DoctorsPatientsPage extends StatelessWidget {
               itemCount: acceptedPatients.length,
               itemBuilder: (context, index) {
                 final patient = acceptedPatients[index];
+                final patientId = patient.id; // Get the patient ID
                 final patientName = patient['name'];
                 final patientEmail = patient['email'];
 
@@ -133,6 +134,15 @@ class DoctorsPatientsPage extends StatelessWidget {
                       size: 16,
                       color: Color(0xFF4CAF50),
                     ),
+                    onTap: () {
+                      // Navigate to the Detailed_Patient page with userId
+                      Navigator.pushNamed(
+                        context,
+                        '/detailedPatient',
+                        arguments:
+                            patientId, // Pass the userId (patientId in this case)
+                      );
+                    },
                   ),
                 );
               },
