@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'edit_profile_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -19,15 +20,14 @@ class _ProfilePageState extends State<ProfilePage> {
   String phone = "Loading...";
   String gender = "Loading...";
   String? profileImageUrl;
-  bool _isLoading = true; // To show loading state
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _fetchUserData(); // Fetch user data when the page loads
+    _fetchUserData();
   }
 
-  // Fetch user data from Firestore
   Future<void> _fetchUserData() async {
     try {
       final User? user = FirebaseAuth.instance.currentUser;
@@ -38,7 +38,6 @@ class _ProfilePageState extends State<ProfilePage> {
         return;
       }
 
-      // Fetch user data from Firestore
       final DocumentSnapshot userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
@@ -50,13 +49,9 @@ class _ProfilePageState extends State<ProfilePage> {
           email = userDoc['email'] ?? 'No Email';
           phone = userDoc['phone'] ?? 'No Phone';
           gender = userDoc['gender'] ?? 'No Gender';
-          // profileImageUrl = userDoc['profileImageUrl'];
+          profileImageUrl = userDoc['profileImageUrl'];
           _isLoading = false;
         });
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('User data not found.')),
-        );
       }
     } catch (e) {
       print('Error fetching user data: $e');
@@ -66,30 +61,19 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // Function to delete the user account
   Future<void> _deleteAccount() async {
     final User? user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No user is logged in.')),
-      );
-      return;
-    }
+    if (user == null) return;
 
     try {
-      // Delete user data from Firestore
       await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
-
-      // Delete user from Firebase Authentication
       await user.delete();
 
-      // Clear saved credentials
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.remove('email');
       await prefs.remove('password');
       await prefs.remove('rememberMe');
 
-      // Navigate to the login page after deletion
       Navigator.pushReplacementNamed(context, '/login');
     } catch (e) {
       print('Error deleting account: $e');
@@ -99,26 +83,23 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // Show a confirmation dialog before deleting the account
   Future<void> _showDeleteAccountDialog() async {
     return showDialog<void>(
       context: context,
-      barrierDismissible: false, // User must tap a button to close the dialog
+      barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Delete Account'),
           content: const Text('Are you sure you want to delete your account? This action cannot be undone.'),
           actions: <Widget>[
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Close the dialog
-              },
+              onPressed: () => Navigator.of(context).pop(),
               child: const Text('Cancel'),
             ),
             TextButton(
               onPressed: () async {
-                Navigator.of(context).pop(); // Close the dialog
-                await _deleteAccount(); // Delete the account
+                Navigator.of(context).pop();
+                await _deleteAccount();
               },
               child: const Text('Delete', style: TextStyle(color: Colors.red)),
             ),
@@ -149,7 +130,7 @@ class _ProfilePageState extends State<ProfilePage> {
           : SingleChildScrollView(
               child: Column(
                 children: [
-                  // Profile Header with Curved Background
+                  // Profile Header with Image
                   Container(
                     height: 200,
                     decoration: const BoxDecoration(
@@ -163,24 +144,29 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.9),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: Text(
-                                name.isNotEmpty ? name[0].toUpperCase() : 'A',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 40,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFFF4C4C),
-                                ),
-                              ),
-                            ),
-                          ),
+                          // Profile Picture with fallback
+                          profileImageUrl != null && profileImageUrl!.isNotEmpty
+                              ? CachedNetworkImage(
+                                  imageUrl: profileImageUrl!,
+                                  imageBuilder: (context, imageProvider) => CircleAvatar(
+                                    radius: 40,
+                                    backgroundImage: imageProvider,
+                                    backgroundColor: Colors.transparent,
+                                  ),
+                                  placeholder: (context, url) => Container(
+                                    width: 80,
+                                    height: 80,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.9),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Center(
+                                      child: CircularProgressIndicator(color: Color(0xFFFF4C4C)),
+                                    ),
+                                  ),
+                                  errorWidget: (context, url, error) => _buildInitialAvatar(),
+                                )
+                              : _buildInitialAvatar(),
                           const SizedBox(height: 16),
                           Text(
                             name,
@@ -203,7 +189,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Profile Details Card
+                  // Rest of your existing profile details card...
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Card(
@@ -322,6 +308,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   email: email,
                                   phone: phone,
                                   gender: gender,
+                                  profileImageUrl: profileImageUrl,
                                 ),
                               ),
                             );
@@ -331,6 +318,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 email = updatedProfile['email'];
                                 phone = updatedProfile['phone'];
                                 gender = updatedProfile['gender'];
+                                profileImageUrl = updatedProfile['profileImageUrl'];
                               });
                             }
                           },
@@ -340,16 +328,11 @@ class _ProfilePageState extends State<ProfilePage> {
                           'Log Out',
                           Icons.logout,
                           () async {
-                            // Clear saved credentials
                             final SharedPreferences prefs = await SharedPreferences.getInstance();
                             await prefs.remove('email');
                             await prefs.remove('password');
                             await prefs.remove('rememberMe');
-
-                            // Sign out from Firebase
                             await FirebaseAuth.instance.signOut();
-
-                            // Navigate to the login page and remove all routes
                             Navigator.pushReplacementNamed(context, '/login');
                           },
                           isLogout: true,
@@ -368,6 +351,27 @@ class _ProfilePageState extends State<ProfilePage> {
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _buildInitialAvatar() {
+    return Container(
+      width: 80,
+      height: 80,
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.9),
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          name.isNotEmpty ? name[0].toUpperCase() : 'A',
+          style: GoogleFonts.poppins(
+            fontSize: 40,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFFFF4C4C),
+          ),
+        ),
+      ),
     );
   }
 

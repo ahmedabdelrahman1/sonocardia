@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart' as firebase_auth; // Add alias
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import 'dart:typed_data'; // For Uint8List
+import 'package:flutter/foundation.dart' show kIsWeb; // For platform check
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'; // Add this import
 
 class EditProfilePage extends StatefulWidget {
   final String name;
@@ -34,14 +37,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final TextEditingController _ageController = TextEditingController();
   final TextEditingController _heightController = TextEditingController();
   final TextEditingController _weightController = TextEditingController();
-  final TextEditingController _medicalHistoryController = TextEditingController();
+  final TextEditingController _medicalHistoryController =
+      TextEditingController();
   final TextEditingController _allergiesController = TextEditingController();
   final TextEditingController _medicationsController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
 
-  File? _profileImage;
+  File? _profileImage; // For mobile
+  Uint8List? _profileImageWeb; // For web
   String? _selectedGender;
-  bool _isLoading = false; // To show loading indicator
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -49,28 +54,29 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _nameController.text = widget.name;
     _emailController.text = widget.email;
     _phoneController.text = widget.phone;
-    _selectedGender = widget.gender; // Initialize gender
-    
-    // Fetch additional user data
+    _selectedGender = widget.gender;
     _loadUserData();
   }
 
   Future<void> _loadUserData() async {
     try {
-      final User? user = FirebaseAuth.instance.currentUser;
+      final user = firebase_auth.FirebaseAuth.instance.currentUser;
       if (user != null) {
         final userData = await FirebaseFirestore.instance
             .collection('users')
             .doc(user.uid)
             .get();
-            
+
         if (userData.exists) {
           setState(() {
             _addressController.text = userData.data()?['address'] ?? '';
             _ageController.text = userData.data()?['age']?.toString() ?? '';
-            _heightController.text = userData.data()?['height']?.toString() ?? '';
-            _weightController.text = userData.data()?['weight']?.toString() ?? '';
-            _medicalHistoryController.text = userData.data()?['medicalHistory'] ?? '';
+            _heightController.text =
+                userData.data()?['height']?.toString() ?? '';
+            _weightController.text =
+                userData.data()?['weight']?.toString() ?? '';
+            _medicalHistoryController.text =
+                userData.data()?['medicalHistory'] ?? '';
             _allergiesController.text = userData.data()?['allergies'] ?? '';
             _medicationsController.text = userData.data()?['medications'] ?? '';
           });
@@ -82,11 +88,58 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _pickImage() async {
-    final pickedFile = await ImagePicker().pickImage(source: ImageSource.gallery);
+    final pickedFile =
+        await ImagePicker().pickImage(source: ImageSource.gallery);
     if (pickedFile != null) {
-      setState(() {
-        _profileImage = File(pickedFile.path);
-      });
+      if (kIsWeb) {
+        // For web, read the file as bytes
+        final bytes = await pickedFile.readAsBytes();
+        setState(() {
+          _profileImageWeb = bytes;
+        });
+      } else {
+        // For mobile, use File
+        setState(() {
+          _profileImage = File(pickedFile.path);
+        });
+      }
+    }
+  }
+
+  Future<String?> _uploadProfileImage() async {
+    try {
+      final user = firebase_auth.FirebaseAuth.instance.currentUser;
+      if (user == null) return null;
+
+      final fileExtension =
+          kIsWeb ? 'png' : _profileImage!.path.split('.').last;
+      final fileName = '${user.uid}.$fileExtension';
+
+      // Upload image to Supabase Storage
+      if (kIsWeb) {
+        // For web, use Uint8List directly
+        if (_profileImageWeb != null) {
+          await Supabase.instance.client.storage
+              .from('profile-pictures')
+              .uploadBinary(fileName, _profileImageWeb!);
+        }
+      } else {
+        // For mobile, use File
+        if (_profileImage != null) {
+          await Supabase.instance.client.storage
+              .from('profile-pictures')
+              .upload(fileName, _profileImage!);
+        }
+      }
+
+      // Get the public URL of the uploaded image
+      final imageUrl = Supabase.instance.client.storage
+          .from('profile-pictures')
+          .getPublicUrl(fileName);
+      return imageUrl;
+    } catch (e) {
+      print('Error uploading image: $e');
+      return null;
     }
   }
 
@@ -97,8 +150,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       });
 
       try {
-        final User? user = FirebaseAuth.instance.currentUser;
-
+        final user = firebase_auth.FirebaseAuth.instance.currentUser;
         if (user == null) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('No user is logged in.')),
@@ -106,18 +158,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
           return;
         }
 
-        // Update email in Firebase Authentication
-        if (_emailController.text.trim() != user.email) {
-          await user.updateEmail(_emailController.text.trim());
-        }
+        // Upload profile image and get the URL
+        final profileImageUrl = await _uploadProfileImage();
 
-        // Update password in Firebase Authentication (if provided)
-        if (_passwordController.text.trim().isNotEmpty) {
-          await user.updatePassword(_passwordController.text.trim());
-        }
-
-        // Update user data in Firestore with address
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+        // Update user data in Firestore
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .update({
           'name': _nameController.text.trim(),
           'email': _emailController.text.trim(),
           'phone': _phoneController.text.trim(),
@@ -129,7 +177,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           'medicalHistory': _medicalHistoryController.text.trim(),
           'allergies': _allergiesController.text.trim(),
           'medications': _medicationsController.text.trim(),
-          // Add logic to upload profile image if needed
+          'profileImageUrl': profileImageUrl ?? widget.profileImageUrl,
         });
 
         // Show success message
@@ -137,7 +185,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           const SnackBar(content: Text('Profile updated successfully!')),
         );
 
-        // Return updated data including address
+        // Return updated data
         Navigator.pop(context, {
           'name': _nameController.text.trim(),
           'email': _emailController.text.trim(),
@@ -150,26 +198,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
           'medicalHistory': _medicalHistoryController.text.trim(),
           'allergies': _allergiesController.text.trim(),
           'medications': _medicationsController.text.trim(),
-          'profileImageUrl': _profileImage?.path ?? widget.profileImageUrl,
+          'profileImageUrl': profileImageUrl ?? widget.profileImageUrl,
         });
-      } on FirebaseAuthException catch (e) {
-        // Handle errors
-        String errorMessage = 'Failed to update profile. Please try again.';
-        if (e.code == 'requires-recent-login') {
-          errorMessage = 'This operation is sensitive and requires recent authentication. Please log in again.';
-        } else if (e.code == 'email-already-in-use') {
-          errorMessage = 'The email address is already in use by another account.';
-        } else if (e.code == 'weak-password') {
-          errorMessage = 'The password is too weak.';
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMessage)),
-        );
       } catch (e) {
-        // Handle other errors
-        print('Error: $e');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('An error occurred: $e')),
+          SnackBar(content: Text('Failed to update profile: $e')),
         );
       } finally {
         setState(() {
@@ -197,93 +230,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
         ),
         centerTitle: true,
-
-      ),
-      drawer: Drawer(
-        child: Container(
-          color: const Color(0xFFFF4C4C),
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              DrawerHeader(
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFF4C4C),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundImage: _profileImage != null
-                          ? FileImage(_profileImage!)
-                          : (widget.profileImageUrl != null
-                              ? NetworkImage(widget.profileImageUrl!) as ImageProvider
-                              : null),
-                      child: _profileImage == null && widget.profileImageUrl == null
-                          ? const Icon(Icons.person, size: 40, color: Colors.white)
-                          : null,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _nameController.text,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.home, color: Colors.white),
-                title: const Text(
-                  'Home',
-                  style: TextStyle(color: Colors.white),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.pushNamed(context, '/home');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.person, color: Colors.white),
-                title: const Text(
-                  'Profile',
-                  style: TextStyle(color: Colors.white),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.settings, color: Colors.white),
-                title: const Text(
-                  'Settings',
-                  style: TextStyle(color: Colors.white),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.pushNamed(context, '/settings');
-                },
-              ),
-              const Divider(color: Colors.white54),
-              ListTile(
-                leading: const Icon(Icons.logout, color: Colors.white),
-                title: const Text(
-                  'Logout',
-                  style: TextStyle(color: Colors.white),
-                ),
-                onTap: () async {
-                  await FirebaseAuth.instance.signOut();
-                  if (context.mounted) {
-                    Navigator.pushReplacementNamed(context, '/login');
-                  }
-                },
-              ),
-            ],
-          ),
-        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -306,13 +252,23 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       ),
                       child: CircleAvatar(
                         radius: 50,
-                        backgroundImage: _profileImage != null
-                            ? FileImage(_profileImage!)
-                            : (widget.profileImageUrl != null
-                                ? NetworkImage(widget.profileImageUrl!)
-                                : null) as ImageProvider?,
-                        child: _profileImage == null && widget.profileImageUrl == null
-                            ? const Icon(Icons.person, size: 50, color: Colors.white)
+                        backgroundImage: kIsWeb
+                            ? (_profileImageWeb != null
+                                ? MemoryImage(_profileImageWeb!)
+                                : (widget.profileImageUrl != null
+                                    ? NetworkImage(widget.profileImageUrl!)
+                                    : null) as ImageProvider?)
+                            : (_profileImage != null
+                                ? FileImage(_profileImage!)
+                                : (widget.profileImageUrl != null
+                                    ? NetworkImage(widget.profileImageUrl!)
+                                    : null) as ImageProvider?),
+                        child: (kIsWeb
+                                    ? _profileImageWeb == null
+                                    : _profileImage == null) &&
+                                widget.profileImageUrl == null
+                            ? const Icon(Icons.person,
+                                size: 50, color: Colors.white)
                             : null,
                       ),
                     ),
@@ -346,7 +302,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
               _buildTextField(
                 controller: _nameController,
                 label: 'Name',
-                validator: (value) => value?.isEmpty ?? true ? 'Please enter your name' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Please enter your name' : null,
               ),
               const SizedBox(height: 16),
               _buildTextField(
@@ -354,7 +311,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 label: 'Email',
                 validator: (value) {
                   if (value?.isEmpty ?? true) return 'Please enter your email';
-                  if (!RegExp(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$").hasMatch(value!)) {
+                  if (!RegExp(
+                          r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+                      .hasMatch(value!)) {
                     return 'Please enter a valid email';
                   }
                   return null;
@@ -364,14 +323,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
               _buildTextField(
                 controller: _phoneController,
                 label: 'Phone',
-                validator: (value) => value?.isEmpty ?? true ? 'Please enter your phone number' : null,
+                validator: (value) => value?.isEmpty ?? true
+                    ? 'Please enter your phone number'
+                    : null,
               ),
               const SizedBox(height: 16),
               _buildTextField(
                 controller: _addressController,
                 label: 'Address',
                 maxLines: 2,
-                validator: (value) => value?.isEmpty ?? true ? 'Please enter your address' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Please enter your address' : null,
               ),
               const SizedBox(height: 16),
 
@@ -381,21 +343,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 controller: _ageController,
                 label: 'Age',
                 keyboardType: TextInputType.number,
-                validator: (value) => value?.isEmpty ?? true ? 'Please enter your age' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Please enter your age' : null,
               ),
               const SizedBox(height: 16),
               _buildTextField(
                 controller: _heightController,
                 label: 'Height (cm)',
                 keyboardType: TextInputType.number,
-                validator: (value) => value?.isEmpty ?? true ? 'Please enter your height' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Please enter your height' : null,
               ),
               const SizedBox(height: 16),
               _buildTextField(
                 controller: _weightController,
                 label: 'Weight (kg)',
                 keyboardType: TextInputType.number,
-                validator: (value) => value?.isEmpty ?? true ? 'Please enter your weight' : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Please enter your weight' : null,
               ),
               const SizedBox(height: 16),
 

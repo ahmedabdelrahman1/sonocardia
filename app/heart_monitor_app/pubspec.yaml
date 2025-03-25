@@ -32,6 +32,10 @@ dependencies:
   shared_preferences: ^2.2.2
   url_launcher: ^6.1.14
   local_auth: ^2.1.5
+  app_links: ^3.0.0
+  cached_network_image: ^3.2.3
+
+
   
 
   # From smart_admin_dashboard (with adjusted versions where needed)
@@ -47,6 +51,7 @@ dependencies:
   flutter_screenutil: ^5.0.0+2
   smooth_page_indicator: ^0.3.0-nullsafety.0
   colorize_text_avatar: ^1.0.2
+  supabase_flutter: ^2.8.4
 
 dev_dependencies:
   flutter_test:
