@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'edit_profile_page.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'edit_profile_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -81,6 +82,12 @@ class _ProfilePageState extends State<ProfilePage> {
 
       // Delete user from Firebase Authentication
       await user.delete();
+
+      // Clear saved credentials
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.remove('email');
+      await prefs.remove('password');
+      await prefs.remove('rememberMe');
 
       // Navigate to the login page after deletion
       Navigator.pushReplacementNamed(context, '/login');
@@ -332,8 +339,17 @@ class _ProfilePageState extends State<ProfilePage> {
                         _buildActionButton(
                           'Log Out',
                           Icons.logout,
-                          () {
-                            FirebaseAuth.instance.signOut();
+                          () async {
+                            // Clear saved credentials
+                            final SharedPreferences prefs = await SharedPreferences.getInstance();
+                            await prefs.remove('email');
+                            await prefs.remove('password');
+                            await prefs.remove('rememberMe');
+
+                            // Sign out from Firebase
+                            await FirebaseAuth.instance.signOut();
+
+                            // Navigate to the login page and remove all routes
                             Navigator.pushReplacementNamed(context, '/login');
                           },
                           isLogout: true,
@@ -385,15 +401,6 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
-
-  // String _formatDate(dynamic timestamp) {
-  //   if (timestamp == null) return 'N/A';
-  //   if (timestamp is Timestamp) {
-  //     final DateTime date = timestamp.toDate();
-  //     return '${date.day}/${date.month}/${date.year}';
-  //   }
-  //   return 'N/A';
-  // }
 
   Widget _buildActionButton(String text, IconData icon, VoidCallback onPressed, {bool isLogout = false, bool isDelete = false}) {
     return Container(

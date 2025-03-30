@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme_provider.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -76,7 +77,8 @@ class SettingsPage extends StatelessWidget {
                       context: context,
                       applicationName: 'Heart Monitor',
                       applicationVersion: '1.0.0',
-                      applicationIcon: Icon(Icons.favorite, color: Color(0xFFFF4C4C)),
+                      applicationIcon:
+                          Icon(Icons.favorite, color: Color(0xFFFF4C4C)),
                       children: [
                         Text('A comprehensive heart monitoring system'),
                       ],
@@ -94,9 +96,21 @@ class SettingsPage extends StatelessWidget {
                   'Logout',
                   Icons.logout,
                   () async {
+                    // Clear saved credentials
+                    final SharedPreferences prefs = await SharedPreferences.getInstance();
+                    await prefs.remove('email');
+                    await prefs.remove('password');
+                    await prefs.remove('rememberMe');
+
+                    // Sign out from Firebase
                     await FirebaseAuth.instance.signOut();
+
+                    // Navigate to the login page and remove all routes
                     Navigator.pushNamedAndRemoveUntil(
-                        context, '/login', (route) => false);
+                      context,
+                      '/login',
+                      (route) => false,
+                    );
                   },
                   color: Colors.red,
                 ),

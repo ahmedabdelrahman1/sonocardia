@@ -31,6 +31,7 @@ dependencies:
   shelf: ^1.4.0
   shared_preferences: ^2.2.2
   url_launcher: ^6.1.14
+  local_auth: ^2.1.5
   
 
   # From smart_admin_dashboard (with adjusted versions where needed)

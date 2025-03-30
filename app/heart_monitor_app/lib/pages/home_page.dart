@@ -3,7 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'chat_page.dart'; // Import the Chat Page
 import 'dart:async';
 
 class AuthService {
@@ -86,6 +85,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final User? user = FirebaseAuth.instance.currentUser;
+    // ignore: unused_local_variable
     final String patientId = user?.uid ?? '';
 
     // Create an instance of AuthService
@@ -401,6 +401,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   // Fetch the assigned doctor's chat ID from Firestore
+  // ignore: unused_element
   Future<String?> _getAssignedDoctorChatId(String patientId) async {
     try {
       // Fetch the patient's document from the `users` collection
@@ -423,6 +424,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   // Fetch the assigned doctor's ID from Firestore
+  // ignore: unused_element
   Future<String?> _getAssignedDoctorId(String patientId) async {
     try {
       // Fetch the patient's document from the `users` collection

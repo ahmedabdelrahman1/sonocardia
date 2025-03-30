@@ -14,7 +14,6 @@ import 'pages/Doctor_Consultation.dart';
 import 'doctor pages/Doctor_Dashboard.dart';
 import 'doctor pages/Detailed_Patient.dart';
 import 'doctor pages/Manage_Patients.dart';
-import 'pages/settings_page.dart';
 import 'pages/forgot_password_page.dart';
 import 'doctor pages/patient_analytics_page.dart';
 import 'pages/chat_page.dart';
@@ -28,8 +27,6 @@ import 'admin_pages/setting_dashboard.dart';
 import 'pages/device_page.dart';
 import 'doctor pages/Doctor_Profile.dart';
 import 'doctor pages/Doctor_Settings.dart';
-
-
 
 final logger = Logger();
 
@@ -65,7 +62,6 @@ class HeartMonitorApp extends StatelessWidget {
       theme: AppThemes.lightTheme(),
       darkTheme: AppThemes.darkTheme(),
       themeMode: themeProvider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-
       home: FutureBuilder(
         future: Firebase.initializeApp(
           options: DefaultFirebaseOptions.currentPlatform,
@@ -87,14 +83,14 @@ class HeartMonitorApp extends StatelessWidget {
           '/history': (context) => const HistoryPage(),
           '/DoctorConsultation': (context) => const DoctorConsultationPage(),
           '/doctorDashboard': (context) => const DoctorDashboardPage(),
-          '/detailedPatient': (context) => const PatientDetailsPage(),
           '/managePatients': (context) => const ManagePatientsPage(),
           '/settings': (context) => const SettingDashboard(),
           '/forgetpass': (context) => ForgotPasswordPage(),
           '/patientAnalytics': (context) => PatientAnalyticsPage(),
           '/doctorsPatients': (context) => const DoctorsPatientsPage(),
           '/doctorProfile': (context) => const DoctorProfilePage(),
-          '/updateAssignedDoctor': (context) => UpdateAssignedDoctorPage(userId: settings.arguments as String),
+          '/updateAssignedDoctor': (context) =>
+              UpdateAssignedDoctorPage(userId: settings.arguments as String),
           '/chat': (context) {
             final args = settings.arguments as Map<String, dynamic>;
             return ChatPage(
@@ -108,16 +104,34 @@ class HeartMonitorApp extends StatelessWidget {
           '/doctorSettings': (context) => const DoctorSettingsPage(),
         };
 
+        // Handle dynamic routes
+        if (settings.name == '/detailedPatient') {
+          final userId =
+              settings.arguments as String; // Extract userId from arguments
+          return MaterialPageRoute(
+            builder: (context) => PatientDetailsPage(userId: userId),
+          );
+        }
 
+        // Default route handling
         final builder = routes[settings.name];
         if (builder != null) {
-          return _createRoute(builder(context));
+          return MaterialPageRoute(builder: builder);
         }
-        return null;
+
+        // Handle unknown routes
+        return MaterialPageRoute(
+          builder: (context) => const Scaffold(
+            body: Center(
+              child: Text('Page not found'),
+            ),
+          ),
+        );
       },
     );
   }
 
+  // ignore: unused_element
   PageRouteBuilder _createRoute(Widget page) {
     return PageRouteBuilder(
       pageBuilder: (context, animation, secondaryAnimation) => page,
@@ -125,7 +139,8 @@ class HeartMonitorApp extends StatelessWidget {
         const begin = Offset(1.0, 0.0);
         const end = Offset.zero;
         const curve = Curves.easeInOut;
-        var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        var tween =
+            Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
         var offsetAnimation = animation.drive(tween);
 
         return SlideTransition(
@@ -144,7 +159,8 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
   late Animation<double> _opacityAnimation;
@@ -152,7 +168,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   final Random random = Random();
   bool _heartsGenerated = false;
 
-  List<double> wavePoints = List.generate(100, (index) => sin(index * 0.1) * 0.5);
+  List<double> wavePoints =
+      List.generate(100, (index) => sin(index * 0.1) * 0.5);
   Timer? _timer;
   double phase = 0.0;
 
@@ -178,10 +195,11 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
       setState(() {
         phase += 0.1;
-        wavePoints = List.generate(100, (index) => 
-          sin(index * 0.1 + phase) * 0.5 + 
-          sin(index * 0.2 + phase * 1.2) * 0.3
-        );
+        wavePoints = List.generate(
+            100,
+            (index) =>
+                sin(index * 0.1 + phase) * 0.5 +
+                sin(index * 0.2 + phase * 1.2) * 0.3);
       });
     });
 
@@ -215,8 +233,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final random = Random();
     return AnimatedPositioned(
       duration: Duration(milliseconds: 2000 + random.nextInt(2000)),
-      left: MediaQuery.of(context).size.width * (random.nextDouble() * 0.8 + 0.1),
-      top: MediaQuery.of(context).size.height * (random.nextDouble() * 0.8 + 0.1),
+      left:
+          MediaQuery.of(context).size.width * (random.nextDouble() * 0.8 + 0.1),
+      top: MediaQuery.of(context).size.height *
+          (random.nextDouble() * 0.8 + 0.1),
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 2000),
         opacity: random.nextDouble() * 0.5 + 0.1,
@@ -244,10 +264,11 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         children: [
           // Waveform background
           CustomPaint(
-            size: Size(MediaQuery.of(context).size.width, MediaQuery.of(context).size.height),
+            size: Size(MediaQuery.of(context).size.width,
+                MediaQuery.of(context).size.height),
             painter: WaveformPainter(wavePoints: wavePoints),
           ),
-          
+
           // Main content
           Center(
             child: Column(
@@ -326,7 +347,7 @@ class WaveformPainter extends CustomPainter {
     final amplitude = height * 0.1;
 
     path.moveTo(0, centerY + wavePoints[0] * amplitude);
-    
+
     for (int i = 1; i < wavePoints.length; i++) {
       final x = spacing * i;
       final y = centerY + wavePoints[i] * amplitude;
