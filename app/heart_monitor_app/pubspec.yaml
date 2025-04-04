@@ -32,7 +32,12 @@ dependencies:
   shared_preferences: ^2.2.2
   url_launcher: ^6.1.14
   local_auth: ^2.1.5
-  
+  just_audio: ^0.9.36
+  record: ^5.0.4 # or use flutter_audio_recorder: latest_version
+  path_provider: ^2.1.2
+  audioplayers: ^5.2.1
+  permission_handler: ^11.3.0
+  flutter_audio_waveforms: ^1.2.1+3
 
   # From smart_admin_dashboard (with adjusted versions where needed)
   flutter_svg: ^1.1.6
