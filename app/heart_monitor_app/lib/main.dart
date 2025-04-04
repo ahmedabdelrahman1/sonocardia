@@ -1,3 +1,4 @@
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -27,18 +28,32 @@ import 'admin_pages/setting_dashboard.dart';
 import 'pages/device_page.dart';
 import 'doctor pages/Doctor_Profile.dart';
 import 'doctor pages/Doctor_Settings.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'; // Add this import
 
 final logger = Logger();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  final appLinks = AppLinks();
+  appLinks.allUriLinkStream.listen((uri) {
+    // Handle deep link
+    logger.i('Deep link received: $uri');
+  });
+
   try {
+    // Initialize Firebase
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+
+    // Initialize Supabase
+    await Supabase.initialize(
+      url: 'https://uvztqucqldeaflmckozx.supabase.co', // Your Supabase URL
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV2enRxdWNxbGRlYWZsbWNrb3p4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTY4OTgsImV4cCI6MjA1Nzc5Mjg5OH0.fKD-kOr07BSoRlAfejfBmrh-OxMRLUA0o_VNrgM8F1g', // Your Supabase anon key
+    );
   } catch (e) {
-    logger.e('Firebase initialization failed: $e');
+    logger.e('Initialization failed: $e');
   }
 
   runApp(
