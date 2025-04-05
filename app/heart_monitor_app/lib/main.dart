@@ -291,7 +291,7 @@ class _SplashScreenState extends State<SplashScreen>
               children: [
                 // Logo image
                 Image.asset(
-                  'images/logo_project.png', // Update this path to match your logo's location
+                  'assets/images/logo_project.png', // Update this path to match your logo's location
                   width: 150, // Adjust size as needed
                   height: 150,
                 ),
@@ -313,7 +313,9 @@ class _SplashScreenState extends State<SplashScreen>
                           child: Text(
                             'SONOCARDIA',
                             style: TextStyle(
-                              fontSize: 48,
+                              // fontSize: 48,
+                              fontSize: MediaQuery.of(context).size.width * 0.11,
+                              // color: Colors.red,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
                               letterSpacing: 3,
