@@ -14,10 +14,12 @@ import xgboost as xgb
 import pandas as pd
 from tqdm import tqdm
 import warnings
+import random
+import joblib  # Added for scaler persistence
 warnings.filterwarnings('ignore')
 
 class UnifiedClassifier:
-    def __init__(self):
+    def __init__(self, num_classes):
         self.scaler = StandardScaler()
         self.xgb_model = xgb.XGBClassifier(
             n_estimators=200,
@@ -28,6 +30,7 @@ class UnifiedClassifier:
         )
         
         # Create YAMNet model
+        self.num_classes = num_classes
         self.create_yamnet_model()
         print("Models initialized successfully")
 
@@ -70,8 +73,8 @@ class UnifiedClassifier:
                     x = self.dropout2(x, training=training)
                     return self.output_layer(x)
 
-            # Create and compile the model
-            self.yamnet_model = YAMNetModel(num_classes=7)
+            # Create and compile the model with the updated number of classes
+            self.yamnet_model = YAMNetModel(num_classes=self.num_classes)
             
             # Create a dummy input to build the model
             dummy_input = tf.zeros([48000], dtype=tf.float32)  # 1D tensor
@@ -91,9 +94,9 @@ class UnifiedClassifier:
 
     def preprocess_audio(self, file_path):
         try:
-            signal, sr = librosa.load(file_path, sr=22050, duration=5.0)
-            if len(signal) < sr * 5:
-                signal = np.pad(signal, (0, sr * 5 - len(signal)))
+            signal, sr = librosa.load(file_path, sr=22050, duration=10.0)
+            if len(signal) < sr * 10:
+                signal = np.pad(signal, (0, sr * 10 - len(signal)))
             return signal, sr
         except Exception as e:
             print(f"Error loading {file_path}: {e}")
@@ -142,18 +145,19 @@ class UnifiedClassifier:
             print(f"Feature extraction error: {e}")
             return None
 
-    def prepare_data(self, data_dir, labels):
+    def prepare_data(self, data_dir, labels, max_samples_per_class=130):
         processed_features = []
         yamnet_features = []
         valid_labels = []
         
         print("\nScanning directories...")
+        # Only count files in the labels we're going to use
         total_files = sum([len([f for f in os.listdir(os.path.join(data_dir, label)) 
                             if f.endswith(('.wav', '.mp3'))]) 
                         for label in labels if os.path.exists(os.path.join(data_dir, label))])
-        print(f"Total files found: {total_files}")
+        print(f"Total files found across all selected classes: {total_files}")
 
-        for label in labels:
+        for label_idx, label in enumerate(labels):
             label_dir = os.path.join(data_dir, label)
             if not os.path.exists(label_dir):
                 print(f"Directory not found: {label_dir}")
@@ -161,6 +165,11 @@ class UnifiedClassifier:
 
             print(f"\nProcessing {label} files...")
             files = [f for f in os.listdir(label_dir) if f.endswith(('.wav', '.mp3'))]
+            
+            # Limit to max_samples_per_class files per class
+            if len(files) > max_samples_per_class:
+                print(f"Limiting {label} class to {max_samples_per_class} files")
+                files = random.sample(files, max_samples_per_class)
             
             for file in tqdm(files, desc=f"Processing {label}"):
                 try:
@@ -177,7 +186,7 @@ class UnifiedClassifier:
                         if features is not None and yamnet_input is not None:
                             processed_features.append(features)
                             yamnet_features.append(yamnet_input)
-                            valid_labels.append(labels.index(label))
+                            valid_labels.append(label_idx)  # Use the index in the labels list
                             
                 except Exception as e:
                     print(f"Error processing {file}: {e}")
@@ -194,6 +203,11 @@ class UnifiedClassifier:
         X = self.scaler.fit_transform(X)
         yamnet_features = np.array(yamnet_features)
         y = np.array(valid_labels)
+        
+        # Save the scaler for later use in inference
+        scaler_path = 'feature_scaler.joblib'
+        joblib.dump(self.scaler, scaler_path)
+        print(f"Feature scaler saved to {scaler_path}")
 
         return X, yamnet_features, y
 
@@ -269,10 +283,20 @@ class UnifiedClassifier:
         print("\nTraining XGBoost model...")
         self.xgb_model.fit(X_train, y_train)
 
+        # Save XGBoost model
+        xgb_model_path = 'best_xgb_model.json'
+        self.xgb_model.save_model(xgb_model_path)
+        print(f"XGBoost model saved to {xgb_model_path}")
+
         return history
 
-    def evaluate(self, X_test, yamnet_features_test, y_test):
+    def evaluate(self, X_test, yamnet_features_test, y_test, labels):
         try:
+            # Import necessary metrics
+            from sklearn.metrics import accuracy_score, f1_score, mean_squared_error, confusion_matrix
+            import matplotlib.pyplot as plt
+            import seaborn as sns
+            
             # Create test dataset
             test_dataset = tf.data.Dataset.from_tensor_slices(
                 (yamnet_features_test, y_test)
@@ -284,10 +308,10 @@ class UnifiedClassifier:
             # Get predictions from XGBoost
             xgb_probs = self.xgb_model.predict_proba(X_test)
             
-            # Weighted ensemble
+            # Modified ensemble weights to favor XGBoost since it outperforms YAMNet
             ensemble_weights = {
-                'yamnet': 0.7,
-                'xgb': 0.3
+                'yamnet': 0.3,  # Reduced from 0.7
+                'xgb': 0.7      # Increased from 0.3
             }
             
             # Combine predictions with weights
@@ -306,33 +330,136 @@ class UnifiedClassifier:
             xgb_acc = accuracy_score(y_test, xgb_preds)
             ensemble_acc = accuracy_score(y_test, ensemble_preds)
             
+            # Calculate F1 scores (macro average)
+            yamnet_f1 = f1_score(y_test, yamnet_preds, average='macro')
+            xgb_f1 = f1_score(y_test, xgb_preds, average='macro')
+            ensemble_f1 = f1_score(y_test, ensemble_preds, average='macro')
+            
+            # Calculate MSE (need to convert to one-hot for this)
+            from sklearn.preprocessing import OneHotEncoder
+            encoder = OneHotEncoder(sparse_output=False)
+            y_test_onehot = encoder.fit_transform(y_test.reshape(-1, 1))
+            
+            yamnet_mse = mean_squared_error(y_test_onehot, yamnet_probs)
+            xgb_mse = mean_squared_error(y_test_onehot, xgb_probs)
+            ensemble_mse = mean_squared_error(y_test_onehot, ensemble_probs)
+            
+            # Generate confusion matrices
+            yamnet_cm = confusion_matrix(y_test, yamnet_preds)
+            xgb_cm = confusion_matrix(y_test, xgb_preds)
+            ensemble_cm = confusion_matrix(y_test, ensemble_preds)
+            
+            # Print metrics
             print(f"\nModel Accuracies:")
             print(f"YAMNet Accuracy: {yamnet_acc:.4f}")
             print(f"XGBoost Accuracy: {xgb_acc:.4f}")
             print(f"Ensemble Accuracy: {ensemble_acc:.4f}")
             
-            return yamnet_acc, xgb_acc, ensemble_acc
+            print(f"\nF1 Scores (macro):")
+            print(f"YAMNet F1: {yamnet_f1:.4f}")
+            print(f"XGBoost F1: {xgb_f1:.4f}")
+            print(f"Ensemble F1: {ensemble_f1:.4f}")
             
+            print(f"\nMean Squared Errors:")
+            print(f"YAMNet MSE: {yamnet_mse:.4f}")
+            print(f"XGBoost MSE: {xgb_mse:.4f}")
+            print(f"Ensemble MSE: {ensemble_mse:.4f}")
+            
+            # Plot confusion matrices - use updated labels list
+            plt.figure(figsize=(20, 15))
+            
+            plt.subplot(1, 3, 1)
+            sns.heatmap(yamnet_cm, annot=True, fmt='d', cmap='Blues', 
+                        xticklabels=labels, yticklabels=labels)
+            plt.title('YAMNet Confusion Matrix')
+            plt.xlabel('Predicted')
+            plt.ylabel('True')
+            
+            plt.subplot(1, 3, 2)
+            sns.heatmap(xgb_cm, annot=True, fmt='d', cmap='Blues', 
+                        xticklabels=labels, yticklabels=labels)
+            plt.title('XGBoost Confusion Matrix')
+            plt.xlabel('Predicted')
+            plt.ylabel('True')
+            
+            plt.subplot(1, 3, 3)
+            sns.heatmap(ensemble_cm, annot=True, fmt='d', cmap='Blues', 
+                        xticklabels=labels, yticklabels=labels)
+            plt.title('Ensemble Confusion Matrix')
+            plt.xlabel('Predicted')
+            plt.ylabel('True')
+            
+            plt.tight_layout()
+            plt.savefig('confusion_matrices.png')
+            print("\nConfusion matrices saved to 'confusion_matrices.png'")
+            
+            # Explanation of metrics
+            print("\n--- EXPLANATION OF METRICS ---")
+            print("\n1. Accuracy Score:")
+            print("   - What it is: The ratio of correctly predicted instances to the total instances.")
+            print("   - Interpretation: Higher is better (0-1 range). Shows overall correctness of predictions.")
+            print("   - When to use: Good for balanced datasets but can be misleading with imbalanced data.")
+            
+            print("\n2. F1 Score:")
+            print("   - What it is: The harmonic mean of precision and recall.")
+            print("   - Interpretation: Higher is better (0-1 range). Balances precision and recall.")
+            print("   - When to use: Especially useful for imbalanced datasets where accuracy can be misleading.")
+            print("   - Macro average: Calculates metrics for each class independently and then takes the average.")
+            
+            print("\n3. Mean Squared Error (MSE):")
+            print("   - What it is: Average of squared differences between predicted probabilities and actual values.")
+            print("   - Interpretation: Lower is better. Measures the average squared difference between predicted probabilities and true one-hot encoded labels.")
+            print("   - When to use: Useful when you want to penalize larger errors more heavily.")
+            
+            print("\n4. Confusion Matrix:")
+            print("   - What it is: A table showing correct predictions and types of errors made by the classifier.")
+            print("   - Interpretation: Diagonal elements show correct predictions; off-diagonal elements show misclassifications.")
+            print("   - It helps identify which classes are being confused with each other.")
+            
+            return {
+                'accuracy': {
+                    'yamnet': yamnet_acc,
+                    'xgboost': xgb_acc,
+                    'ensemble': ensemble_acc
+                },
+                'f1_score': {
+                    'yamnet': yamnet_f1,
+                    'xgboost': xgb_f1,
+                    'ensemble': ensemble_f1
+                },
+                'mse': {
+                    'yamnet': yamnet_mse,
+                    'xgboost': xgb_mse,
+                    'ensemble': ensemble_mse
+                }
+            }
+                
         except Exception as e:
             print(f"Error during evaluation: {e}")
+            import traceback
+            print(traceback.format_exc())
             raise
 
 def main():
     try:
         print("Starting the program...")
         # Update this path to your dataset location
-        data_dir = r"C:\Users\Ahmed Abd El Rahman\Desktop\gp2\AI models\(ORIGINAL)DATASET-HEARTSOUNDS"
-        labels = ['abnormal', 'artifact', 'extrahls', 'extrastole', 'murmur', 'normal', 'special cases']
-
+        data_dir = r"C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\(ORIGINAL)DATASET-HEARTSOUNDS"
+        
+        # Updated labels to exclude 'extrahls', 'extrastole', and 'special cases'
+        labels = ['abnormal', 'artifact', 'murmur', 'normal']
+        
         # Verify data directory exists
         if not os.path.exists(data_dir):
             raise FileNotFoundError(f"Data directory not found: {data_dir}")
 
         print("\nInitializing classifier...")
-        classifier = UnifiedClassifier()
+        # Pass the number of classes to the constructor
+        classifier = UnifiedClassifier(num_classes=len(labels))
         
         print("\nPreparing data...")
-        X, yamnet_features, y = classifier.prepare_data(data_dir, labels)
+        # Pass the max_samples_per_class parameter to limit each class to 130 files
+        X, yamnet_features, y = classifier.prepare_data(data_dir, labels, max_samples_per_class=200)
         
         print("\nSplitting data...")
         X_train, X_test, yamnet_features_train, yamnet_features_test, y_train, y_test = train_test_split(
@@ -343,12 +470,12 @@ def main():
         classifier.train(X_train, yamnet_features_train, y_train)
 
         print("\nEvaluating models...")
-        classifier.evaluate(X_test, yamnet_features_test, y_test)
+        # Pass the labels list to the evaluate method
+        classifier.evaluate(X_test, yamnet_features_test, y_test, labels)
 
     except Exception as e:
         print(f"\nAn error occurred: {str(e)}")
         import traceback
         print(traceback.format_exc())
-
 if __name__ == "__main__":
     main()

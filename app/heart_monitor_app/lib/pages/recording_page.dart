@@ -8,6 +8,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:typed_data';
+import 'dart:io' if (dart.library.html) 'dart:html' as html;
 
 class RecordingPage extends StatefulWidget {
   const RecordingPage({super.key});
@@ -17,6 +20,13 @@ class RecordingPage extends StatefulWidget {
 }
 
 class _RecordingPageState extends State<RecordingPage> {
+  static const List<String> classLabels = [
+    'abnormal',
+    'artifact',
+    'murmur',
+    'normal',
+  ];
+
   bool isRecording = false;
   bool isLoading = false;
   bool isPlaying = false;
@@ -30,7 +40,7 @@ class _RecordingPageState extends State<RecordingPage> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   final supabase = Supabase.instance.client;
   final String _bucketName = 'audio-recordings';
-  final String _flaskApiUrl = 'http://192.168.1.6:5000/classify'; // Update with your Flask server URL
+  final String _flaskApiUrl = 'http://192.168.1.22:5000/classify'; // Update with your Flask server URL
   
   // Classification results
   Map<String, dynamic>? classificationResults;
@@ -147,25 +157,42 @@ class _RecordingPageState extends State<RecordingPage> {
         allowMultiple: false,
       );
 
-      if (result != null && result.files.single.path != null) {
-        // Get file details from picked file
-        File file = File(result.files.single.path!);
-        final fileSize = await file.length();
-        final fileType = result.files.single.extension ?? 'mp3';
+      if (result != null) {
+        Uint8List? bytes;
+        String? fileName;
+        
+        if (kIsWeb) {
+          // Web platform handling
+          bytes = result.files.single.bytes;
+          fileName = result.files.single.name;
+        } else {
+          // Mobile platform handling
+          if (result.files.single.path == null) return;
+          File file = File(result.files.single.path!);
+          bytes = await file.readAsBytes();
+          fileName = result.files.single.name;
+        }
+
+        if (bytes == null || fileName == null) {
+          throw Exception("Failed to get file data");
+        }
+
+        final fileSize = bytes.length;
+        final fileType = fileName.split('.').last;
         
         // Create a unique filename with timestamp
         final timestamp = DateTime.now().millisecondsSinceEpoch;
-        final fileName = 'audio_${timestamp}.$fileType';
+        final uniqueFileName = 'audio_${timestamp}.$fileType';
         final folderPath = user.uid;
-        final filePath = '$folderPath/$fileName';
+        final filePath = '$folderPath/$uniqueFileName';
         
         print('Attempting to upload to Supabase bucket: $_bucketName');
         print('File path in Supabase: $filePath');
         
-        // STEP 1: Upload file to Supabase ONLY
+        // Upload file to Supabase
         await supabase.storage
             .from(_bucketName)
-            .upload(filePath, file);
+            .uploadBinary(filePath, bytes);
         
         // Get public URL for the uploaded file
         final publicUrl = supabase.storage
@@ -174,14 +201,12 @@ class _RecordingPageState extends State<RecordingPage> {
             
         print('Successfully uploaded file to Supabase at: $publicUrl');
         
-        // STEP 2: Save metadata to Firebase (using audio_recording2 collection)
+        // Save metadata to Firebase
         try {
-          // Generate a document ID
           final recordId = timestamp.toString();
           
-          // Save metadata to audio_recording2 collection
           await _firestore.collection('audio_recording2').doc(recordId).set({
-            'fileName': fileName,
+            'fileName': uniqueFileName,
             'fileSize': fileSize,
             'fileType': fileType,
             'timestamp': FieldValue.serverTimestamp(),
@@ -192,7 +217,7 @@ class _RecordingPageState extends State<RecordingPage> {
           
           // Update UI
           setState(() {
-            audioPath = file.path;
+            audioPath = publicUrl; // Store the public URL instead of local path
           });
           
           _setupAudioPlayer();
@@ -205,7 +230,6 @@ class _RecordingPageState extends State<RecordingPage> {
           );
         } catch (firestoreError) {
           print('Firestore error: $firestoreError');
-          // File uploaded to Supabase but metadata failed - notify user
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('File uploaded but metadata could not be saved: ${firestoreError.toString()}'),
@@ -236,7 +260,13 @@ class _RecordingPageState extends State<RecordingPage> {
       if (isPlaying) {
         await _audioPlayer.pause();
       } else {
-        await _audioPlayer.play(DeviceFileSource(audioPath!));
+        if (kIsWeb) {
+          // For web, use the URL directly
+          await _audioPlayer.play(UrlSource(audioPath!));
+        } else {
+          // For mobile, use the local file
+          await _audioPlayer.play(DeviceFileSource(audioPath!));
+        }
       }
       setState(() {
         isPlaying = !isPlaying;
@@ -272,24 +302,58 @@ class _RecordingPageState extends State<RecordingPage> {
     });
 
     try {
+      // Create multipart request
       final request = http.MultipartRequest('POST', Uri.parse(_flaskApiUrl));
-      final file = File(audioPath!);
-      final fileStream = http.ByteStream(file.openRead());
-      final fileLength = await file.length();
       
-      final multipartFile = http.MultipartFile(
-        'audio', 
-        fileStream, 
-        fileLength,
-        filename: file.path.split('/').last
-      );
-      
-      request.files.add(multipartFile);
+      // Handle file based on platform
+      if (kIsWeb) {
+        // For web, get the audio file from Supabase URL
+        final response = await http.get(Uri.parse(audioPath!));
+        if (response.statusCode != 200) {
+          throw Exception('Failed to fetch audio file from URL');
+        }
+        
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'audio',
+            response.bodyBytes,
+            filename: 'audio.wav',
+          ),
+        );
+      } else {
+        // For mobile, use the local file
+        final file = File(audioPath!);
+        if (!await file.exists()) {
+          throw Exception('Audio file not found');
+        }
+        
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'audio',
+            file.path,
+          ),
+        );
+      }
+
+      // Add headers
+      request.headers.addAll({
+        'Content-Type': 'multipart/form-data',
+      });
+
+      // Send request and get response
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
       
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
+        
+        // ←─ MAP RAW → HUMAN before setState/save ───
+        if (result['prediction']?['label'] != null) {
+          final raw = result['prediction']['label'];
+          final mapped = _mapLabel(raw);
+          // overwrite label in the JSON
+          result['prediction']['label'] = mapped;
+        }
         
         setState(() {
           classificationResults = result;
@@ -297,32 +361,29 @@ class _RecordingPageState extends State<RecordingPage> {
         
         _showClassificationResults(result);
         
-        // Save to Firestore using existing fields
+        // ── when saving to Firestore, use the mapped one ──
         final user = _auth.currentUser;
         if (user != null) {
           final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
-          final recordingId = audioPath!.split('/').last;
-
-          await _firestore.collection('results_classification').doc(timestamp).set({
-            'user_id': user.uid,
-            'recording_id': recordingId,
-            'type': 'severity_model',
-            'Diastolic_Timing': result['prediction']['details']['diastolic_timing'] ?? '',
-            'Most_Audible_Location': result['prediction']['details']['most_audible_location'] ?? '',
-            'Murmur': result['prediction']['details']['murmur'] ?? '',
-            'Murmur_Locations': result['prediction']['details']['murmur_locations'] ?? '',
-            'Systolic_Timing': result['prediction']['details']['systolic_timing'] ?? '',
-            // 'classification_results': result['prediction']['details'] ?? {},
-            'Prediction': result['prediction']['confidence'] ?? 0.0,
+          await _firestore
+             .collection('results_classification')
+             .doc(timestamp)
+             .set({
+            'user_id':       user.uid,
+            'recording_id':  audioPath!.split('/').last,
+            'type':          'classification_model',
+            'predicted_class': result['prediction']['label'],  // already mapped
+            'confidence':    result['prediction']['confidence'],
+            'timestamp':     FieldValue.serverTimestamp(),
           });
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Results saved successfully!'),
-              backgroundColor: Colors.green,
-            ),
-          );
         }
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Results saved successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
       } else {
         throw Exception('Failed to classify: ${response.statusCode} - ${response.body}');
       }
@@ -342,28 +403,21 @@ class _RecordingPageState extends State<RecordingPage> {
   }
 
   void _showClassificationResults(Map<String, dynamic> results) {
-    final prediction = results['prediction'];
-    final details = prediction['details'];
-    
+    final raw  = results['prediction']['label'];
+    final text = _mapLabel(raw);
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (c) => AlertDialog(
         title: const Text('Heart Sound Classification Results'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Confidence: ${(prediction['confidence'] * 100).toStringAsFixed(2)}%', 
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-              const Divider(),
-              Text('Murmur: ${details['murmur']}'),
-              Text('Murmur Locations: ${details['murmur_locations']}'),
-              Text('Systolic Timing: ${details['systolic_timing']}'),
-              Text('Most Audible Location: ${details['most_audible_location']}'),
-              Text('Diastolic Timing: ${details['diastolic_timing']}'),
-            ],
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Predicted Class: $text',
+                 style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text('Confidence: ${(results['prediction']['confidence'] * 100).toStringAsFixed(2)}%'),
+          ],
         ),
         actions: [
           TextButton(
@@ -373,6 +427,28 @@ class _RecordingPageState extends State<RecordingPage> {
         ],
       ),
     );
+  }
+
+  String _mapLabel(dynamic rawLabel) {
+    int? idx;
+    if (rawLabel is int) {
+      idx = rawLabel;
+    } else if (rawLabel is String) {
+      // pull digits out of e.g. "class 1" or "1"
+      final m = RegExp(r'\d+').firstMatch(rawLabel);
+      if (m != null) idx = int.tryParse(m.group(0)!);
+    }
+    if (idx != null) {
+      // handle both 0-based and 1-based indices
+      if (idx >= 0 && idx < classLabels.length) {
+        return classLabels[idx];
+      }
+      if (idx > 0 && idx <= classLabels.length) {
+        return classLabels[idx - 1];
+      }
+    }
+    // fallback to whatever was returned
+    return rawLabel.toString();
   }
 
   @override
@@ -566,8 +642,12 @@ class _RecordingPageState extends State<RecordingPage> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Text('Murmur: ${classificationResults!['prediction']['details']['murmur']}'),
-                            Text('Confidence: ${(classificationResults!['prediction']['confidence'] * 100).toStringAsFixed(2)}%'),
+                            Text(
+                              'Predicted Class: ${_mapLabel(classificationResults!['prediction']['label'])}',
+                            ),
+                            Text(
+                              'Confidence: ${(classificationResults!['prediction']['confidence'] * 100).toStringAsFixed(2)}%',
+                            ),
                             const SizedBox(height: 4),
                             TextButton(
                               onPressed: () => _showClassificationResults(classificationResults!),

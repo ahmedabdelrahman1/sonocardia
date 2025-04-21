@@ -1,0 +1,7 @@
+2025-04-21 18:57:35,519 - __main__ - INFO - XGBoost model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\best_xgb_model.json
+2025-04-21 18:57:35,522 - __main__ - INFO - Feature scaler loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\feature_scaler.joblib
+2025-04-21 18:57:35,522 - __main__ - INFO - Class labels: ['abnormal', 'artifact', 'murmur', 'normal']
+2025-04-21 18:57:35,578 - werkzeug - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://192.168.1.22:5000
+2025-04-21 18:57:35,579 - werkzeug - INFO - [33mPress CTRL+C to quit[0m
+2025-04-21 18:57:35,585 - werkzeug - INFO -  * Restarting with stat
