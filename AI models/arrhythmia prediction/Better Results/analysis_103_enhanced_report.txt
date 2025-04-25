@@ -1,0 +1,51 @@
+ECG ANALYSIS REPORT
+==================================================
+
+SUMMARY STATISTICS
+------------------------------
+Beat Type Distribution:
+  N: 38 (76.0%)
+  A: 12 (24.0%)
+
+Average Heart Rate: 78.6 bpm
+Average RR Interval: 0.763 seconds
+RR Interval Variability: 0.124 seconds
+
+ARRHYTHMIA DETECTIONS
+------------------------------
+
+Sequence 1 (Sample positions 199076 - 318371):
+  * Possible Atrial Fibrillation (Confidence: 0.59)
+    Severity: MEDIUM
+    Action: CONSULT DOCTOR SOON
+    Description: An irregular heart rhythm with variable RR intervals and presence of atrial premature beats.
+
+
+Sequence 2 (Sample positions 397902 - 517198):
+  * Possible Atrial Fibrillation (Confidence: 0.52)
+    Severity: MEDIUM
+    Action: CONSULT DOCTOR SOON
+    Description: An irregular heart rhythm with variable RR intervals and presence of atrial premature beats.
+
+
+Sequence 3 (Sample positions 464177 - 583473):
+  * Possible Atrial Fibrillation (Confidence: 0.45)
+    Severity: MEDIUM
+    Action: CONSULT DOCTOR SOON
+    Description: An irregular heart rhythm with variable RR intervals and presence of atrial premature beats.
+
+
+Sequence 4 (Sample positions 530453 - 649749):
+  * Possible Atrial Fibrillation (Confidence: 0.47)
+    Severity: MEDIUM
+    Action: CONSULT DOCTOR SOON
+    Description: An irregular heart rhythm with variable RR intervals and presence of atrial premature beats.
+
+
+CLINICAL INTERPRETATION
+------------------------------
+MEDICAL CONSULTATION RECOMMENDED.
+This ECG contains patterns that should be evaluated by a healthcare provider.
+
+DISCLAIMER: This is an automated analysis and does not replace professional medical diagnosis.
+Always consult with a healthcare provider for proper interpretation of ECG results.

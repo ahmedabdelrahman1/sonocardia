@@ -1,0 +1,9 @@
+ECG Prediction Report for 100
+==================================================
+
+Beat Type Distribution:
+  N: 34 (68.0%)
+  A: 16 (32.0%)
+
+Average RR Interval: 0.839 seconds
+Average Prediction Confidence: 0.979

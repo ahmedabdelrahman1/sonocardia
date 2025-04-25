@@ -1,0 +1,10 @@
+ECG Prediction Report for 101
+==================================================
+
+Beat Type Distribution:
+  N: 42 (84.0%)
+  V: 6 (12.0%)
+  A: 2 (4.0%)
+
+Average RR Interval: 0.838 seconds
+Average Prediction Confidence: 0.953

@@ -1,0 +1,69 @@
+ECG ANALYSIS REPORT
+==================================================
+
+SUMMARY STATISTICS
+------------------------------
+Beat Type Distribution:
+  N: 37 (74.0%)
+  A: 12 (24.0%)
+  V: 1 (2.0%)
+
+Average Heart Rate: 81.8 bpm
+Average RR Interval: 0.733 seconds
+RR Interval Variability: 0.141 seconds
+
+ARRHYTHMIA DETECTIONS
+------------------------------
+
+Sequence 1 (Sample positions 250 - 119545):
+  * Possible Atrial Fibrillation (Confidence: 0.62)
+    Severity: MEDIUM
+    Action: CONSULT DOCTOR SOON
+    Description: An irregular heart rhythm with variable RR intervals and presence of atrial premature beats.
+
+
+Sequence 2 (Sample positions 66525 - 185821):
+  * Possible Atrial Fibrillation (Confidence: 0.66)
+    Severity: MEDIUM
+    Action: CONSULT DOCTOR SOON
+    Description: An irregular heart rhythm with variable RR intervals and presence of atrial premature beats.
+
+  * Frequent PVCs (Confidence: 0.30)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 3 (Sample positions 132800 - 252096):
+  * Possible Atrial Fibrillation (Confidence: 0.61)
+    Severity: MEDIUM
+    Action: CONSULT DOCTOR SOON
+    Description: An irregular heart rhythm with variable RR intervals and presence of atrial premature beats.
+
+  * Frequent PVCs (Confidence: 0.30)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 4 (Sample positions 199076 - 318371):
+  * Possible Atrial Fibrillation (Confidence: 0.61)
+    Severity: MEDIUM
+    Action: CONSULT DOCTOR SOON
+    Description: An irregular heart rhythm with variable RR intervals and presence of atrial premature beats.
+
+
+Sequence 5 (Sample positions 397902 - 517198):
+  * Possible Atrial Fibrillation (Confidence: 0.65)
+    Severity: MEDIUM
+    Action: CONSULT DOCTOR SOON
+    Description: An irregular heart rhythm with variable RR intervals and presence of atrial premature beats.
+
+
+CLINICAL INTERPRETATION
+------------------------------
+MEDICAL CONSULTATION RECOMMENDED.
+This ECG contains patterns that should be evaluated by a healthcare provider.
+
+DISCLAIMER: This is an automated analysis and does not replace professional medical diagnosis.
+Always consult with a healthcare provider for proper interpretation of ECG results.

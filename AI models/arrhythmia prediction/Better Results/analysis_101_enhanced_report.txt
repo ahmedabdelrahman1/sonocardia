@@ -1,0 +1,87 @@
+ECG ANALYSIS REPORT
+==================================================
+
+SUMMARY STATISTICS
+------------------------------
+Beat Type Distribution:
+  N: 39 (78.0%)
+  V: 6 (12.0%)
+  A: 5 (10.0%)
+
+Average Heart Rate: 74.3 bpm
+Average RR Interval: 0.807 seconds
+RR Interval Variability: 0.163 seconds
+
+ARRHYTHMIA DETECTIONS
+------------------------------
+
+Sequence 1 (Sample positions 250 - 119545):
+  * Frequent PVCs (Confidence: 0.30)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 2 (Sample positions 66525 - 185821):
+  * Frequent PVCs (Confidence: 0.30)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 3 (Sample positions 132800 - 252096):
+  * Frequent PVCs (Confidence: 0.30)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 4 (Sample positions 199076 - 318371):
+  * Frequent PVCs (Confidence: 0.30)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 5 (Sample positions 265351 - 384647):
+  * Frequent PVCs (Confidence: 0.30)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 6 (Sample positions 331627 - 450922):
+  * Frequent PVCs (Confidence: 0.60)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 7 (Sample positions 397902 - 517198):
+  * Frequent PVCs (Confidence: 0.60)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 8 (Sample positions 464177 - 583473):
+  * Frequent PVCs (Confidence: 0.30)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+Sequence 9 (Sample positions 530453 - 649749):
+  * Frequent PVCs (Confidence: 0.30)
+    Severity: LOW
+    Action: MONITOR AND DISCUSS WITH DOCTOR
+    Description: Multiple premature ventricular contractions (PVCs) that may indicate increased cardiac irritability.
+
+
+CLINICAL INTERPRETATION
+------------------------------
+MONITORING RECOMMENDED.
+This ECG contains some abnormal beats but no sustained dangerous arrhythmias.
+
+DISCLAIMER: This is an automated analysis and does not replace professional medical diagnosis.
+Always consult with a healthcare provider for proper interpretation of ECG results.

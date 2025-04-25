@@ -1,0 +1,15 @@
+ECG Prediction Report for 103
+==================================================
+
+Beat Type Distribution:
+  N: 38 (76.0%)
+  A: 12 (24.0%)
+
+Average RR Interval: 0.763 seconds
+Average Prediction Confidence: 0.958
+
+Arrhythmia Findings Summary:
+Total potential arrhythmias: 4
+  MEDIUM severity: 4
+
+See enhanced report for details.

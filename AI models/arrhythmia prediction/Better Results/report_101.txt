@@ -1,0 +1,16 @@
+ECG Prediction Report for 101
+==================================================
+
+Beat Type Distribution:
+  N: 39 (78.0%)
+  V: 6 (12.0%)
+  A: 5 (10.0%)
+
+Average RR Interval: 0.807 seconds
+Average Prediction Confidence: 0.953
+
+Arrhythmia Findings Summary:
+Total potential arrhythmias: 9
+  LOW severity: 9
+
+See enhanced report for details.
