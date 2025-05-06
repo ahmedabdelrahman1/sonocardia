@@ -112,14 +112,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
       if (user == null) return null;
 
       // If no new image is selected, return the existing URL
-      if (kIsWeb && _profileImageWeb == null ||
-          !kIsWeb && _profileImage == null) {
+      if (kIsWeb && _profileImageWeb == null || !kIsWeb && _profileImage == null) {
         return widget.profileImageUrl;
       }
 
-      final fileExtension =
-          kIsWeb ? 'png' : _profileImage!.path.split('.').last;
-      final fileName = '${user.uid}.$fileExtension';
+      final fileExtension = kIsWeb ? 'png' : _profileImage!.path.split('.').last;
+      final fileName = '${user.uid}_${DateTime.now().millisecondsSinceEpoch}.$fileExtension';
+      final filePath = 'profile-pictures/$fileName';
 
       // Upload image to Supabase Storage
       if (kIsWeb) {
@@ -260,43 +259,54 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       ),
                       child: CircleAvatar(
                         radius: 50,
+                        backgroundColor: const Color(0xFFFF4C4C).withOpacity(0.1),
                         backgroundImage: kIsWeb
                             ? (_profileImageWeb != null
                                 ? MemoryImage(_profileImageWeb!)
-                                : (widget.profileImageUrl != null
+                                : (widget.profileImageUrl != null && widget.profileImageUrl!.isNotEmpty
                                     ? NetworkImage(widget.profileImageUrl!)
                                     : null) as ImageProvider?)
                             : (_profileImage != null
                                 ? FileImage(_profileImage!)
-                                : (widget.profileImageUrl != null
+                                : (widget.profileImageUrl != null && widget.profileImageUrl!.isNotEmpty
                                     ? NetworkImage(widget.profileImageUrl!)
                                     : null) as ImageProvider?),
                         child: (kIsWeb
                                     ? _profileImageWeb == null
                                     : _profileImage == null) &&
-                                widget.profileImageUrl == null
-                            ? const Icon(Icons.person,
-                                size: 50, color: Colors.white)
+                                (widget.profileImageUrl == null || widget.profileImageUrl!.isEmpty)
+                            ? Icon(
+                                Icons.person,
+                                size: 50,
+                                color: const Color(0xFFFF4C4C),
+                              )
                             : null,
                       ),
                     ),
                     Positioned(
                       bottom: 0,
                       right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF4C4C),
-                          border: Border.all(
-                            color: Colors.white,
-                            width: 2,
-                          ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: _pickImage,
                           borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Icon(
-                          Icons.upload,
-                          color: Colors.white,
-                          size: 20,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFF4C4C),
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 2,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Icon(
+                              Icons.upload,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
                         ),
                       ),
                     ),
