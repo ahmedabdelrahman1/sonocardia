@@ -119,9 +119,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
       final fileExtension =
           kIsWeb ? 'png' : _profileImage!.path.split('.').last;
-      final fileName =
-          '${user.uid}_${DateTime.now().millisecondsSinceEpoch}.$fileExtension';
-      final filePath = 'profile-pictures/$fileName';
+      final fileName = '${user.uid}.$fileExtension';
 
       // Upload image to Supabase Storage
       if (kIsWeb) {

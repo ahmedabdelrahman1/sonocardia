@@ -166,12 +166,19 @@ class _ProfilePageState extends State<ProfilePage> {
                           // Profile Picture with fallback
                           Stack(
                             children: [
+<<<<<<< HEAD
                               profileImageUrl != null &&
                                       profileImageUrl!.isNotEmpty
                                   ? CachedNetworkImage(
                                       imageUrl: profileImageUrl!,
                                       imageBuilder: (context, imageProvider) =>
                                           CircleAvatar(
+=======
+                              profileImageUrl != null && profileImageUrl!.isNotEmpty
+                                  ? CachedNetworkImage(
+                                      imageUrl: profileImageUrl!,
+                                      imageBuilder: (context, imageProvider) => CircleAvatar(
+>>>>>>> e1c3e9c114aafd2e97fa3a4f86af9a2e88060628
                                         radius: 40,
                                         backgroundImage: imageProvider,
                                         backgroundColor: Colors.transparent,
@@ -184,6 +191,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                           shape: BoxShape.circle,
                                         ),
                                         child: const Center(
+<<<<<<< HEAD
                                           child: CircularProgressIndicator(
                                               color: Color(0xFFFF4C4C)),
                                         ),
@@ -194,6 +202,15 @@ class _ProfilePageState extends State<ProfilePage> {
                                   : _buildInitialAvatar(),
                               if (profileImageUrl != null &&
                                   profileImageUrl!.isNotEmpty)
+=======
+                                          child: CircularProgressIndicator(color: Color(0xFFFF4C4C)),
+                                        ),
+                                      ),
+                                      errorWidget: (context, url, error) => _buildInitialAvatar(),
+                                    )
+                                  : _buildInitialAvatar(),
+                              if (profileImageUrl != null && profileImageUrl!.isNotEmpty)
+>>>>>>> e1c3e9c114aafd2e97fa3a4f86af9a2e88060628
                                 Positioned(
                                   right: 0,
                                   bottom: 0,
@@ -211,8 +228,12 @@ class _ProfilePageState extends State<ProfilePage> {
                                       ],
                                     ),
                                     child: IconButton(
+<<<<<<< HEAD
                                       icon: const Icon(Icons.delete_outline,
                                           color: Color(0xFFFF4C4C)),
+=======
+                                      icon: const Icon(Icons.delete_outline, color: Color(0xFFFF4C4C)),
+>>>>>>> e1c3e9c114aafd2e97fa3a4f86af9a2e88060628
                                       onPressed: () => _showRemoveImageDialog(),
                                       iconSize: 20,
                                       padding: const EdgeInsets.all(4),
@@ -544,8 +565,12 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Remove Profile Picture'),
+<<<<<<< HEAD
           content: const Text(
               'Are you sure you want to remove your profile picture?'),
+=======
+          content: const Text('Are you sure you want to remove your profile picture?'),
+>>>>>>> e1c3e9c114aafd2e97fa3a4f86af9a2e88060628
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -588,4 +613,8 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     }
   }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> e1c3e9c114aafd2e97fa3a4f86af9a2e88060628
