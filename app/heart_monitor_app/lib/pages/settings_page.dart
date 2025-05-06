@@ -97,7 +97,8 @@ class SettingsPage extends StatelessWidget {
                   Icons.logout,
                   () async {
                     // Clear saved credentials
-                    final SharedPreferences prefs = await SharedPreferences.getInstance();
+                    final SharedPreferences prefs =
+                        await SharedPreferences.getInstance();
                     await prefs.remove('email');
                     await prefs.remove('password');
                     await prefs.remove('rememberMe');

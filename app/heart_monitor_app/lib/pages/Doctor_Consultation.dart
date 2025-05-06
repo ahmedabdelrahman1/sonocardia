@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import './Chat_Page.dart';  // Import the Chat Page
-import './Appointment_Page.dart';  // Import the Appointment Page
+import './Chat_Page.dart'; // Import the Chat Page
+import './Appointment_Page.dart'; // Import the Appointment Page
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:async';
@@ -130,7 +130,8 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
 
   // Show a dialog to rate the doctor using stars
   Future<void> _showRatingDialog() async {
-    int tempSelectedRating = _userRating.round(); // Pre-select the user's rating (if any)
+    int tempSelectedRating =
+        _userRating.round(); // Pre-select the user's rating (if any)
 
     await showDialog(
       context: context,
@@ -149,7 +150,9 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                     children: List.generate(5, (index) {
                       return IconButton(
                         icon: Icon(
-                          index < tempSelectedRating ? Icons.star : Icons.star_border,
+                          index < tempSelectedRating
+                              ? Icons.star
+                              : Icons.star_border,
                           color: Colors.amber,
                           size: 40,
                         ),
@@ -192,7 +195,8 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You must be logged in to rate your doctor.')),
+        const SnackBar(
+            content: Text('You must be logged in to rate your doctor.')),
       );
       return;
     }
@@ -277,7 +281,8 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
         centerTitle: true,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator()) // Show loading indicator
+          ? const Center(
+              child: CircularProgressIndicator()) // Show loading indicator
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
               child: Column(
@@ -303,7 +308,8 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                         children: [
                           const CircleAvatar(
                             radius: 50,
-                            backgroundImage: AssetImage('assets/images/doctor1.jpg'), // Replace with actual doctor image
+                            backgroundImage: AssetImage(
+                                'assets/images/doctor1.jpg'), // Replace with actual doctor image
                           ),
                           const SizedBox(height: 16),
                           Text(
@@ -318,7 +324,8 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                             ),
                           ),
                           Text(
-                            doctorInfo?['specialty'] ?? 'Specialty Not Available',
+                            doctorInfo?['specialty'] ??
+                                'Specialty Not Available',
                             style: TextStyle(
                               fontSize: 16,
                               fontFamily: 'Poppins',
@@ -329,9 +336,12 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
-                              _buildInfoColumn('Experience', '${doctorInfo?['experience'] ?? 'N/A'}'),
-                              _buildInfoColumn('Patients', '$_acceptedPatientsCount'), // Display acceptedPatientsCount
-                              _buildInfoColumn('Rating', '${_averageRating.toStringAsFixed(1)}'), // Display average rating
+                              _buildInfoColumn('Experience',
+                                  '${doctorInfo?['experience'] ?? 'N/A'}'),
+                              _buildInfoColumn('Patients',
+                                  '$_acceptedPatientsCount'), // Display acceptedPatientsCount
+                              _buildInfoColumn('Rating',
+                                  '${_averageRating.toStringAsFixed(1)}'), // Display average rating
                             ],
                           ),
                           const SizedBox(height: 16),
@@ -393,13 +403,15 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                                   doctorName: doctorInfo?['name'] != null
                                       ? 'Dr. ${doctorInfo!['name']}' // Add "Dr." before the name
                                       : 'No Doctor Assigned',
-                                  doctorSpecialty: doctorInfo?['specialty'] ?? 'Specialty Not Available',
+                                  doctorSpecialty: doctorInfo?['specialty'] ??
+                                      'Specialty Not Available',
                                   doctorImage: 'assets/images/doctor1.jpg',
                                 ),
                               ),
                             );
                           },
-                          icon: const Icon(Icons.calendar_today, size: 28, color: Colors.white),
+                          icon: const Icon(Icons.calendar_today,
+                              size: 28, color: Colors.white),
                           label: const Text(
                             'Book Appointment',
                             style: TextStyle(
@@ -441,8 +453,10 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                         ),
                         child: ElevatedButton.icon(
                           onPressed: () async {
-                            final chatId = await _getAssignedDoctorChatId(patientId);
-                            final recipientId = await _getAssignedDoctorId(patientId);
+                            final chatId =
+                                await _getAssignedDoctorChatId(patientId);
+                            final recipientId =
+                                await _getAssignedDoctorId(patientId);
                             if (chatId != null && recipientId != null) {
                               Navigator.push(
                                 context,
@@ -462,7 +476,8 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                               );
                             }
                           },
-                          icon: const Icon(Icons.chat, size: 28, color: Colors.white),
+                          icon: const Icon(Icons.chat,
+                              size: 28, color: Colors.white),
                           label: const Text(
                             'Consult Now',
                             style: TextStyle(

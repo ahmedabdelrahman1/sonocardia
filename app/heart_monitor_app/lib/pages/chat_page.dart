@@ -44,7 +44,8 @@ class ChatPage extends StatelessWidget {
 
                 final userData = snapshot.data!.data() as Map<String, dynamic>;
                 final isOnline = userData['isOnline'] ?? false;
-                final lastSeen = userData['lastSeen']?.toDate() ?? DateTime.now();
+                final lastSeen =
+                    userData['lastSeen']?.toDate() ?? DateTime.now();
 
                 return Text(
                   isOnline
@@ -86,10 +87,12 @@ class ChatPage extends StatelessWidget {
                     final message = messages[index];
                     final text = message['text'] ?? '';
                     final senderId = message['senderId'] ?? '';
-                    final timestamp = message['timestamp']?.toDate() ?? DateTime.now();
+                    final timestamp =
+                        message['timestamp']?.toDate() ?? DateTime.now();
                     final isDoctor =
                         senderId == FirebaseAuth.instance.currentUser!.uid;
-                    final isRead = message['isRead'] ?? false; // Handle missing isRead field
+                    final isRead = message['isRead'] ??
+                        false; // Handle missing isRead field
 
                     return Container(
                       margin: const EdgeInsets.symmetric(

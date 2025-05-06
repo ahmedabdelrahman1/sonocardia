@@ -44,17 +44,31 @@ class _ProfilePageState extends State<ProfilePage> {
           .get();
 
       if (userDoc.exists) {
+        final data = userDoc.data() as Map<String, dynamic>? ?? {};
         setState(() {
-          name = userDoc['name'] ?? 'No Name';
-          email = userDoc['email'] ?? 'No Email';
-          phone = userDoc['phone'] ?? 'No Phone';
-          gender = userDoc['gender'] ?? 'No Gender';
-          profileImageUrl = userDoc['profileImageUrl'];
+          name = data['name'] ?? 'No Name';
+          email = data['email'] ?? 'No Email';
+          phone = data['phone'] ?? 'No Phone';
+          gender = data['gender'] ?? 'No Gender';
+          profileImageUrl = data['profileImageUrl'] as String? ?? '';
+          _isLoading = false;
+        });
+      } else {
+        // If document doesn't exist, set default values
+        setState(() {
+          name = 'No Name';
+          email = user.email ?? 'No Email';
+          phone = 'No Phone';
+          gender = 'No Gender';
+          profileImageUrl = '';
           _isLoading = false;
         });
       }
     } catch (e) {
       print('Error fetching user data: $e');
+      setState(() {
+        _isLoading = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to fetch user data: $e')),
       );
@@ -66,7 +80,10 @@ class _ProfilePageState extends State<ProfilePage> {
     if (user == null) return;
 
     try {
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .delete();
       await user.delete();
 
       final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -90,7 +107,8 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Delete Account'),
-          content: const Text('Are you sure you want to delete your account? This action cannot be undone.'),
+          content: const Text(
+              'Are you sure you want to delete your account? This action cannot be undone.'),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -126,7 +144,8 @@ class _ProfilePageState extends State<ProfilePage> {
         centerTitle: true,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFFF4C4C)))
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFFFF4C4C)))
           : SingleChildScrollView(
               child: Column(
                 children: [
@@ -145,28 +164,64 @@ class _ProfilePageState extends State<ProfilePage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           // Profile Picture with fallback
-                          profileImageUrl != null && profileImageUrl!.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: profileImageUrl!,
-                                  imageBuilder: (context, imageProvider) => CircleAvatar(
-                                    radius: 40,
-                                    backgroundImage: imageProvider,
-                                    backgroundColor: Colors.transparent,
-                                  ),
-                                  placeholder: (context, url) => Container(
-                                    width: 80,
-                                    height: 80,
+                          Stack(
+                            children: [
+                              profileImageUrl != null &&
+                                      profileImageUrl!.isNotEmpty
+                                  ? CachedNetworkImage(
+                                      imageUrl: profileImageUrl!,
+                                      imageBuilder: (context, imageProvider) =>
+                                          CircleAvatar(
+                                        radius: 40,
+                                        backgroundImage: imageProvider,
+                                        backgroundColor: Colors.transparent,
+                                      ),
+                                      placeholder: (context, url) => Container(
+                                        width: 80,
+                                        height: 80,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.9),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Center(
+                                          child: CircularProgressIndicator(
+                                              color: Color(0xFFFF4C4C)),
+                                        ),
+                                      ),
+                                      errorWidget: (context, url, error) =>
+                                          _buildInitialAvatar(),
+                                    )
+                                  : _buildInitialAvatar(),
+                              if (profileImageUrl != null &&
+                                  profileImageUrl!.isNotEmpty)
+                                Positioned(
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Container(
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.9),
+                                      color: Colors.white,
                                       shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.2),
+                                          spreadRadius: 1,
+                                          blurRadius: 3,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
                                     ),
-                                    child: const Center(
-                                      child: CircularProgressIndicator(color: Color(0xFFFF4C4C)),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.delete_outline,
+                                          color: Color(0xFFFF4C4C)),
+                                      onPressed: () => _showRemoveImageDialog(),
+                                      iconSize: 20,
+                                      padding: const EdgeInsets.all(4),
+                                      constraints: const BoxConstraints(),
                                     ),
                                   ),
-                                  errorWidget: (context, url, error) => _buildInitialAvatar(),
-                                )
-                              : _buildInitialAvatar(),
+                                ),
+                            ],
+                          ),
                           const SizedBox(height: 16),
                           Text(
                             name,
@@ -221,34 +276,45 @@ class _ProfilePageState extends State<ProfilePage> {
                                   .snapshots(),
                               builder: (context, snapshot) {
                                 if (snapshot.hasData && snapshot.data != null) {
-                                  final userData = snapshot.data!.data() as Map<String, dynamic>;
+                                  final userData = snapshot.data!.data()
+                                      as Map<String, dynamic>;
                                   return Column(
                                     children: [
                                       _buildInfoCard(
                                         'Address',
-                                        userData['address']?.toString().isEmpty ?? true 
-                                            ? 'Not provided' 
+                                        userData['address']
+                                                    ?.toString()
+                                                    .isEmpty ??
+                                                true
+                                            ? 'Not provided'
                                             : userData['address'],
                                         Icons.location_on,
                                       ),
                                       _buildInfoCard(
                                         'Age',
-                                        userData['age']?.toString().isEmpty ?? true 
-                                            ? 'Not provided' 
+                                        userData['age']?.toString().isEmpty ??
+                                                true
+                                            ? 'Not provided'
                                             : '${userData['age']} years',
                                         Icons.calendar_today,
                                       ),
                                       _buildInfoCard(
                                         'Height',
-                                        userData['height']?.toString().isEmpty ?? true 
-                                            ? 'Not provided' 
+                                        userData['height']
+                                                    ?.toString()
+                                                    .isEmpty ??
+                                                true
+                                            ? 'Not provided'
                                             : '${userData['height']} cm',
                                         Icons.height,
                                       ),
                                       _buildInfoCard(
                                         'Weight',
-                                        userData['weight']?.toString().isEmpty ?? true 
-                                            ? 'Not provided' 
+                                        userData['weight']
+                                                    ?.toString()
+                                                    .isEmpty ??
+                                                true
+                                            ? 'Not provided'
                                             : '${userData['weight']} kg',
                                         Icons.monitor_weight,
                                       ),
@@ -259,29 +325,39 @@ class _ProfilePageState extends State<ProfilePage> {
                                       ),
                                       _buildInfoCard(
                                         'Medical History',
-                                        userData['medicalHistory']?.toString().isEmpty ?? true 
-                                            ? 'Not provided' 
+                                        userData['medicalHistory']
+                                                    ?.toString()
+                                                    .isEmpty ??
+                                                true
+                                            ? 'Not provided'
                                             : userData['medicalHistory'],
                                         Icons.medical_services,
                                       ),
                                       _buildInfoCard(
                                         'Allergies',
-                                        userData['allergies']?.toString().isEmpty ?? true 
-                                            ? 'Not provided' 
+                                        userData['allergies']
+                                                    ?.toString()
+                                                    .isEmpty ??
+                                                true
+                                            ? 'Not provided'
                                             : userData['allergies'],
                                         Icons.warning,
                                       ),
                                       _buildInfoCard(
                                         'Medications',
-                                        userData['medications']?.toString().isEmpty ?? true 
-                                            ? 'Not provided' 
+                                        userData['medications']
+                                                    ?.toString()
+                                                    .isEmpty ??
+                                                true
+                                            ? 'Not provided'
                                             : userData['medications'],
                                         Icons.medication,
                                       ),
                                     ],
                                   );
                                 }
-                                return const Center(child: CircularProgressIndicator());
+                                return const Center(
+                                    child: CircularProgressIndicator());
                               },
                             ),
                           ],
@@ -318,7 +394,8 @@ class _ProfilePageState extends State<ProfilePage> {
                                 email = updatedProfile['email'];
                                 phone = updatedProfile['phone'];
                                 gender = updatedProfile['gender'];
-                                profileImageUrl = updatedProfile['profileImageUrl'];
+                                profileImageUrl =
+                                    updatedProfile['profileImageUrl'];
                               });
                             }
                           },
@@ -328,7 +405,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           'Log Out',
                           Icons.logout,
                           () async {
-                            final SharedPreferences prefs = await SharedPreferences.getInstance();
+                            final SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
                             await prefs.remove('email');
                             await prefs.remove('password');
                             await prefs.remove('rememberMe');
@@ -361,6 +439,10 @@ class _ProfilePageState extends State<ProfilePage> {
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.9),
         shape: BoxShape.circle,
+        border: Border.all(
+          color: const Color(0xFFFF4C4C).withOpacity(0.3),
+          width: 2,
+        ),
       ),
       child: Center(
         child: Text(
@@ -406,7 +488,8 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildActionButton(String text, IconData icon, VoidCallback onPressed, {bool isLogout = false, bool isDelete = false}) {
+  Widget _buildActionButton(String text, IconData icon, VoidCallback onPressed,
+      {bool isLogout = false, bool isDelete = false}) {
     return Container(
       width: double.infinity,
       height: 50,
@@ -452,5 +535,57 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     );
+  }
+
+  Future<void> _showRemoveImageDialog() async {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Remove Profile Picture'),
+          content: const Text(
+              'Are you sure you want to remove your profile picture?'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await _removeProfileImage();
+              },
+              child: const Text('Remove', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _removeProfileImage() async {
+    try {
+      final User? user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({'profileImageUrl': ''});
+
+      setState(() {
+        profileImageUrl = '';
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile picture removed successfully')),
+      );
+    } catch (e) {
+      print('Error removing profile image: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to remove profile picture: $e')),
+      );
+    }
   }
 }

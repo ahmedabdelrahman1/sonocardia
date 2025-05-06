@@ -24,6 +24,10 @@ dependencies:
   firebase_auth_web: ^5.13.7
   firebase_storage: ^12.4.1 
   file_picker: ^8.1.7  
+  open_file: ^3.3.2
+  flutter_map: ^8.1.1
+  flutter_dotenv: ^5.0.2
+  latlong2: ^0.9.1
   logger: ^2.0.0 
   uuid: ^3.0.7
   curved_navigation_bar: ^1.0.3

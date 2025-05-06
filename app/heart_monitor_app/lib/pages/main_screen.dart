@@ -4,6 +4,7 @@ import 'home_page.dart';
 import 'settings_page.dart';
 import 'recording_page.dart';
 import 'profile_page.dart';
+import 'chatbot.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({Key? key}) : super(key: key);
@@ -14,7 +15,7 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
-  
+
   // List of pages to display
   final List<Widget> _pages = [
     const HomePage(),
@@ -37,6 +38,20 @@ class _MainScreenState extends State<MainScreen> {
         currentIndex: _currentIndex,
         onTap: _onItemTapped,
       ),
+      floatingActionButton: _currentIndex == 0
+          ? FloatingActionButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ChatbotPage()),
+                );
+              },
+              backgroundColor: Colors.red,
+              child: const Icon(Icons.chat, color: Colors.white),
+              tooltip: 'Open Chatbot',
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
-} 
+}
