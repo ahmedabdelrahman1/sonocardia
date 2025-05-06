@@ -44,17 +44,31 @@ class _ProfilePageState extends State<ProfilePage> {
           .get();
 
       if (userDoc.exists) {
+        final data = userDoc.data() as Map<String, dynamic>? ?? {};
         setState(() {
-          name = userDoc['name'] ?? 'No Name';
-          email = userDoc['email'] ?? 'No Email';
-          phone = userDoc['phone'] ?? 'No Phone';
-          gender = userDoc['gender'] ?? 'No Gender';
-          profileImageUrl = userDoc['profileImageUrl'];
+          name = data['name'] ?? 'No Name';
+          email = data['email'] ?? 'No Email';
+          phone = data['phone'] ?? 'No Phone';
+          gender = data['gender'] ?? 'No Gender';
+          profileImageUrl = data['profileImageUrl'] as String? ?? '';
+          _isLoading = false;
+        });
+      } else {
+        // If document doesn't exist, set default values
+        setState(() {
+          name = 'No Name';
+          email = user.email ?? 'No Email';
+          phone = 'No Phone';
+          gender = 'No Gender';
+          profileImageUrl = '';
           _isLoading = false;
         });
       }
     } catch (e) {
       print('Error fetching user data: $e');
+      setState(() {
+        _isLoading = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to fetch user data: $e')),
       );
@@ -145,28 +159,58 @@ class _ProfilePageState extends State<ProfilePage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           // Profile Picture with fallback
-                          profileImageUrl != null && profileImageUrl!.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: profileImageUrl!,
-                                  imageBuilder: (context, imageProvider) => CircleAvatar(
-                                    radius: 40,
-                                    backgroundImage: imageProvider,
-                                    backgroundColor: Colors.transparent,
-                                  ),
-                                  placeholder: (context, url) => Container(
-                                    width: 80,
-                                    height: 80,
+                          Stack(
+                            children: [
+                              profileImageUrl != null && profileImageUrl!.isNotEmpty
+                                  ? CachedNetworkImage(
+                                      imageUrl: profileImageUrl!,
+                                      imageBuilder: (context, imageProvider) => CircleAvatar(
+                                        radius: 40,
+                                        backgroundImage: imageProvider,
+                                        backgroundColor: Colors.transparent,
+                                      ),
+                                      placeholder: (context, url) => Container(
+                                        width: 80,
+                                        height: 80,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.9),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Center(
+                                          child: CircularProgressIndicator(color: Color(0xFFFF4C4C)),
+                                        ),
+                                      ),
+                                      errorWidget: (context, url, error) => _buildInitialAvatar(),
+                                    )
+                                  : _buildInitialAvatar(),
+                              if (profileImageUrl != null && profileImageUrl!.isNotEmpty)
+                                Positioned(
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Container(
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.9),
+                                      color: Colors.white,
                                       shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.2),
+                                          spreadRadius: 1,
+                                          blurRadius: 3,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
                                     ),
-                                    child: const Center(
-                                      child: CircularProgressIndicator(color: Color(0xFFFF4C4C)),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.delete_outline, color: Color(0xFFFF4C4C)),
+                                      onPressed: () => _showRemoveImageDialog(),
+                                      iconSize: 20,
+                                      padding: const EdgeInsets.all(4),
+                                      constraints: const BoxConstraints(),
                                     ),
                                   ),
-                                  errorWidget: (context, url, error) => _buildInitialAvatar(),
-                                )
-                              : _buildInitialAvatar(),
+                                ),
+                            ],
+                          ),
                           const SizedBox(height: 16),
                           Text(
                             name,
@@ -361,6 +405,10 @@ class _ProfilePageState extends State<ProfilePage> {
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.9),
         shape: BoxShape.circle,
+        border: Border.all(
+          color: const Color(0xFFFF4C4C).withOpacity(0.3),
+          width: 2,
+        ),
       ),
       child: Center(
         child: Text(
@@ -452,5 +500,56 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     );
+  }
+
+  Future<void> _showRemoveImageDialog() async {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Remove Profile Picture'),
+          content: const Text('Are you sure you want to remove your profile picture?'),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await _removeProfileImage();
+              },
+              child: const Text('Remove', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _removeProfileImage() async {
+    try {
+      final User? user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({'profileImageUrl': ''});
+
+      setState(() {
+        profileImageUrl = '';
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile picture removed successfully')),
+      );
+    } catch (e) {
+      print('Error removing profile image: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to remove profile picture: $e')),
+      );
+    }
   }
 }

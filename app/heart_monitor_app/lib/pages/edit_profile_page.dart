@@ -111,20 +111,23 @@ class _EditProfilePageState extends State<EditProfilePage> {
       final user = firebase_auth.FirebaseAuth.instance.currentUser;
       if (user == null) return null;
 
-      final fileExtension =
-          kIsWeb ? 'png' : _profileImage!.path.split('.').last;
-      final fileName = '${user.uid}.$fileExtension';
+      // If no new image is selected, return the existing URL
+      if (kIsWeb && _profileImageWeb == null || !kIsWeb && _profileImage == null) {
+        return widget.profileImageUrl;
+      }
+
+      final fileExtension = kIsWeb ? 'png' : _profileImage!.path.split('.').last;
+      final fileName = '${user.uid}_${DateTime.now().millisecondsSinceEpoch}.$fileExtension';
+      final filePath = 'profile-pictures/$fileName';
 
       // Upload image to Supabase Storage
       if (kIsWeb) {
-        // For web, use Uint8List directly
         if (_profileImageWeb != null) {
           await Supabase.instance.client.storage
               .from('profile-pictures')
               .uploadBinary(fileName, _profileImageWeb!);
         }
       } else {
-        // For mobile, use File
         if (_profileImage != null) {
           await Supabase.instance.client.storage
               .from('profile-pictures')
@@ -136,10 +139,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
       final imageUrl = Supabase.instance.client.storage
           .from('profile-pictures')
           .getPublicUrl(fileName);
+
       return imageUrl;
     } catch (e) {
       print('Error uploading image: $e');
-      return null;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to upload image: $e')),
+      );
+      return widget.profileImageUrl; // Return existing URL if upload fails
     }
   }
 
@@ -159,7 +166,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         }
 
         // Upload profile image and get the URL
-        final profileImageUrl = await _uploadProfileImage();
+        String? newProfileImageUrl = await _uploadProfileImage();
 
         // Update user data in Firestore
         await FirebaseFirestore.instance
@@ -177,7 +184,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           'medicalHistory': _medicalHistoryController.text.trim(),
           'allergies': _allergiesController.text.trim(),
           'medications': _medicationsController.text.trim(),
-          'profileImageUrl': profileImageUrl ?? widget.profileImageUrl,
+          'profileImageUrl': newProfileImageUrl ?? widget.profileImageUrl,
         });
 
         // Show success message
@@ -198,7 +205,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           'medicalHistory': _medicalHistoryController.text.trim(),
           'allergies': _allergiesController.text.trim(),
           'medications': _medicationsController.text.trim(),
-          'profileImageUrl': profileImageUrl ?? widget.profileImageUrl,
+          'profileImageUrl': newProfileImageUrl ?? widget.profileImageUrl,
         });
       } catch (e) {
         ScaffoldMessenger.of(context).showSnackBar(
