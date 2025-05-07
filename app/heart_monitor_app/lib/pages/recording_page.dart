@@ -31,6 +31,7 @@ class _RecordingPageState extends State<RecordingPage> {
   bool isLoading = false;
   bool isPlaying = false;
   bool isClassifying = false;
+  bool isAnalyzingMurmur = false; // New: Flag for murmur analysis process
   String? audioPath;
   Duration duration = Duration.zero;
   Duration position = Duration.zero;
@@ -40,10 +41,24 @@ class _RecordingPageState extends State<RecordingPage> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   final supabase = Supabase.instance.client;
   final String _bucketName = 'audio-recordings';
-  final String _flaskApiUrl = 'http://192.168.1.22:5000/classify'; // Update with your Flask server URL
+  final String _flaskApiUrl = 'http://192.168.1.4:5000/classify';
+  final String _murmurApiUrl = 'http://192.168.1.4:5000/predict_murmur_characteristics'; // New: API endpoint for murmur characteristics
   
   // Classification results
   Map<String, dynamic>? classificationResults;
+  Map<String, dynamic>? murmurCharacteristicsResults; // New: Store murmur characteristics
+  
+  // New: Map to store paths for each valve recording
+  Map<String, String?> valveAudioPaths = {
+    'AV': null,
+    'PV': null,
+    'TV': null,
+    'MV': null,
+  };
+  
+  // New: Track currently selected valve and playing audio
+  String? currentValve;
+  String? currentlyPlayingAudio;
 
   @override
   void initState() {
@@ -72,78 +87,412 @@ class _RecordingPageState extends State<RecordingPage> {
     });
   }
 
-  Future<void> startRecording() async {
-    if (isLoading) return;
-    setState(() {
-      isLoading = true;
-      isRecording = true;
-    });
+  // Keep your existing methods (startRecording, stopRecording, uploadAudio) as they are
+  
+  // Modified togglePlayback method to handle both main audio and valve recordings
+  Future<void> togglePlayback() async {
+    String? audioToPlay = currentValve != null ? valveAudioPaths[currentValve] : audioPath;
+    
+    if (audioToPlay == null) return;
 
     try {
-      final user = _auth.currentUser;
-      if (user == null) {
-        throw Exception("User is not authenticated.");
+      if (isPlaying && currentlyPlayingAudio == audioToPlay) {
+        await _audioPlayer.pause();
+        setState(() {
+          isPlaying = false;
+          currentlyPlayingAudio = null;
+        });
+      } else {
+        // If playing something else, stop it first
+        if (isPlaying) {
+          await _audioPlayer.stop();
+        }
+        
+        if (kIsWeb) {
+          // For web, use the URL directly
+          await _audioPlayer.play(UrlSource(audioToPlay));
+        } else {
+          // For mobile, use the local file
+          await _audioPlayer.play(DeviceFileSource(audioToPlay));
+        }
+        
+        setState(() {
+          isPlaying = true;
+          currentlyPlayingAudio = audioToPlay;
+        });
+      }
+    } catch (e) {
+      print('Error playing audio: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to play audio: $e')),
+      );
+    }
+  }
+  
+  Future<void> startRecording() async {
+  if (isLoading) return;
+  setState(() {
+    isLoading = true;
+    isRecording = true;
+  });
+
+  try {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception("User is not authenticated.");
+    }
+
+    final uid = user.uid;
+    print("Authenticated User UID: $uid");
+
+    await _firestore.collection('recordings').doc(uid).set({
+      'isRecording': true,
+      'timestamp': DateTime.now(),
+    });
+
+    print("Recording started successfully.");
+  } catch (e) {
+    print("Failed to start recording: $e");
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to start recording: $e')),
+    );
+  } finally {
+    setState(() {
+      isLoading = false;
+    });
+  }
+}
+
+Future<void> stopRecording() async {
+  if (isLoading) return;
+  setState(() {
+    isLoading = true;
+    isRecording = false;
+  });
+
+  try {
+    final user = _auth.currentUser;
+    if (user == null) return;
+
+    await _firestore.collection('recordings').doc(user.uid).set({
+      'isRecording': false,
+      'timestamp': DateTime.now(),
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Recording saved!')),
+    );
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to stop recording: $e')),
+    );
+  } finally {
+    setState(() {
+      isLoading = false;
+    });
+  }
+}
+
+Future<void> uploadAudio() async {
+  try {
+    setState(() {
+      isLoading = true;
+    });
+
+    // Debug Supabase connection
+    print('Supabase client initialized: ${supabase != null}');
+    
+    // Get current user from Firebase Auth
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception("User not authenticated.");
+    }
+
+    // Pick audio file
+    FilePickerResult? result = await FilePicker.platform.pickFiles(
+      type: FileType.audio,
+      allowMultiple: false,
+    );
+
+    if (result != null) {
+      Uint8List? bytes;
+      String? fileName;
+      
+      if (kIsWeb) {
+        // Web platform handling
+        bytes = result.files.single.bytes;
+        fileName = result.files.single.name;
+      } else {
+        // Mobile platform handling
+        if (result.files.single.path == null) return;
+        File file = File(result.files.single.path!);
+        bytes = await file.readAsBytes();
+        fileName = result.files.single.name;
       }
 
-      final uid = user.uid;
-      print("Authenticated User UID: $uid");
+      if (bytes == null || fileName == null) {
+        throw Exception("Failed to get file data");
+      }
 
-      await _firestore.collection('recordings').doc(uid).set({
-        'isRecording': true,
-        'timestamp': DateTime.now(),
-      });
-
-      print("Recording started successfully.");
-    } catch (e) {
-      print("Failed to start recording: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to start recording: $e')),
-      );
-    } finally {
-      setState(() {
-        isLoading = false;
-      });
+      final fileSize = bytes.length;
+      final fileType = fileName.split('.').last;
+      
+      // Create a unique filename with timestamp
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final uniqueFileName = 'audio_${timestamp}.$fileType';
+      final folderPath = user.uid;
+      final filePath = '$folderPath/$uniqueFileName';
+      
+      print('Attempting to upload to Supabase bucket: $_bucketName');
+      print('File path in Supabase: $filePath');
+      
+      // Upload file to Supabase
+      await supabase.storage
+          .from(_bucketName)
+          .uploadBinary(filePath, bytes);
+      
+      // Get public URL for the uploaded file
+      final publicUrl = supabase.storage
+          .from(_bucketName)
+          .getPublicUrl(filePath);
+          
+      print('Successfully uploaded file to Supabase at: $publicUrl');
+      
+      // Save metadata to Firebase
+      try {
+        final recordId = timestamp.toString();
+        
+        await _firestore.collection('audio_recording2').doc(recordId).set({
+          'fileName': uniqueFileName,
+          'fileSize': fileSize,
+          'fileType': fileType,
+          'timestamp': FieldValue.serverTimestamp(),
+          'user_id': user.uid
+        });
+        
+        print('Metadata saved to Firebase in audio_recording2 collection');
+        
+        // Update UI
+        setState(() {
+          audioPath = publicUrl; // Store the public URL instead of local path
+        });
+        
+        _setupAudioPlayer();
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Audio file uploaded successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } catch (firestoreError) {
+        print('Firestore error: $firestoreError');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('File uploaded but metadata could not be saved: ${firestoreError.toString()}'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
     }
+  } catch (e) {
+    print('Error in upload process: $e');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Error uploading audio: ${e.toString()}'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  } finally {
+    setState(() {
+      isLoading = false;
+    });
+  }
+}
+
+Future<void> classifyAudio() async {
+  if (audioPath == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please upload an audio file first'),
+        backgroundColor: Colors.orange,
+      ),
+    );
+    return;
   }
 
-  Future<void> stopRecording() async {
-    if (isLoading) return;
-    setState(() {
-      isLoading = true;
-      isRecording = false;
+  setState(() {
+    isClassifying = true;
+  });
+
+  try {
+    // Create multipart request
+    final request = http.MultipartRequest('POST', Uri.parse(_flaskApiUrl));
+    
+    // Handle file based on platform
+    if (kIsWeb) {
+      // For web, get the audio file from Supabase URL
+      final response = await http.get(Uri.parse(audioPath!));
+      if (response.statusCode != 200) {
+        throw Exception('Failed to fetch audio file from URL');
+      }
+      
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'audio',
+          response.bodyBytes,
+          filename: 'audio.wav',
+        ),
+      );
+    } else {
+      // For mobile, use the local file
+      final file = File(audioPath!);
+      if (!await file.exists()) {
+        throw Exception('Audio file not found');
+      }
+      
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'audio',
+          file.path,
+        ),
+      );
+    }
+
+    // Add headers
+    request.headers.addAll({
+      'Content-Type': 'multipart/form-data',
     });
 
-    try {
-      final user = _auth.currentUser;
-      if (user == null) return;
-
-      await _firestore.collection('recordings').doc(user.uid).set({
-        'isRecording': false,
-        'timestamp': DateTime.now(),
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Recording saved!')),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to stop recording: $e')),
-      );
-    } finally {
+    // Send request and get response
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    
+    if (response.statusCode == 200) {
+      final result = jsonDecode(response.body);
+      
+      // Map raw to human before setState/save
+      if (result['prediction']?['class_label'] != null) {
+        final raw = result['prediction']['class_label'];
+        final mapped = _mapLabel(raw);
+        // overwrite label in the JSON
+        result['prediction']['label'] = mapped;
+      } else if (result['prediction']?['label'] != null) {
+        final raw = result['prediction']['label'];
+        final mapped = _mapLabel(raw);
+        // overwrite label in the JSON
+        result['prediction']['label'] = mapped;
+      }
+      
       setState(() {
-        isLoading = false;
+        classificationResults = result;
       });
+      
+      _showClassificationResults(result);
+      
+      // Save to Firestore
+      final user = _auth.currentUser;
+      if (user != null) {
+        final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+        await _firestore
+           .collection('results_classification')
+           .doc(timestamp)
+           .set({
+          'user_id': user.uid,
+          'recording_id': audioPath!.split('/').last,
+          'type': 'classification_model',
+          'predicted_class': result['prediction']['label'],  // already mapped
+          'confidence': result['prediction']['confidence'],
+          'timestamp': FieldValue.serverTimestamp(),
+        });
+      }
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Results saved successfully!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } else {
+      throw Exception('Failed to classify: ${response.statusCode} - ${response.body}');
+    }
+  } catch (e) {
+    print('Classification error: $e');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Error classifying audio: ${e.toString()}'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  } finally {
+    setState(() {
+      isClassifying = false;
+    });
+  }
+}
+
+String _formatDuration(Duration duration) {
+  String twoDigits(int n) => n.toString().padLeft(2, '0');
+  final minutes = twoDigits(duration.inMinutes.remainder(60));
+  final seconds = twoDigits(duration.inSeconds.remainder(60));
+  return "$minutes:$seconds";
+}
+
+String _mapLabel(dynamic rawLabel) {
+  int? idx;
+  if (rawLabel is int) {
+    idx = rawLabel;
+  } else if (rawLabel is String) {
+    // pull digits out of e.g. "class 1" or "1"
+    final m = RegExp(r'\d+').firstMatch(rawLabel);
+    if (m != null) idx = int.tryParse(m.group(0)!);
+  }
+  if (idx != null) {
+    // handle both 0-based and 1-based indices
+    if (idx >= 0 && idx < classLabels.length) {
+      return classLabels[idx];
+    }
+    if (idx > 0 && idx <= classLabels.length) {
+      return classLabels[idx - 1];
     }
   }
+  // fallback to whatever was returned
+  return rawLabel.toString();
+}
 
-  Future<void> uploadAudio() async {
+void _showClassificationResults(Map<String, dynamic> results) {
+  final raw = results['prediction']['label'] ?? results['prediction']['class_label'];
+  final text = _mapLabel(raw);
+  showDialog(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Heart Sound Classification Results'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Predicted Class: $text',
+               style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('Confidence: ${(results['prediction']['confidence'] * 100).toStringAsFixed(2)}%'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+}
+
+  // New method to upload valve-specific recordings
+  Future<void> uploadValveAudio(String valve) async {
     try {
       setState(() {
         isLoading = true;
       });
-
-      // Debug Supabase connection
-      print('Supabase client initialized: ${supabase != null}');
       
       // Get current user from Firebase Auth
       final user = _auth.currentUser;
@@ -162,11 +511,9 @@ class _RecordingPageState extends State<RecordingPage> {
         String? fileName;
         
         if (kIsWeb) {
-          // Web platform handling
           bytes = result.files.single.bytes;
           fileName = result.files.single.name;
         } else {
-          // Mobile platform handling
           if (result.files.single.path == null) return;
           File file = File(result.files.single.path!);
           bytes = await file.readAsBytes();
@@ -180,14 +527,11 @@ class _RecordingPageState extends State<RecordingPage> {
         final fileSize = bytes.length;
         final fileType = fileName.split('.').last;
         
-        // Create a unique filename with timestamp
+        // Create a unique filename with valve identifier
         final timestamp = DateTime.now().millisecondsSinceEpoch;
-        final uniqueFileName = 'audio_${timestamp}.$fileType';
+        final uniqueFileName = 'audio_${valve}_${timestamp}.$fileType';
         final folderPath = user.uid;
         final filePath = '$folderPath/$uniqueFileName';
-        
-        print('Attempting to upload to Supabase bucket: $_bucketName');
-        print('File path in Supabase: $filePath');
         
         // Upload file to Supabase
         await supabase.storage
@@ -199,32 +543,30 @@ class _RecordingPageState extends State<RecordingPage> {
             .from(_bucketName)
             .getPublicUrl(filePath);
             
-        print('Successfully uploaded file to Supabase at: $publicUrl');
+        print('Successfully uploaded $valve recording to Supabase at: $publicUrl');
         
         // Save metadata to Firebase
         try {
-          final recordId = timestamp.toString();
+          final recordId = "${valve}_${timestamp}";
           
-          await _firestore.collection('audio_recording2').doc(recordId).set({
+          await _firestore.collection('valve_recordings').doc(recordId).set({
             'fileName': uniqueFileName,
             'fileSize': fileSize,
             'fileType': fileType,
+            'valve': valve,
             'timestamp': FieldValue.serverTimestamp(),
             'user_id': user.uid
           });
           
-          print('Metadata saved to Firebase in audio_recording2 collection');
-          
           // Update UI
           setState(() {
-            audioPath = publicUrl; // Store the public URL instead of local path
+            valveAudioPaths[valve] = publicUrl; // Store the public URL
+            currentValve = valve; // Set as current valve for playback
           });
           
-          _setupAudioPlayer();
-          
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Audio file uploaded successfully!'),
+            SnackBar(
+              content: Text('$valve recording uploaded successfully!'),
               backgroundColor: Colors.green,
             ),
           );
@@ -232,17 +574,17 @@ class _RecordingPageState extends State<RecordingPage> {
           print('Firestore error: $firestoreError');
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('File uploaded but metadata could not be saved: ${firestoreError.toString()}'),
+              content: Text('File uploaded but metadata could not be saved'),
               backgroundColor: Colors.orange,
             ),
           );
         }
       }
     } catch (e) {
-      print('Error in upload process: $e');
+      print('Error in valve upload process: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error uploading audio: ${e.toString()}'),
+          content: Text('Error uploading valve recording: ${e.toString()}'),
           backgroundColor: Colors.red,
         ),
       );
@@ -253,44 +595,18 @@ class _RecordingPageState extends State<RecordingPage> {
     }
   }
 
-  Future<void> togglePlayback() async {
-    if (audioPath == null) return;
-
-    try {
-      if (isPlaying) {
-        await _audioPlayer.pause();
-      } else {
-        if (kIsWeb) {
-          // For web, use the URL directly
-          await _audioPlayer.play(UrlSource(audioPath!));
-        } else {
-          // For mobile, use the local file
-          await _audioPlayer.play(DeviceFileSource(audioPath!));
-        }
-      }
-      setState(() {
-        isPlaying = !isPlaying;
-      });
-    } catch (e) {
-      print('Error playing audio: $e');
+  // New method for murmur characteristics analysis
+  Future<void> analyzeMurmurCharacteristics() async {
+    // Check if all valve recordings are uploaded
+    final missingValves = valveAudioPaths.entries
+        .where((entry) => entry.value == null)
+        .map((entry) => entry.key)
+        .toList();
+        
+    if (missingValves.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to play audio: $e')),
-      );
-    }
-  }
-
-  String _formatDuration(Duration duration) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final minutes = twoDigits(duration.inMinutes.remainder(60));
-    final seconds = twoDigits(duration.inSeconds.remainder(60));
-    return "$minutes:$seconds";
-  }
-
-  Future<void> classifyAudio() async {
-    if (audioPath == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please upload an audio file first'),
+        SnackBar(
+          content: Text('Please upload recordings for all valves first: ${missingValves.join(", ")}'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -298,47 +614,37 @@ class _RecordingPageState extends State<RecordingPage> {
     }
 
     setState(() {
-      isClassifying = true;
+      isAnalyzingMurmur = true;
     });
 
     try {
-      // Create multipart request
-      final request = http.MultipartRequest('POST', Uri.parse(_flaskApiUrl));
+      // Create multipart request for the murmur characteristics endpoint
+      final request = http.MultipartRequest('POST', Uri.parse(_murmurApiUrl));
       
-      // Handle file based on platform
-      if (kIsWeb) {
-        // For web, get the audio file from Supabase URL
-        final response = await http.get(Uri.parse(audioPath!));
+      // Add each valve recording to the request
+      for (final entry in valveAudioPaths.entries) {
+        final valve = entry.key;
+        final audioUrl = entry.value!;
+        
+        // Get the audio data from URL
+        final response = await http.get(Uri.parse(audioUrl));
         if (response.statusCode != 200) {
-          throw Exception('Failed to fetch audio file from URL');
+          throw Exception('Failed to fetch audio file for $valve from URL');
         }
         
         request.files.add(
           http.MultipartFile.fromBytes(
-            'audio',
+            valve, // Use valve name (AV, PV, TV, MV) as the field name
             response.bodyBytes,
-            filename: 'audio.wav',
-          ),
-        );
-      } else {
-        // For mobile, use the local file
-        final file = File(audioPath!);
-        if (!await file.exists()) {
-          throw Exception('Audio file not found');
-        }
-        
-        request.files.add(
-          await http.MultipartFile.fromPath(
-            'audio',
-            file.path,
+            filename: '${valve}.wav',
           ),
         );
       }
-
-      // Add headers
-      request.headers.addAll({
-        'Content-Type': 'multipart/form-data',
-      });
+      
+      // Optionally add original locations if available
+      if (classificationResults != null) {
+        request.fields['original_locations'] = 'AV+PV+TV+MV'; // Default comprehensive
+      }
 
       // Send request and get response
       final streamedResponse = await request.send();
@@ -347,77 +653,96 @@ class _RecordingPageState extends State<RecordingPage> {
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
         
-        // ←─ MAP RAW → HUMAN before setState/save ───
-        if (result['prediction']?['label'] != null) {
-          final raw = result['prediction']['label'];
-          final mapped = _mapLabel(raw);
-          // overwrite label in the JSON
-          result['prediction']['label'] = mapped;
-        }
-        
         setState(() {
-          classificationResults = result;
+          murmurCharacteristicsResults = result;
         });
         
-        _showClassificationResults(result);
+        _showMurmurCharacteristicsResults(result);
         
-        // ── when saving to Firestore, use the mapped one ──
+        // Save to Firestore
         final user = _auth.currentUser;
         if (user != null) {
           final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
           await _firestore
-             .collection('results_classification')
+             .collection('murmur_characteristics_results')
              .doc(timestamp)
              .set({
-            'user_id':       user.uid,
-            'recording_id':  audioPath!.split('/').last,
-            'type':          'classification_model',
-            'predicted_class': result['prediction']['label'],  // already mapped
-            'confidence':    result['prediction']['confidence'],
-            'timestamp':     FieldValue.serverTimestamp(),
+            'user_id': user.uid,
+            'valve_recordings': valveAudioPaths.map((k, v) => MapEntry(k, v ?? "None")),
+            'results': result,
+            'timestamp': FieldValue.serverTimestamp(),
           });
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Murmur characteristics saved successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
         }
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Results saved successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
       } else {
-        throw Exception('Failed to classify: ${response.statusCode} - ${response.body}');
+        throw Exception('Failed to analyze murmur: ${response.statusCode} - ${response.body}');
       }
     } catch (e) {
-      print('Classification error: $e');
+      print('Murmur analysis error: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error classifying audio: ${e.toString()}'),
+          content: Text('Error analyzing murmur: ${e.toString()}'),
           backgroundColor: Colors.red,
         ),
       );
     } finally {
       setState(() {
-        isClassifying = false;
+        isAnalyzingMurmur = false;
       });
     }
   }
 
-  void _showClassificationResults(Map<String, dynamic> results) {
-    final raw  = results['prediction']['label'];
-    final text = _mapLabel(raw);
+  // New method to show murmur characteristics results
+  void _showMurmurCharacteristicsResults(Map<String, dynamic> results) {
+    final characteristics = results['murmur_characteristics'];
+    if (characteristics == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No murmur characteristics found in results'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    
     showDialog(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Heart Sound Classification Results'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Predicted Class: $text',
-                 style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text('Confidence: ${(results['prediction']['confidence'] * 100).toStringAsFixed(2)}%'),
-          ],
+        title: const Text('Murmur Characteristics Results'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final entry in characteristics.entries) ...[
+                Text(
+                  entry.key.replaceAll('_', ' '),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: Colors.purple,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                if (entry.value is Map) ...[
+                  Text('Prediction: ${entry.value['prediction']}'),
+                  Text('Confidence: ${(entry.value['probability'] * 100).toStringAsFixed(2)}%'),
+                  if (entry.value['original_format'] != null)
+                    Text('Original Format: ${entry.value['original_format']}'),
+                  if (entry.value['simplified_format'] != null)
+                    Text('Simplified: ${entry.value['simplified_format']}'),
+                ] else
+                  Text(entry.value.toString()),
+                const SizedBox(height: 12),
+              ],
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -429,30 +754,13 @@ class _RecordingPageState extends State<RecordingPage> {
     );
   }
 
-  String _mapLabel(dynamic rawLabel) {
-    int? idx;
-    if (rawLabel is int) {
-      idx = rawLabel;
-    } else if (rawLabel is String) {
-      // pull digits out of e.g. "class 1" or "1"
-      final m = RegExp(r'\d+').firstMatch(rawLabel);
-      if (m != null) idx = int.tryParse(m.group(0)!);
-    }
-    if (idx != null) {
-      // handle both 0-based and 1-based indices
-      if (idx >= 0 && idx < classLabels.length) {
-        return classLabels[idx];
-      }
-      if (idx > 0 && idx <= classLabels.length) {
-        return classLabels[idx - 1];
-      }
-    }
-    // fallback to whatever was returned
-    return rawLabel.toString();
-  }
-
   @override
   Widget build(BuildContext context) {
+    // Determine if we need to show the murmur section based on classification results
+    bool showMurmurSection = classificationResults != null && 
+      (classificationResults!['prediction']['label'] == 'murmur' || 
+       classificationResults!['prediction']['class_label'] == 'murmur');
+    
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recording'),
@@ -643,7 +951,7 @@ class _RecordingPageState extends State<RecordingPage> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Predicted Class: ${_mapLabel(classificationResults!['prediction']['label'])}',
+                              'Predicted Class: ${_mapLabel(classificationResults!['prediction']['label'] ?? classificationResults!['prediction']['class_label'])}',
                             ),
                             Text(
                               'Confidence: ${(classificationResults!['prediction']['confidence'] * 100).toStringAsFixed(2)}%',
@@ -653,6 +961,212 @@ class _RecordingPageState extends State<RecordingPage> {
                               onPressed: () => _showClassificationResults(classificationResults!),
                               child: const Text('View Full Results'),
                             ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    
+                    // If murmur is detected, show additional section for valve recordings
+                    if (showMurmurSection) ...[
+                      const SizedBox(height: 30),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.amber[50],
+                          border: Border.all(color: Colors.amber),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(Icons.info_outline, color: Colors.amber),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Murmur Detected',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.amber,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'For detailed murmur analysis, please upload recordings for all four heart valve positions (AV, PV, TV, MV).',
+                              style: TextStyle(fontSize: 14),
+                            ),
+                            const SizedBox(height: 16),
+                            
+                            // Valve upload buttons in a grid
+                            GridView.count(
+                              crossAxisCount: 2,
+                              childAspectRatio: 2.5,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                              children: [
+                                for (final valve in ['AV', 'PV', 'TV', 'MV'])
+                                  ElevatedButton(
+                                    onPressed: isLoading ? null : () => uploadValveAudio(valve),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: valveAudioPaths[valve] != null ? Colors.green : Colors.blue,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          valve,
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        Text(
+                                          valveAudioPaths[valve] != null ? 'Uploaded ✓' : 'Upload',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.white70,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                                                        // Audio controls for valve recordings
+                            if (valveAudioPaths.values.any((path) => path != null)) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey[200],
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Listen to Valve Recordings:',
+                                      style: TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: [
+                                        for (final entry in valveAudioPaths.entries)
+                                          if (entry.value != null)
+                                            ElevatedButton(
+                                              onPressed: () {
+                                                setState(() {
+                                                  currentValve = entry.key;
+                                                });
+                                                togglePlayback();
+                                              },
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: currentValve == entry.key && isPlaying 
+                                                                 ? Colors.red 
+                                                                 : Colors.teal,
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 12, 
+                                                  vertical: 8
+                                                ),
+                                              ),
+                                              child: Text(
+                                                currentValve == entry.key && isPlaying 
+                                                ? 'Stop ${entry.key}' 
+                                                : 'Play ${entry.key}',
+                                              ),
+                                            ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            
+                            const SizedBox(height: 16),
+                            
+                            // Analyze murmur button
+                            ElevatedButton(
+                              onPressed: valveAudioPaths.values.every((path) => path != null) && !isAnalyzingMurmur 
+                                        ? analyzeMurmurCharacteristics 
+                                        : null,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.amber,
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  isAnalyzingMurmur 
+                                      ? const SizedBox(
+                                          width: 20, 
+                                          height: 20, 
+                                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                                        )
+                                      : const Icon(Icons.monitor_heart, color: Colors.white),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    isAnalyzingMurmur ? 'Analyzing...' : 'Analyze Murmur Characteristics',
+                                    style: const TextStyle(fontSize: 16, color: Colors.white),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            
+                            // Display murmur characteristics results if available
+                            if (murmurCharacteristicsResults != null) ...[
+                              const SizedBox(height: 20),
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber[50],
+                                  border: Border.all(color: Colors.amber.shade300),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Murmur Characteristics',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.amber,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    
+                                    if (murmurCharacteristicsResults!['murmur_characteristics'] != null) ...[
+                                      for (final entry in (murmurCharacteristicsResults!['murmur_characteristics'] as Map<String, dynamic>).entries.take(3)) ...[
+                                        Text(
+                                          '${entry.key.replaceAll('_', ' ')}: ${entry.value['prediction']}',
+                                          style: const TextStyle(fontWeight: FontWeight.w500),
+                                        ),
+                                        const SizedBox(height: 4),
+                                      ],
+                                      
+                                      TextButton(
+                                        onPressed: () => _showMurmurCharacteristicsResults(murmurCharacteristicsResults!),
+                                        child: const Text('View All Details'),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

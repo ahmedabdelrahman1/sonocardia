@@ -788,3 +788,9 @@ label 74:
 2025-04-21 18:59:53,744 - __main__ - DEBUG - Scaled features - shape: (1, 16)
 2025-04-21 18:59:53,744 - __main__ - DEBUG - Scaled feature stats - min: -0.9036124930789077, max: 1.5196589047904823, mean: 0.5485053368117654
 2025-04-21 18:59:53,752 - werkzeug - INFO - 192.168.1.22 - - [21/Apr/2025 18:59:53] "POST /classify HTTP/1.1" 200 -
+2025-05-08 00:30:15,312 - __main__ - INFO - XGBoost model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\best_xgb_model.json
+2025-05-08 00:30:15,324 - __main__ - INFO - Feature scaler loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\feature_scaler.joblib
+2025-05-08 00:30:15,324 - __main__ - INFO - Class labels: ['abnormal', 'artifact', 'murmur', 'normal']
+2025-05-08 00:30:15,326 - h5py._conv - DEBUG - Creating converter from 3 to 5
+2025-05-08 00:30:15,968 - absl - WARNING - Compiled the loaded model, but the compiled metrics have yet to be built. `model.compile_metrics` will be empty until you train or evaluate the model.
+2025-05-08 00:30:15,986 - __main__ - INFO - Murmur characteristics model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\programming\Severity Model\murmur_severity_model_output\final_model\best_model.h5
