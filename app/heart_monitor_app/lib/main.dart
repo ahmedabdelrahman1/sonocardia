@@ -42,7 +42,7 @@ void main() async {
   });
 
   try {
-    // Initialize Firebase
+    // Initialize Firebase 
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
