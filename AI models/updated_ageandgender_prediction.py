@@ -95,3 +95,17 @@ y_age_test = clean_data(y_age_test)
 y_gender_train = clean_data(y_gender_train)
 y_gender_test = clean_data(y_gender_test)
 
+xgb_model = xgb.XGBRegressor(n_estimators=100, random_state=42)
+xgb_model.fit(X_train, y_age_train)
+
+gender_model = RandomForestClassifier(n_estimators=20, random_state=42, n_jobs=-1)
+gender_model.fit(X_train, y_gender_train)
+
+age_preds = xgb_model.predict(X_test)
+gender_preds = gender_model.predict(X_test)
+
+def age_accuracy(y_true, y_pred, threshold=15):
+    correct = np.abs(y_true - y_pred) <= threshold
+    return np.mean(correct) * 100
+
+age_acc = age_accuracy(y_age_test, age_preds)
