@@ -72,3 +72,26 @@ X_flat = X_downsampled.reshape((X_downsampled.shape[0], -1))
 pca = PCA(n_components=100)
 X_flat_pca = pca.fit_transform(X_flat)
 
+X_train, X_test, y_age_train, y_age_test, y_gender_train, y_gender_test = train_test_split(
+    X_flat_pca, y_age, y_gender, test_size=0.2, random_state=42)
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+def clean_data(y):
+    y = np.array(y, dtype=float)
+    y = np.array([np.nan if v is None else v for v in y])
+    nan_mask = np.isnan(y)
+    if np.any(nan_mask):
+        median_value = np.nanmedian(y)
+        y[nan_mask] = median_value
+    if len(np.unique(y)) == 2:
+        y = np.where(y == 0, 0, 1)
+    return y
+
+y_age_train = clean_data(y_age_train)
+y_age_test = clean_data(y_age_test)
+y_gender_train = clean_data(y_gender_train)
+y_gender_test = clean_data(y_gender_test)
+
