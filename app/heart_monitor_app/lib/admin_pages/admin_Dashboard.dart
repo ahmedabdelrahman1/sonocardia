@@ -28,69 +28,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
   bool _isPatientsHovered = false;
   bool _isLogoutHovered = false;
 
-  // Function to get only doctors' information
-  Future<List<Map<String, String>>> getAllDoctorsInfo() async {
-    final doctorsSnapshot = await FirebaseFirestore.instance
-        .collection('users')
-        .where('role', isEqualTo: 'doctor')  // Filter for doctors only
-        .get();
-
-    List<Map<String, String>> doctorsInfo = [];
-    for (var doc in doctorsSnapshot.docs) {
-      doctorsInfo.add({
-        'name': doc['name'] ?? 'N/A',
-        'email': doc['email'] ?? 'N/A',
-        'role': doc['role'] ?? 'N/A',
-      });
-    }
-
-    return doctorsInfo;
-  }
-
-  // Function to show detailed user info dialog
-  Future<void> showUserInfo() async {
-    final doctorsInfo = await getAllDoctorsInfo();
-
-    // Show dialog with doctor info
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(
-            'All Doctors Info',
-            style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: doctorsInfo.map((doctor) {
-                return ListTile(
-                  title: Text('Name: ${doctor['name']}'),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Email: ${doctor['email']}'),
-                      Text('Role: ${doctor['role']}'),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                'Close',
-                style: GoogleFonts.poppins(color: Colors.grey),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   // Function to build the navigation items
   Widget _buildNavItem({
     required IconData icon,
@@ -238,18 +175,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           setState(() => _selectedIndex = 2);
                           Navigator.pop(context);
                         },
-                      ),
-                    ),
-                    // Add the "User Info" Button
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      child: _buildNavItem(
-                        icon: Icons.info,
-                        title: 'User Info',
-                        isSelected: false,
-                        isHovered: _isLogoutHovered,
-                        onHover: (value) => setState(() => _isLogoutHovered = value),
-                        onTap: showUserInfo,  // Call the showUserInfo function
                       ),
                     ),
                   ],
