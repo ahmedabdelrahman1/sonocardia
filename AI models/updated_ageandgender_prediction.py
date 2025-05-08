@@ -109,3 +109,17 @@ def age_accuracy(y_true, y_pred, threshold=15):
     return np.mean(correct) * 100
 
 age_acc = age_accuracy(y_age_test, age_preds)
+
+
+print(f"🎯 Age Prediction Accuracy (within 5 years): {age_acc:.2f}%")
+print(f"🎯 Gender Accuracy: {accuracy_score(y_gender_test, gender_preds) * 100:.2f}%")
+
+unlabeled_X = X_flat_pca
+unlabeled_X_scaled = scaler.transform(unlabeled_X)
+unlabeled_age_preds = xgb_model.predict(unlabeled_X_scaled)
+unlabeled_gender_preds = gender_model.predict(unlabeled_X_scaled)
+
+print("🎯 Predictions for unlabeled data (first 5 records):")
+for i in range(5):
+    print(f"Record {i + 1}: Predicted Age = {unlabeled_age_preds[i]:.2f}, Predicted Gender = {'Male' if unlabeled_gender_preds[i] == 1 else 'Female'}")
+
