@@ -65,3 +65,10 @@ print(f"✅ Loaded {len(X)} ECG records")
 if len(X) == 0:
     raise ValueError("❌ No valid ECG data found.")
 
+X = (X - X.mean(axis=(1,2), keepdims=True)) / (X.std(axis=(1,2), keepdims=True) + 1e-8)
+X_downsampled = X[:, :, ::10]
+X_flat = X_downsampled.reshape((X_downsampled.shape[0], -1))
+
+pca = PCA(n_components=100)
+X_flat_pca = pca.fit_transform(X_flat)
+
