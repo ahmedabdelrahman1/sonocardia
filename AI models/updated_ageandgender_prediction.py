@@ -21,3 +21,47 @@ if not os.path.exists(EXTRACT_PATH):
 X = []
 y_age = []
 y_gender = []
+
+
+
+def parse_meta_from_hea(path):
+    age, gender = None, None
+    with open(path, 'r') as f:
+        text = f.read().lower()
+        age_match = re.search(r'#\s*age\s*:\s*(\d+)', text)
+        gender_match = re.search(r'#\s*sex\s*:\s*(male|female)', text)
+        if age_match:
+            age = int(age_match.group(1))
+        if gender_match:
+            gender = 1 if gender_match.group(1) == 'male' else 0
+    return age, gender
+
+for root, _, files in os.walk(EXTRACT_PATH):
+    for file in files:
+        if file.endswith('.hea'):
+            record_path = os.path.join(root, file[:-4])
+            try:
+                record = wfdb.rdrecord(record_path)
+                if record.sig_name[:12] != ['i','ii','iii','avr','avl','avf','v1','v2','v3','v4','v5','v6']:
+                    continue
+                age, gender = parse_meta_from_hea(record_path + '.hea')
+                signals = record.p_signal.T[:12]
+                if signals.shape[1] < 10000:
+                    continue
+                segment = signals[:, :10000]
+                X.append(segment)
+                y_age.append(age)
+                y_gender.append(gender)
+            except Exception as e:
+                print(f"Skipping file {file} due to error: {e}")
+                continue
+
+X = np.array(X)
+y_age = np.array(y_age)
+y_gender = np.array(y_gender)
+
+print(f"✅ Loaded {len(X)} ECG records")
+
+if len(X) == 0:
+    raise ValueError("❌ No valid ECG data found.")
+
