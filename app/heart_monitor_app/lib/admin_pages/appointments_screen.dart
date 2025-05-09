@@ -272,7 +272,11 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> with SingleTick
                                 const Icon(Icons.calendar_today, size: 18, color: Colors.grey),
                                 const SizedBox(width: 6),
                                 Text(dateStr.isNotEmpty ? '$dateStr ($day)' : '', style: GoogleFonts.poppins(fontSize: 15)),
-                                const SizedBox(width: 16),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
                                 const Icon(Icons.access_time, size: 18, color: Colors.grey),
                                 const SizedBox(width: 6),
                                 Text(data['time_booked'] ?? '', style: GoogleFonts.poppins(fontSize: 15)),
@@ -281,15 +285,50 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> with SingleTick
                             const SizedBox(height: 10),
                             Align(
                               alignment: Alignment.centerRight,
-                              child: ElevatedButton.icon(
-                                icon: const Icon(Icons.info_outline, size: 18, color: Colors.white),
-                                label: const Text('Details'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFF4C4C),
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                ),
-                                onPressed: () => _showDetailsDialog(context, data),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.info_outline, size: 30, color: Color.fromARGB(255, 76, 100, 255)),
+                                    tooltip: 'View Details',
+                                    onPressed: () => _showDetailsDialog(context, data),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete, color: Colors.red, size: 30),
+                                    tooltip: 'Delete Appointment',
+                                    onPressed: () async {
+                                      final confirm = await showDialog<bool>(
+                                        context: context,
+                                        builder: (context) => AlertDialog(
+                                          title: const Text('Delete Appointment'),
+                                          content: const Text('Are you sure you want to delete this appointment?'),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(context, false),
+                                              child: const Text('Cancel'),
+                                            ),
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(context, true),
+                                              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (confirm == true) {
+                                        await FirebaseFirestore.instance
+                                            .collection('appointment')
+                                            .doc(appointments[index].id)
+                                            .delete();
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(content: Text('Appointment deleted'), backgroundColor: Colors.red),
+                                          );
+                                        }
+                                      }
+                                    },
+                                  ),
+                                ],
                               ),
                             ),
                           ],

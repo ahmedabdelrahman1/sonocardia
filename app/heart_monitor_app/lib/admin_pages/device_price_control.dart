@@ -114,82 +114,107 @@ class _DevicePriceControlState extends State<DevicePriceControl> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text('Current Device Price:', style: GoogleFonts.poppins(fontSize: 18)),
-                  const SizedBox(height: 8),
-                  Text(
-                    _currentDevicePrice != null ? '${_currentDevicePrice!.toStringAsFixed(2)} L.E' : 'Not set',
-                    style: GoogleFonts.orbitron(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.red),
-                  ),
-                  const SizedBox(height: 24),
-                  Text('Current Shipment Price (Inside Cairo):', style: GoogleFonts.poppins(fontSize: 18)),
-                  const SizedBox(height: 8),
-                  Text(
-                    _currentShipmentInsidePrice != null ? '${_currentShipmentInsidePrice!.toStringAsFixed(2)} L.E' : 'Not set',
-                    style: GoogleFonts.orbitron(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.blue),
-                  ),
-                  const SizedBox(height: 24),
-                  Text('Current Shipment Price (Outside Cairo):', style: GoogleFonts.poppins(fontSize: 18)),
-                  const SizedBox(height: 8),
-                  Text(
-                    _currentShipmentOutsidePrice != null ? '${_currentShipmentOutsidePrice!.toStringAsFixed(2)} L.E' : 'Not set',
-                    style: GoogleFonts.orbitron(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.blue),
-                  ),
-                  const SizedBox(height: 32),
-                  TextField(
-                    controller: _deviceController,
-                    enabled: !widget.readonly,
-                    keyboardType: TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: 'Set New Device Price',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      prefixIcon: const Icon(Icons.price_change),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _shipmentInsideController,
-                    enabled: !widget.readonly,
-                    keyboardType: TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: 'Set New Shipment Price (Inside Cairo)',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      prefixIcon: const Icon(Icons.local_shipping),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _shipmentOutsideController,
-                    enabled: !widget.readonly,
-                    keyboardType: TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: 'Set New Shipment Price (Outside Cairo)',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      prefixIcon: const Icon(Icons.local_shipping),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  if (!widget.readonly)
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _loading ? null : _savePrices,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF4C4C),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          textStyle: GoogleFonts.orbitron(fontSize: 18, fontWeight: FontWeight.bold),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: IntrinsicHeight(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text('Current Device Price:', style: GoogleFonts.poppins(fontSize: 18)),
+                            const SizedBox(height: 8),
+                            Text(
+                              _currentDevicePrice != null ? '${_currentDevicePrice!.toStringAsFixed(2)} L.E' : 'Not set',
+                              style: GoogleFonts.orbitron(
+                                fontSize: MediaQuery.of(context).size.width < 400 ? 22 : 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.red,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            Text('Current Shipment Price (Inside Cairo):', style: GoogleFonts.poppins(fontSize: 18)),
+                            const SizedBox(height: 8),
+                            Text(
+                              _currentShipmentInsidePrice != null ? '${_currentShipmentInsidePrice!.toStringAsFixed(2)} L.E' : 'Not set',
+                              style: GoogleFonts.orbitron(
+                                fontSize: MediaQuery.of(context).size.width < 400 ? 22 : 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            Text('Current Shipment Price (Outside Cairo):', style: GoogleFonts.poppins(fontSize: 18)),
+                            const SizedBox(height: 8),
+                            Text(
+                              _currentShipmentOutsidePrice != null ? '${_currentShipmentOutsidePrice!.toStringAsFixed(2)} L.E' : 'Not set',
+                              style: GoogleFonts.orbitron(
+                                fontSize: MediaQuery.of(context).size.width < 400 ? 22 : 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue,
+                              ),
+                            ),
+                            const SizedBox(height: 32),
+                            TextField(
+                              controller: _deviceController,
+                              enabled: !widget.readonly,
+                              keyboardType: TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                labelText: 'Set New Device Price',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                prefixIcon: const Icon(Icons.price_change),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            TextField(
+                              controller: _shipmentInsideController,
+                              enabled: !widget.readonly,
+                              keyboardType: TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                labelText: 'Set New Shipment Price (Inside Cairo)',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                prefixIcon: const Icon(Icons.local_shipping),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            TextField(
+                              controller: _shipmentOutsideController,
+                              enabled: !widget.readonly,
+                              keyboardType: TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                labelText: 'Set New Shipment Price (Outside Cairo)',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                prefixIcon: const Icon(Icons.local_shipping),
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            if (!widget.readonly)
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: _loading ? null : _savePrices,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFFF4C4C),
+                                    padding: const EdgeInsets.symmetric(vertical: 16),
+                                    textStyle: GoogleFonts.orbitron(fontSize: 18, fontWeight: FontWeight.bold),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  child: const Text('Save', style: TextStyle(color: Colors.white)),
+                                ),
+                              ),
+                          ],
                         ),
-                        child: const Text('Save', style: TextStyle(color: Colors.white)),
                       ),
                     ),
-                ],
-              ),
+                  ),
+                );
+              },
             ),
     );
   }
