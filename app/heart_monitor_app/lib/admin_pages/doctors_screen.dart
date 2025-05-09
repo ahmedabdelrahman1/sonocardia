@@ -8,7 +8,7 @@ class DoctorsScreen extends StatelessWidget {
   Future<void> _deleteDoctor(BuildContext context, String doctorId) async {
     try {
       await FirebaseFirestore.instance
-          .collection('users')
+        .collection('users')
           .doc(doctorId)
           .delete();
       
@@ -153,7 +153,7 @@ class DoctorsScreen extends StatelessWidget {
       keyboardType: keyboardType,
       enabled: enabled,
     );
-  }
+    }
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
@@ -188,9 +188,9 @@ class DoctorsScreen extends StatelessWidget {
             .where('role', isEqualTo: 'doctor')
             .snapshots(),
         builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
+        if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        }
 
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -236,9 +236,9 @@ class DoctorsScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Expanded(
                   child: ListView.builder(
-                    itemCount: doctors.length,
-                    itemBuilder: (context, index) {
-                      final doctor = doctors[index];
+          itemCount: doctors.length,
+          itemBuilder: (context, index) {
+            final doctor = doctors[index];
                       final doctorData = doctor.data() as Map<String, dynamic>;
                       
                       return Card(
@@ -258,8 +258,8 @@ class DoctorsScreen extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.all(16.0),
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                                   _buildInfoRow('Email', doctorData['email'] ?? 'N/A'),
                                   _buildInfoRow('Phone', doctorData['phone'] ?? 'N/A'),
                                   _buildInfoRow('Specialization', doctorData['specialization'] ?? 'N/A'),
@@ -322,16 +322,16 @@ class DoctorsScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
-                          ],
-                        ),
-                      );
-                    },
+                ],
+              ),
+            );
+          },
                   ),
                 ),
               ],
             ),
-          );
-        },
+        );
+      },
       ),
     );
   }
