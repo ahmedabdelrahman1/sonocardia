@@ -8,7 +8,7 @@ class DoctorsScreen extends StatelessWidget {
   Future<void> _deleteDoctor(BuildContext context, String doctorId) async {
     try {
       await FirebaseFirestore.instance
-          .collection('users')
+        .collection('users')
           .doc(doctorId)
           .delete();
       
@@ -29,22 +29,15 @@ class DoctorsScreen extends StatelessWidget {
   Future<void> _editDoctor(BuildContext context, String doctorId, Map<String, dynamic> currentData) async {
     final nameController = TextEditingController(text: currentData['name']);
     final emailController = TextEditingController(text: currentData['email']);
-    final ageController = TextEditingController(text: currentData['age']?.toString() ?? '');
     final phoneController = TextEditingController(text: currentData['phone']);
-    final specialtyController = TextEditingController(text: currentData['specialty']);
-    final experienceController = TextEditingController(text: currentData['experience']);
-
+    final specializationController = TextEditingController(text: currentData['specialization']);
+    final experienceController = TextEditingController(text: currentData['experience']?.toString());
+    
     return showDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(
-            'Edit Doctor',
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF2196F3),
-            ),
-          ),
+          title: const Text('Edit Doctor'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -54,33 +47,32 @@ class DoctorsScreen extends StatelessWidget {
                   label: 'Name',
                   icon: Icons.person,
                 ),
+                const SizedBox(height: 16),
                 _buildTextField(
                   controller: emailController,
                   label: 'Email',
                   icon: Icons.email,
                   enabled: false,
                 ),
-                _buildTextField(
-                  controller: ageController,
-                  label: 'Age',
-                  icon: Icons.calendar_today,
-                  keyboardType: TextInputType.number,
-                ),
+                const SizedBox(height: 16),
                 _buildTextField(
                   controller: phoneController,
                   label: 'Phone',
                   icon: Icons.phone,
                   keyboardType: TextInputType.phone,
                 ),
+                const SizedBox(height: 16),
                 _buildTextField(
-                  controller: specialtyController,
-                  label: 'Specialty',
+                  controller: specializationController,
+                  label: 'Specialization',
                   icon: Icons.medical_services,
                 ),
+                const SizedBox(height: 16),
                 _buildTextField(
                   controller: experienceController,
-                  label: 'Experience',
+                  label: 'Years of Experience',
                   icon: Icons.work,
+                  keyboardType: TextInputType.number,
                 ),
               ],
             ),
@@ -88,10 +80,7 @@ class DoctorsScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text(
-                'Cancel',
-                style: GoogleFonts.poppins(color: Colors.grey),
-              ),
+              child: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -101,10 +90,9 @@ class DoctorsScreen extends StatelessWidget {
                       .doc(doctorId)
                       .update({
                     'name': nameController.text.trim(),
-                    'age': int.tryParse(ageController.text.trim()),
                     'phone': phoneController.text.trim(),
-                    'specialty': specialtyController.text.trim(),
-                    'experience': experienceController.text.trim(),
+                    'specialization': specializationController.text.trim(),
+                    'experience': int.tryParse(experienceController.text.trim()),
                   });
 
                   if (context.mounted) {
@@ -122,13 +110,10 @@ class DoctorsScreen extends StatelessWidget {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2196F3),
+                backgroundColor: const Color(0xFFFF4C4C),
                 foregroundColor: Colors.white,
               ),
-              child: Text(
-                'Save',
-                style: GoogleFonts.poppins(),
-              ),
+              child: const Text('Save'),
             ),
           ],
         );
@@ -137,9 +122,8 @@ class DoctorsScreen extends StatelessWidget {
       // Clean up controllers
       nameController.dispose();
       emailController.dispose();
-      ageController.dispose();
       phoneController.dispose();
-      specialtyController.dispose();
+      specializationController.dispose();
       experienceController.dispose();
     });
   }
@@ -152,31 +136,24 @@ class DoctorsScreen extends StatelessWidget {
     TextInputType? keyboardType,
     String? hintText,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: TextField(
-        controller: controller,
-        enabled: enabled,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hintText,
-          prefixIcon: Icon(icon, color: const Color(0xFF2196F3)),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF2196F3)),
-          ),
+    return TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hintText,
+        hintStyle: const TextStyle(
+          color: Colors.grey,
+          fontSize: 14,
+          fontStyle: FontStyle.italic,
         ),
+        prefixIcon: Icon(icon, color: const Color(0xFFFF4C4C)),
+        border: const OutlineInputBorder(),
+        enabled: enabled,
       ),
+      keyboardType: keyboardType,
+      enabled: enabled,
     );
-  }
+    }
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
@@ -202,79 +179,6 @@ class DoctorsScreen extends StatelessWidget {
     );
   }
 
-  Future<Map<String, int>> _getPatientCounts(String doctorName) async {
-    final QuerySnapshot patientsSnapshot = await FirebaseFirestore.instance
-        .collection('users')
-        .where('role', isEqualTo: 'patient')
-        .where('assignedDoctor', isEqualTo: doctorName)
-        .get();
-
-    int pendingCount = 0;
-    int acceptedCount = 0;
-    int refusedCount = 0;
-
-    for (var doc in patientsSnapshot.docs) {
-      final data = doc.data() as Map<String, dynamic>;
-      switch (data['status']?.toLowerCase() ?? 'pending') {
-        case 'pending':
-          pendingCount++;
-          break;
-        case 'accepted':
-          acceptedCount++;
-          break;
-        case 'refused':
-          refusedCount++;
-          break;
-      }
-    }
-
-    return {
-      'pending': pendingCount,
-      'accepted': acceptedCount,
-      'refused': refusedCount,
-    };
-  }
-
-  Widget _buildPatientStatusChip(String label, int count, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      margin: const EdgeInsets.only(right: 8),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        border: Border.all(color: color),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              count.toString(),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -284,9 +188,9 @@ class DoctorsScreen extends StatelessWidget {
             .where('role', isEqualTo: 'doctor')
             .snapshots(),
         builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
+        if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        }
 
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -312,8 +216,8 @@ class DoctorsScreen extends StatelessWidget {
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFF4C4C),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF4C4C),
                         shape: BoxShape.circle,
                       ),
                       child: Center(
@@ -332,9 +236,9 @@ class DoctorsScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Expanded(
                   child: ListView.builder(
-                    itemCount: doctors.length,
-                    itemBuilder: (context, index) {
-                      final doctor = doctors[index];
+          itemCount: doctors.length,
+          itemBuilder: (context, index) {
+            final doctor = doctors[index];
                       final doctorData = doctor.data() as Map<String, dynamic>;
                       
                       return Card(
@@ -343,7 +247,7 @@ class DoctorsScreen extends StatelessWidget {
                         child: ExpansionTile(
                           leading: const CircleAvatar(
                             backgroundColor: Color(0xFFFF4C4C),
-                            child: Icon(Icons.person, color: Colors.white),
+                            child: Icon(Icons.medical_services, color: Colors.white),
                           ),
                           title: Text(
                             doctorData['name'] ?? 'No name',
@@ -354,58 +258,12 @@ class DoctorsScreen extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.all(16.0),
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildInfoRow('Age', (doctorData['age'] ?? 'N/A').toString()),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                                  _buildInfoRow('Email', doctorData['email'] ?? 'N/A'),
                                   _buildInfoRow('Phone', doctorData['phone'] ?? 'N/A'),
-                                  _buildInfoRow('Specialty', doctorData['specialty'] ?? 'N/A'),
-                                  _buildInfoRow('Experience', doctorData['experience'] ?? 'N/A'),
-                                  const SizedBox(height: 16),
-                                  const Text(
-                                    'Assigned Patients:',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFFFF4C4C),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  FutureBuilder<Map<String, int>>(
-                                    future: _getPatientCounts(doctorData['name']),
-                                    builder: (context, snapshot) {
-                                      if (snapshot.connectionState == ConnectionState.waiting) {
-                                        return const Center(
-                                          child: CircularProgressIndicator(),
-                                        );
-                                      }
-
-                                      if (!snapshot.hasData) {
-                                        return const Text('No patient data available');
-                                      }
-
-                                      final counts = snapshot.data!;
-                                      return Wrap(
-                                        spacing: 8,
-                                        runSpacing: 8,
-                                        children: [
-                                          _buildPatientStatusChip(
-                                            'Pending',
-                                            counts['pending']!,
-                                            Colors.orange,
-                                          ),
-                                          _buildPatientStatusChip(
-                                            'Accepted',
-                                            counts['accepted']!,
-                                            Colors.green,
-                                          ),
-                                          _buildPatientStatusChip(
-                                            'Refused',
-                                            counts['refused']!,
-                                            Colors.red,
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
+                                  _buildInfoRow('Specialization', doctorData['specialization'] ?? 'N/A'),
+                                  _buildInfoRow('Experience', '${doctorData['experience'] ?? 'N/A'} years'),
                                   const SizedBox(height: 16),
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.end,
@@ -464,17 +322,17 @@ class DoctorsScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
-                          ],
-                        ),
-                      );
-                    },
+                ],
+              ),
+            );
+          },
                   ),
                 ),
               ],
             ),
-          );
-        },
+        );
+      },
       ),
     );
   }
-} 
+}
