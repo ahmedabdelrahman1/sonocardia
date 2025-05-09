@@ -49,7 +49,13 @@ class _AppointmentPageState extends State<AppointmentPage> {
         final data = userDoc.data()!;
         userName = data['name'] ?? '';
         assignedDoctorId = data['doctorId'];
-        assignedDoctorName = data['assignedDoctor'];
+
+        if (assignedDoctorId != null) {
+          final doctorDoc = await FirebaseFirestore.instance.collection('users').doc(assignedDoctorId).get();
+          if (doctorDoc.exists && doctorDoc.data() != null) {
+            assignedDoctorName = doctorDoc.data()?['name'] ?? 'Unknown Doctor';
+          }
+        }
       }
       setState(() {
         _loadingDoctor = false;
