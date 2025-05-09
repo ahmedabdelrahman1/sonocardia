@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../admin_pages/doctors_screen.dart';
 import '../admin_pages/patients_screen.dart';
 import '../admin_pages/dashboard_screen.dart';
+import '../admin_pages/orders_management.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AdminDashboard extends StatefulWidget {
@@ -22,10 +23,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
     const DashboardScreen(),
     const DoctorsScreen(),
     const PatientsScreen(),
+    const OrdersManagement(),
   ];
 
   bool _isDoctorsHovered = false;
   bool _isPatientsHovered = false;
+  bool _isOrdersHovered = false;
   bool _isLogoutHovered = false;
 
   // Function to build the navigation items
@@ -173,6 +176,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         onHover: (value) => setState(() => _isPatientsHovered = value),
                         onTap: () {
                           setState(() => _selectedIndex = 2);
+                          Navigator.pop(context);
+                        },
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: _buildNavItem(
+                        icon: Icons.shopping_cart,
+                        title: 'Orders',
+                        isSelected: _selectedIndex == 3,
+                        isHovered: _isOrdersHovered,
+                        onHover: (value) => setState(() => _isOrdersHovered = value),
+                        onTap: () {
+                          setState(() => _selectedIndex = 3);
                           Navigator.pop(context);
                         },
                       ),
