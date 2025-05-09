@@ -77,7 +77,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 16),
-                                const Expanded(child: SizedBox()),
+                                Expanded(
+                                  child: _buildAppointmentsStatCard(
+                                    context,
+                                    'Total Appointments',
+                                    Icons.calendar_today,
+                                    Colors.purple,
+                                    'appointment',
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -113,6 +121,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 Icons.shopping_cart,
                                 Colors.orange,
                                 'orders',
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _buildAppointmentsStatCard(
+                                context,
+                                'Total Appointments',
+                                Icons.calendar_today,
+                                Colors.purple,
+                                'appointment',
                               ),
                             ),
                           ],
@@ -187,6 +205,61 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildOrdersStatCard(BuildContext context, String title, IconData icon, Color color, String collection) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance.collection(collection).snapshots(),
+      builder: (context, snapshot) {
+        int count = 0;
+        if (snapshot.hasData) {
+          count = snapshot.data!.docs.length;
+        }
+        return Card(
+          elevation: 8,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          color: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: Icon(icon, size: 32, color: color),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  title,
+                  style: GoogleFonts.orbitron(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 10),
+                Divider(color: Colors.grey.shade200, thickness: 1),
+                const SizedBox(height: 10),
+                Text(
+                  count.toString(),
+                  style: GoogleFonts.orbitron(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAppointmentsStatCard(BuildContext context, String title, IconData icon, Color color, String collection) {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance.collection(collection).snapshots(),
       builder: (context, snapshot) {
