@@ -22,50 +22,83 @@ class _CheckoutPageState extends State<CheckoutPage> {
   String _selectedPaymentMethod = 'card'; // 'card' or 'cod'
   bool _isProcessing = false;
   String _selectedShippingLocation = 'inside_cairo'; // 'inside_cairo' or 'outside_cairo'
-  final double _basePrice = 400.0;
-  final double _insideCairoShipping = 50.0;
-  final double _outsideCairoShipping = 70.0;
+
+  double? _basePrice;
+  double? _insideCairoShipping;
+  double? _outsideCairoShipping;
+  bool _pricesLoading = true;
 
   double get _totalPrice {
-    final shippingCost = _selectedShippingLocation == 'inside_cairo' 
-        ? _insideCairoShipping 
-        : _outsideCairoShipping;
-    return _basePrice + shippingCost;
+    if (_basePrice == null || _insideCairoShipping == null || _outsideCairoShipping == null) return 0.0;
+    final shippingCost = _selectedShippingLocation == 'inside_cairo'
+        ? _insideCairoShipping!
+        : _outsideCairoShipping!;
+    return _basePrice! + shippingCost;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrices();
+    _loadUserAddress();
+  }
+
+  Future<void> _loadPrices() async {
+    setState(() => _pricesLoading = true);
+    try {
+      final doc = await FirebaseFirestore.instance.collection('price_settings').doc('price_settings').get();
+      if (doc.exists && doc.data() != null) {
+        dynamic deviceRaw = doc['device_price'];
+        dynamic insideRaw = doc['shippment_inside'];
+        dynamic outsideRaw = doc['shippment_outside'];
+        double? devicePrice;
+        double? insidePrice;
+        double? outsidePrice;
+        if (deviceRaw is num) devicePrice = deviceRaw.toDouble();
+        else if (deviceRaw is String && deviceRaw.isNotEmpty) devicePrice = double.tryParse(deviceRaw);
+        if (insideRaw is num) insidePrice = insideRaw.toDouble();
+        else if (insideRaw is String && insideRaw.isNotEmpty) insidePrice = double.tryParse(insideRaw);
+        if (outsideRaw is num) outsidePrice = outsideRaw.toDouble();
+        else if (outsideRaw is String && outsideRaw.isNotEmpty) outsidePrice = double.tryParse(outsideRaw);
+        setState(() {
+          _basePrice = devicePrice;
+          _insideCairoShipping = insidePrice;
+          _outsideCairoShipping = outsidePrice;
+        });
+      }
+    } catch (e) {
+      print('Error loading prices: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error loading prices: $e'), backgroundColor: Colors.red),
+      );
+    }
+    setState(() => _pricesLoading = false);
   }
 
   Future<void> _saveOrder() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-
+    if (_basePrice == null || _insideCairoShipping == null || _outsideCairoShipping == null) return;
     setState(() {
       _isProcessing = true;
     });
-
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) {
         throw Exception('User not logged in');
       }
-
-      // Fetch user data from Firestore
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
           .get();
-      
       if (!userDoc.exists) {
         throw Exception('User data not found');
       }
-
       final userData = userDoc.data() as Map<String, dynamic>;
-      final userName = userData['name'] ?? user.uid; // Use name from Firestore or fallback to user ID
-
+      final userName = userData['name'] ?? user.uid;
       final shippingAddress = _useAlternativeAddress
           ? _alternativeAddressController.text
           : _addressController.text;
-
-      // Create a new order document
       final orderRef = FirebaseFirestore.instance.collection('orders').doc();
-      
       await orderRef.set({
         'user_id': user.uid,
         'user_name': userName,
@@ -80,7 +113,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
         'total_price': _totalPrice,
         'shipping_location': _selectedShippingLocation,
       });
-
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -88,7 +120,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
             backgroundColor: Colors.green,
           ),
         );
-        // Navigate back or to order confirmation page
         Navigator.pop(context);
       }
     } catch (e) {
@@ -107,12 +138,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
         });
       }
     }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _loadUserAddress();
   }
 
   Future<void> _loadUserAddress() async {
@@ -211,6 +236,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_pricesLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -244,7 +274,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Base Price: ${_basePrice.toStringAsFixed(2)} L.E',
+                        'Base Price: ${_basePrice?.toStringAsFixed(2) ?? '...'} L.E',
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
@@ -252,7 +282,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Shipping Cost: ${_selectedShippingLocation == 'inside_cairo' ? _insideCairoShipping : _outsideCairoShipping} L.E',
+                        'Shipping Cost: ${_selectedShippingLocation == 'inside_cairo' ? _insideCairoShipping?.toStringAsFixed(2) : _outsideCairoShipping?.toStringAsFixed(2)} L.E',
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w500,
@@ -286,7 +316,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     children: [
                       RadioListTile<String>(
                         title: Text(
-                          'Inside Cairo (50 L.E)',
+                          'Inside Cairo (${_insideCairoShipping?.toStringAsFixed(2) ?? '...'} L.E)',
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
@@ -303,7 +333,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       ),
                       RadioListTile<String>(
                         title: Text(
-                          'Outside Cairo (70 L.E)',
+                          'Outside Cairo (${_outsideCairoShipping?.toStringAsFixed(2) ?? '...'} L.E)',
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,

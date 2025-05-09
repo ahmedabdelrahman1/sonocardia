@@ -6,6 +6,7 @@ import '../admin_pages/patients_screen.dart';
 import '../admin_pages/dashboard_screen.dart';
 import '../admin_pages/orders_management.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'device_price_control.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -24,11 +25,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
     const DoctorsScreen(),
     const PatientsScreen(),
     const OrdersManagement(),
+    const DevicePriceControl(readonly: false),
   ];
 
   bool _isDoctorsHovered = false;
   bool _isPatientsHovered = false;
   bool _isOrdersHovered = false;
+  bool _isPriceControlHovered = false;
   bool _isLogoutHovered = false;
 
   // Function to build the navigation items
@@ -190,6 +193,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         onHover: (value) => setState(() => _isOrdersHovered = value),
                         onTap: () {
                           setState(() => _selectedIndex = 3);
+                          Navigator.pop(context);
+                        },
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      child: _buildNavItem(
+                        icon: Icons.attach_money,
+                        title: 'Price Control',
+                        isSelected: _selectedIndex == 4,
+                        isHovered: _isPriceControlHovered,
+                        onHover: (value) => setState(() => _isPriceControlHovered = value),
+                        onTap: () {
+                          setState(() => _selectedIndex = 4);
                           Navigator.pop(context);
                         },
                       ),

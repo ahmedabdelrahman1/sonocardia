@@ -1,9 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import './checkout_page.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class DevicePage extends StatelessWidget {
   const DevicePage({super.key});
+
+  Future<double?> _fetchDevicePrice() async {
+    final doc = await FirebaseFirestore.instance.collection('price_settings').doc('price_settings').get();
+    if (doc.exists && doc.data() != null) {
+      final raw = doc['device_price'];
+      if (raw is num) return raw.toDouble();
+      if (raw is String && raw.isNotEmpty) return double.tryParse(raw);
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,27 +75,54 @@ class DevicePage extends StatelessWidget {
                   Positioned(
                     bottom: 20,
                     right: 20,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(25),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
+                    child: FutureBuilder<double?>(
+                      future: _fetchDevicePrice(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(25),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.1),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: const SizedBox(
+                              width: 60,
+                              height: 24,
+                              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                            ),
+                          );
+                        }
+                        final price = snapshot.data;
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(25),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: Text(
-                        '\$199.99',
-                        style: GoogleFonts.poppins(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFFFF4C4C),
-                        ),
-                      ),
+                          child: Text(
+                            price != null ? '${price.toStringAsFixed(2)} L.E' : 'N/A',
+                            style: GoogleFonts.poppins(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFFF4C4C),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -175,7 +213,8 @@ class DevicePage extends StatelessWidget {
                           const Icon(Icons.shopping_cart_outlined, size: 24),
                           const SizedBox(width: 10),
                           Text(
-                            'Buy Now - \$199.99',
+                            'Buy Now',
+                            textAlign: TextAlign.center,
                             style: GoogleFonts.poppins(
                               fontSize: 20,
                               fontWeight: FontWeight.w600,
