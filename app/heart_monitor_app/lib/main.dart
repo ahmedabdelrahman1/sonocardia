@@ -29,6 +29,7 @@ import 'pages/device_page.dart';
 import 'doctor pages/Doctor_Profile.dart';
 import 'doctor pages/Doctor_Settings.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; // Add this import
+import 'doctor pages/doctor_appointment.dart';
 
 final logger = Logger();
 
@@ -117,6 +118,7 @@ class HeartMonitorApp extends StatelessWidget {
           '/adminDashboard': (context) => const AdminDashboard(),
           '/device': (context) => const DevicePage(),
           '/doctorSettings': (context) => const DoctorSettingsPage(),
+          '/doctorAppointments': (context) => const DoctorAppointmentPage(),
         };
 
         // Handle dynamic routes
