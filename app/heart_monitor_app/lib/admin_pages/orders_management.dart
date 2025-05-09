@@ -235,6 +235,7 @@ class _OrdersManagementState extends State<OrdersManagement> {
                     final address = data['address'] as String;
                     final totalPrice = data['total_price'] as double;
                     final createdAt = (data['createdAt'] as Timestamp).toDate();
+                    final paymentMethod = data['payment_method'] ?? 'N/A';
 
                     return Card(
                       elevation: 2,
@@ -284,6 +285,11 @@ class _OrdersManagementState extends State<OrdersManagement> {
                             const SizedBox(height: 8),
                             Text(
                               'Address: $address',
+                              style: GoogleFonts.poppins(fontSize: 16),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Payment: $paymentMethod',
                               style: GoogleFonts.poppins(fontSize: 16),
                             ),
                             const SizedBox(height: 8),
