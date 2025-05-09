@@ -4237,3 +4237,42 @@ label 74:
 2025-05-09 15:53:36,156 - werkzeug - INFO -  * Debugger PIN: 123-088-106
 2025-05-09 15:53:47,062 - werkzeug - INFO -  * Detected change in 'c:\\Users\\Ahmed Abd El Rahman\\Desktop\\GP\\app(model).py', reloading
 2025-05-09 15:53:47,743 - werkzeug - INFO -  * Restarting with stat
+2025-05-09 15:54:13,367 - __main__ - INFO - XGBoost model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\best_xgb_model.json
+2025-05-09 15:54:13,369 - __main__ - INFO - Feature scaler loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\feature_scaler.joblib
+2025-05-09 15:54:13,369 - __main__ - INFO - Class labels: ['abnormal', 'artifact', 'murmur', 'normal']
+2025-05-09 15:54:13,371 - h5py._conv - DEBUG - Creating converter from 3 to 5
+2025-05-09 15:54:13,963 - absl - WARNING - Compiled the loaded model, but the compiled metrics have yet to be built. `model.compile_metrics` will be empty until you train or evaluate the model.
+2025-05-09 15:54:13,987 - __main__ - INFO - Murmur characteristics model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\programming\Severity Model\murmur_severity_model_output\final_model\best_model.h5
+2025-05-09 15:54:14,186 - absl - WARNING - Compiled the loaded model, but the compiled metrics have yet to be built. `model.compile_metrics` will be empty until you train or evaluate the model.
+2025-05-09 15:54:14,193 - __main__ - INFO - ECG arrhythmia model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\arrhythmia prediction\Better Results\ecg_prediction_model.h5
+2025-05-09 15:54:14,193 - __main__ - ERROR - Failed to load beat type mapping, using hardcoded map: [Errno 2] No such file or directory: 'C:\\Users\\Ahmed Abd El Rahman\\Desktop\\GP\\AI models\\arrhythmia prediction\\Better Resuls\\beat_type_map.json'
+2025-05-09 15:54:14,228 - werkzeug - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://192.168.1.4:5000
+2025-05-09 15:54:14,228 - werkzeug - INFO - [33mPress CTRL+C to quit[0m
+2025-05-09 15:54:14,232 - werkzeug - INFO -  * Restarting with stat
+2025-05-09 15:54:21,791 - __main__ - INFO - XGBoost model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\best_xgb_model.json
+2025-05-09 15:54:21,793 - __main__ - INFO - Feature scaler loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\feature_scaler.joblib
+2025-05-09 15:54:21,793 - __main__ - INFO - Class labels: ['abnormal', 'artifact', 'murmur', 'normal']
+2025-05-09 15:54:21,795 - h5py._conv - DEBUG - Creating converter from 3 to 5
+2025-05-09 15:54:22,410 - absl - WARNING - Compiled the loaded model, but the compiled metrics have yet to be built. `model.compile_metrics` will be empty until you train or evaluate the model.
+2025-05-09 15:54:22,425 - __main__ - INFO - Murmur characteristics model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\programming\Severity Model\murmur_severity_model_output\final_model\best_model.h5
+2025-05-09 15:54:22,598 - absl - WARNING - Compiled the loaded model, but the compiled metrics have yet to be built. `model.compile_metrics` will be empty until you train or evaluate the model.
+2025-05-09 15:54:22,603 - __main__ - INFO - ECG arrhythmia model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\arrhythmia prediction\Better Results\ecg_prediction_model.h5
+2025-05-09 15:54:22,603 - __main__ - ERROR - Failed to load beat type mapping, using hardcoded map: [Errno 2] No such file or directory: 'C:\\Users\\Ahmed Abd El Rahman\\Desktop\\GP\\AI models\\arrhythmia prediction\\Better Resuls\\beat_type_map.json'
+2025-05-09 15:54:22,618 - werkzeug - WARNING -  * Debugger is active!
+2025-05-09 15:54:22,626 - werkzeug - INFO -  * Debugger PIN: 123-088-106
+2025-05-09 15:55:52,146 - __main__ - DEBUG - Available columns in ECG file: ["'sample #'", "'MLII'", "'V5'"]
+2025-05-09 15:55:52,153 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-05-09 15:55:52,154 - __main__ - INFO - ECG data loaded successfully: 650000 samples from columns MLII and V5
+2025-05-09 15:55:52,248 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-05-09 15:55:53,097 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-05-09 15:55:53,225 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-05-09 15:55:53,323 - __main__ - DEBUG - Beat 2: index=0, type=A, confidence=0.95
+2025-05-09 15:55:53,424 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-05-09 15:55:53,524 - __main__ - DEBUG - Beat 4: index=0, type=A, confidence=0.95
+2025-05-09 15:55:55,245 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-05-09 15:55:57,429 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-05-09 15:55:59,636 - __main__ - DEBUG - Beat 60: index=1, type=N, confidence=1.00
+2025-05-09 15:56:01,746 - __main__ - DEBUG - Beat 80: index=1, type=N, confidence=1.00
+2025-05-09 15:56:03,783 - __main__ - INFO - Prediction summary: {'N': 75, 'A': 25}
+2025-05-09 15:56:03,794 - werkzeug - INFO - 192.168.1.4 - - [09/May/2025 15:56:03] "POST /analyze_ecg HTTP/1.1" 200 -
