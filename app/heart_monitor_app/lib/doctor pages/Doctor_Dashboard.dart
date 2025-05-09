@@ -458,6 +458,14 @@ class _DoctorDashboardPageState extends State<DoctorDashboardPage>
             },
           ),
           ListTile(
+            leading: const Icon(Icons.calendar_today),
+            title: Text('My Appointments', style: GoogleFonts.poppins()),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/doctorAppointments');
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.person),
             title: Text('Profile', style: GoogleFonts.poppins()),
             onTap: () {
