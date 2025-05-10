@@ -1,0 +1,281 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+class FirebaseService {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  
+  /// Get the currently authenticated user
+  User? get currentUser => _auth.currentUser;
+  
+  /// Check if a user is currently authenticated
+  bool get isUserAuthenticated => currentUser != null;
+  
+  /// Start a new recording session
+  Future<void> startRecording() async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+
+    await _firestore.collection('recordings').doc(user.uid).set({
+      'isRecording': true,
+      'timestamp': DateTime.now(),
+    });
+  }
+  
+  /// Stop the current recording session
+  Future<void> stopRecording() async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+
+    await _firestore.collection('recordings').doc(user.uid).set({
+      'isRecording': false,
+      'timestamp': DateTime.now(),
+    });
+  }
+  
+  /// Save metadata for a regular audio recording
+  Future<void> saveAudioMetadata(String audioUrl) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final fileName = audioUrl.split('/').last;
+    final fileType = fileName.split('.').last;
+    
+    await _firestore.collection('audio_recording2').doc(timestamp.toString()).set({
+      'fileName': fileName,
+      'fileType': fileType,
+      'url': audioUrl,
+      'timestamp': FieldValue.serverTimestamp(),
+      'user_id': user.uid
+    });
+  }
+  
+  /// Save metadata for a valve-specific audio recording
+  Future<void> saveValveAudioMetadata(String audioUrl, String valve) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final fileName = audioUrl.split('/').last;
+    final fileType = fileName.split('.').last;
+    final recordId = "${valve}_${timestamp}";
+    
+    await _firestore.collection('valve_recordings').doc(recordId).set({
+      'fileName': fileName,
+      'fileType': fileType,
+      'url': audioUrl,
+      'valve': valve,
+      'timestamp': FieldValue.serverTimestamp(),
+      'user_id': user.uid
+    });
+  }
+  
+  /// Save metadata for an ECG recording
+  Future<void> saveEcgMetadata(String ecgUrl) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final fileName = ecgUrl.split('/').last;
+    
+    await _firestore.collection('ecg_recordings').doc(timestamp.toString()).set({
+      'fileName': fileName,
+      'fileType': 'csv',
+      'url': ecgUrl,
+      'timestamp': FieldValue.serverTimestamp(),
+      'user_id': user.uid
+    });
+  }
+  
+  /// Save heart sound classification results
+  Future<void> saveClassificationResult(String audioUrl, Map<String, dynamic> result) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+    
+    // Extract values with null checks to avoid runtime errors
+    String? predictedClass;
+    double? confidence;
+    
+    if (result.containsKey('prediction') && result['prediction'] is Map) {
+      final prediction = result['prediction'] as Map<String, dynamic>;
+      predictedClass = prediction['label'] ?? prediction['class_label'];
+      confidence = prediction['confidence'] is num ? prediction['confidence'] : 0.0;
+    }
+    
+    await _firestore.collection('results_classification').doc(timestamp).set({
+      'user_id': user.uid,
+      'recording_id': audioUrl.split('/').last,
+      'recording_url': audioUrl,
+      'type': 'classification_model',
+      'predicted_class': predictedClass ?? 'unknown',
+      'confidence': confidence ?? 0.0,
+      'raw_result': result,
+      'timestamp': FieldValue.serverTimestamp(),
+    });
+  }
+  
+  /// Save ECG analysis results
+  Future<void> saveEcgResults(String ecgUrl, Map<String, dynamic> results) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+    
+    // Extract summary info for easier querying
+    String severity = 'NORMAL';
+    double heartRate = 0.0;
+    int arrhythmiaCount = 0;
+    
+    if (results.containsKey('summary') && results['summary'] is Map) {
+      final summary = results['summary'] as Map<String, dynamic>;
+      severity = summary['overall_severity']?.toString() ?? 'NORMAL';
+      
+      if (summary['average_heart_rate'] is num) {
+        heartRate = (summary['average_heart_rate'] as num).toDouble();
+      }
+    }
+    
+    if (results.containsKey('arrhythmia_results') && results['arrhythmia_results'] is List) {
+      arrhythmiaCount = (results['arrhythmia_results'] as List).length;
+    }
+    
+    await _firestore.collection('ecg_analysis_results').doc(timestamp).set({
+      'user_id': user.uid,
+      'ecg_file': ecgUrl,
+      'severity': severity,
+      'heart_rate': heartRate,
+      'arrhythmia_count': arrhythmiaCount,
+      'results': results,
+      'timestamp': FieldValue.serverTimestamp(),
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+  
+  /// Save murmur analysis results
+  Future<void> saveMurmurResults(Map<String, String> valveAudioPaths, Map<String, dynamic> results) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+    
+    // Extract some key characteristics for easier querying if available
+    Map<String, dynamic> characteristics = {};
+    
+    if (results.containsKey('murmur_characteristics') && 
+        results['murmur_characteristics'] is Map<String, dynamic>) {
+      
+      final murmurChars = results['murmur_characteristics'] as Map<String, dynamic>;
+      
+      for (final entry in murmurChars.entries) {
+        if (entry.value is Map && entry.value['prediction'] != null) {
+          characteristics[entry.key] = entry.value['prediction'];
+        }
+      }
+    }
+    
+    await _firestore.collection('murmur_characteristics_results').doc(timestamp).set({
+      'user_id': user.uid,
+      'valve_recordings': valveAudioPaths,
+      'key_characteristics': characteristics,
+      'results': results,
+      'timestamp': FieldValue.serverTimestamp(),
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+  
+  /// Retrieve a user's recent recordings
+  Future<List<DocumentSnapshot>> getUserRecordings({int limit = 10}) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final snapshot = await _firestore
+        .collection('audio_recording2')
+        .where('user_id', isEqualTo: user.uid)
+        .orderBy('timestamp', descending: true)
+        .limit(limit)
+        .get();
+        
+    return snapshot.docs;
+  }
+  
+  /// Retrieve a user's recent classification results
+  Future<List<DocumentSnapshot>> getUserClassificationResults({int limit = 10}) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final snapshot = await _firestore
+        .collection('results_classification')
+        .where('user_id', isEqualTo: user.uid)
+        .orderBy('timestamp', descending: true)
+        .limit(limit)
+        .get();
+        
+    return snapshot.docs;
+  }
+  
+  /// Retrieve a user's recent ECG analysis results
+  Future<List<DocumentSnapshot>> getUserEcgResults({int limit = 10}) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final snapshot = await _firestore
+        .collection('ecg_analysis_results')
+        .where('user_id', isEqualTo: user.uid)
+        .orderBy('timestamp', descending: true)
+        .limit(limit)
+        .get();
+        
+    return snapshot.docs;
+  }
+  
+  /// Retrieve a user's recent murmur analysis results
+  Future<List<DocumentSnapshot>> getUserMurmurResults({int limit = 10}) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    final snapshot = await _firestore
+        .collection('murmur_characteristics_results')
+        .where('user_id', isEqualTo: user.uid)
+        .orderBy('timestamp', descending: true)
+        .limit(limit)
+        .get();
+        
+    return snapshot.docs;
+  }
+  
+  /// Delete a specific recording and its associated results
+  Future<void> deleteRecording(String recordingId) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    // Delete the recording document
+    await _firestore.collection('audio_recording2').doc(recordingId).delete();
+    
+    // Find and delete any associated classification results
+    final resultsQuery = await _firestore
+        .collection('results_classification')
+        .where('recording_id', isEqualTo: recordingId)
+        .get();
+        
+    for (final doc in resultsQuery.docs) {
+      await doc.reference.delete();
+    }
+  }
+  
+  /// Add a medical note to a recording
+  Future<void> addNoteToRecording(String recordingId, String note) async {
+    final user = currentUser;
+    if (user == null) throw Exception("User not authenticated.");
+    
+    await _firestore.collection('audio_recording2').doc(recordingId).update({
+      'notes': FieldValue.arrayUnion([{
+        'text': note,
+        'created_at': DateTime.now().toIso8601String(),
+        'created_by': user.uid
+      }])
+    });
+  }
+}
