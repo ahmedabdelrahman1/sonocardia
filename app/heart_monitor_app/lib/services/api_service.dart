@@ -8,6 +8,9 @@ class ApiService {
   final String _flaskApiUrl = 'http://192.168.1.4:5000/classify';
   final String _murmurApiUrl = 'http://192.168.1.4:5000/predict_murmur_characteristics';
   final String _ecgApiUrl = 'http://192.168.1.4:5000/analyze_ecg';
+  final String _geminiApiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+  final String _geminiApiKey = 'AIzaSyBL9xJWaRFrjeqhmrIPraXt7Wq7Of5ng_Q'; // Replace with your API key
+  
   
   /// Classifies the audio file at the given URL
   Future<Map<String, dynamic>?> classifyAudio(String audioUrl) async {
@@ -246,4 +249,165 @@ class ApiService {
       return false;
     }
   }
+
+  Future<String?> generateAiReport(String reportType, Map<String, dynamic> resultData) async {
+    try {
+      // Create prompt based on report type
+      String prompt = '';
+      
+      if (reportType == 'classification') {
+        prompt = _createClassificationPrompt(resultData);
+      } else if (reportType == 'ecg') {
+        prompt = _createEcgPrompt(resultData);
+      } else if (reportType == 'murmur') {
+        prompt = _createMurmurPrompt(resultData);
+      } else {
+        throw Exception('Unknown report type: $reportType');
+      }
+      
+      // Create request to Gemini API
+      final response = await http.post(
+        Uri.parse('$_geminiApiUrl?key=$_geminiApiKey'),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'contents': [
+            {
+              'parts': [
+                {'text': prompt}
+              ]
+            }
+          ],
+          'generationConfig': {
+            'temperature': 0.7,
+            'maxOutputTokens': 1000,
+          }
+        }),
+      );
+      
+      if (response.statusCode == 200) {
+        final jsonResponse = jsonDecode(response.body);
+        if (jsonResponse['candidates'] != null && 
+            jsonResponse['candidates'].isNotEmpty && 
+            jsonResponse['candidates'][0]['content'] != null &&
+            jsonResponse['candidates'][0]['content']['parts'] != null &&
+            jsonResponse['candidates'][0]['content']['parts'].isNotEmpty) {
+          
+          return jsonResponse['candidates'][0]['content']['parts'][0]['text'];
+        } else {
+          throw Exception('Invalid response structure from Gemini API');
+        }
+      } else {
+        throw Exception('Failed to generate report: ${response.statusCode} - ${response.body}');
+      }
+    } catch (e) {
+      print('AI report generation error: $e');
+      return null;
+    }
+  }
+  
+  // Helper methods to create prompts
+  String _createClassificationPrompt(Map<String, dynamic> resultData) {
+    final prediction = resultData['prediction'] ?? {};
+    final label = prediction['class_label'] ?? prediction['label'] ?? 'unknown';
+    final confidence = prediction['confidence'] ?? 0.0;
+    
+    return '''
+You are a medical assistant explaining heart sound classification results to a patient. 
+Create a detailed but easy-to-understand report based on these results:
+
+Heart Sound Classification: $label
+Confidence: ${(confidence * 100).toStringAsFixed(2)}%
+
+Provide an explanation of what this classification means in simple terms, what might have caused it, 
+and general recommendations for the patient. Format the response nicely with sections for:
+1. Summary of results
+2. What this means
+3. Possible causes
+4. Next steps and recommendations
+
+Keep the language accessible to non-medical professionals. Be informative but reassuring.
+''';
+  }
+  
+  String _createEcgPrompt(Map<String, dynamic> resultData) {
+    final summary = resultData['summary'] ?? {};
+    final overallSeverity = summary['overall_severity'] ?? 'NORMAL';
+    final heartRate = summary['average_heart_rate'] ?? 0.0;
+    final totalBeats = summary['total_beats_analyzed'] ?? 0;
+    
+    String arrhythmiaDetails = '';
+    final arrhythmiaResults = resultData['arrhythmia_results'] ?? [];
+    for (var result in arrhythmiaResults) {
+      if (result is Map && result['arrhythmias'] is List) {
+        for (var finding in result['arrhythmias']) {
+          if (finding is Map) {
+            arrhythmiaDetails += '\n- ${finding['type'] ?? 'Unknown'} (Severity: ${finding['severity'] ?? 'Unknown'})';
+            arrhythmiaDetails += '\n  ${finding['description'] ?? ''}';
+          }
+        }
+      }
+    }
+    
+    if (arrhythmiaDetails.isEmpty) {
+      arrhythmiaDetails = 'No arrhythmias detected.';
+    }
+    
+    return '''
+You are a medical assistant explaining ECG analysis results to a patient. 
+Create a detailed but easy-to-understand report based on these results:
+
+Overall Severity: $overallSeverity
+Heart Rate: ${heartRate.toStringAsFixed(1)} BPM
+Total Beats Analyzed: $totalBeats
+
+Findings:
+$arrhythmiaDetails
+
+Provide an explanation of what these results mean in simple terms, what might have caused any abnormalities, 
+and general recommendations for the patient. Format the response nicely with sections for:
+1. Summary of ECG results
+2. What this means for your heart health
+3. Explanation of any detected conditions
+4. Next steps and recommendations
+
+Keep the language accessible to non-medical professionals. Be informative but reassuring.
+''';
+  }
+  
+  String _createMurmurPrompt(Map<String, dynamic> resultData) {
+    final characteristics = resultData['murmur_characteristics'] ?? {};
+    
+    String characteristicsDetails = '';
+    characteristics.forEach((key, value) {
+      if (value is Map<String, dynamic>) {
+        final prediction = value['prediction'] ?? 'Unknown';
+        characteristicsDetails += '\n- $key: $prediction';
+        
+        // Add location details if available
+        if (key == 'Murmur_locations' && value['simplified_format'] != null) {
+          characteristicsDetails += ' (Location: ${value['simplified_format']})';
+        }
+      }
+    });
+    
+    return '''
+You are a medical assistant explaining heart murmur analysis results to a patient. 
+Create a detailed but easy-to-understand report based on these results:
+
+Murmur Characteristics:
+$characteristicsDetails
+
+Provide an explanation of what these murmur characteristics mean in simple terms, what might have caused them, 
+and general recommendations for the patient. Format the response nicely with sections for:
+1. Summary of murmur analysis
+2. What these characteristics mean
+3. Possible causes of the murmur
+4. Next steps and recommendations
+
+Keep the language accessible to non-medical professionals. Be informative but reassuring.
+''';
+  }
+
 }

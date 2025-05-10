@@ -2,11 +2,14 @@ import '../services/api_service.dart';
 import '../services/firebase_service.dart';
 import '../services/storage_service.dart';
 import '../models/ecg_data.dart';
+import '../models/ai_report.dart';
+import '../services/report_service.dart';
 
 class EcgController {
   final ApiService _apiService = ApiService();
   final FirebaseService _firebaseService = FirebaseService();
   final StorageService _storageService = StorageService();
+  final ReportService _reportService = ReportService();
   
   Future<String?> uploadEcgFile() async {
     final user = _firebaseService.currentUser;
@@ -47,4 +50,30 @@ class EcgController {
     }
     return null;
   }
+
+  Future<String?> generateEcgReport(Map<String, dynamic> ecgResults) async {
+    try {
+      // Get current user
+      final user = _firebaseService.currentUser;
+      if (user == null) return null;
+      
+      // Generate report using Gemini API
+      final reportText = await _apiService.generateAiReport('ecg', ecgResults);
+      if (reportText == null) return null;
+      
+      // Save report to Firebase
+      final reportId = await _reportService.saveReport(
+        user.uid, 
+        'ecg',
+        reportText,
+        ecgResults,
+      );
+      
+      return reportId;
+    } catch (e) {
+      print('Error generating ECG report: $e');
+      return null;
+    }
+  }
+
 }

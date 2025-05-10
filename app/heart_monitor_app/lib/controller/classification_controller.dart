@@ -1,9 +1,13 @@
 import '../services/api_service.dart';
 import '../services/firebase_service.dart';
+import '../models/ai_report.dart';
+import '../services/report_service.dart';
+import '../models/classification_result.dart';
 
 class ClassificationController {
   final ApiService _apiService = ApiService();
   final FirebaseService _firebaseService = FirebaseService();
+  final ReportService _reportService = ReportService();
   
   /// Classifies an audio file from the given URL
   /// Returns the raw classification results as a Map
@@ -93,5 +97,29 @@ class ClassificationController {
     }
     
     return 0.0;
+  }
+   Future<String?> generateClassificationReport(Map<String, dynamic> classificationResults) async {
+    try {
+      // Get current user
+      final user = _firebaseService.currentUser;
+      if (user == null) return null;
+      
+      // Generate report using Gemini API
+      final reportText = await _apiService.generateAiReport('classification', classificationResults);
+      if (reportText == null) return null;
+      
+      // Save report to Firebase
+      final reportId = await _reportService.saveReport(
+        user.uid, 
+        'classification',
+        reportText,
+        classificationResults,
+      );
+      
+      return reportId;
+    } catch (e) {
+      print('Error generating classification report: $e');
+      return null;
+    }
   }
 }

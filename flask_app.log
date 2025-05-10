@@ -5972,3 +5972,38 @@ label 74:
 2025-05-10 03:07:58,502 - werkzeug - INFO - 192.168.1.4 - - [10/May/2025 03:07:58] "POST /classify HTTP/1.1" 200 -
 2025-05-10 03:08:42,796 - __main__ - DEBUG - Combined feature shape: (200, 116)
 2025-05-10 03:08:43,357 - werkzeug - INFO - 192.168.1.4 - - [10/May/2025 03:08:43] "POST /predict_murmur_characteristics HTTP/1.1" 200 -
+2025-05-10 04:00:04,665 - __main__ - DEBUG - Available columns in ECG file: ['start_position', 'end_position', 'arrhythmia_type', 'confidence', 'severity', 'action']
+2025-05-10 04:00:04,666 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-05-10 04:00:04,667 - werkzeug - INFO - 192.168.1.4 - - [10/May/2025 04:00:04] "[31m[1mPOST /analyze_ecg HTTP/1.1[0m" 400 -
+2025-05-10 04:00:58,106 - __main__ - DEBUG - Available columns in ECG file: ["'sample #'", "'MLII'", "'V5'"]
+2025-05-10 04:00:58,113 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-05-10 04:00:58,113 - __main__ - INFO - ECG data loaded successfully: 650000 samples from columns MLII and V5
+2025-05-10 04:00:58,176 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-05-10 04:00:58,314 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-05-10 04:00:58,420 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-05-10 04:00:58,528 - __main__ - DEBUG - Beat 2: index=0, type=A, confidence=0.97
+2025-05-10 04:00:58,632 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-05-10 04:00:58,738 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-05-10 04:01:00,305 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-05-10 04:01:02,303 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-05-10 04:01:03,151 - __main__ - INFO - Prediction summary: {'N': 37, 'A': 12, 'V': 1}
+2025-05-10 04:01:03,160 - werkzeug - INFO - 192.168.1.4 - - [10/May/2025 04:01:03] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-05-10 04:26:58,150 - werkzeug - INFO -  * Detected change in 'c:\\Users\\Ahmed Abd El Rahman\\Desktop\\GP\\AI models\\unified_classifier.py', reloading
+2025-05-10 04:26:59,732 - werkzeug - INFO -  * Restarting with stat
+2025-05-10 04:27:08,971 - __main__ - INFO - XGBoost model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\best_xgb_model.json
+2025-05-10 04:27:08,982 - __main__ - INFO - Feature scaler loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\feature_scaler.joblib
+2025-05-10 04:27:08,983 - __main__ - INFO - Class labels: ['abnormal', 'artifact', 'murmur', 'normal']
+2025-05-10 04:27:08,996 - h5py._conv - DEBUG - Creating converter from 3 to 5
+2025-05-10 04:27:09,669 - absl - WARNING - Compiled the loaded model, but the compiled metrics have yet to be built. `model.compile_metrics` will be empty until you train or evaluate the model.
+2025-05-10 04:27:09,702 - __main__ - INFO - Murmur characteristics model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\programming\Severity Model\murmur_severity_model_output\final_model\best_model.h5
+2025-05-10 04:27:09,956 - absl - WARNING - Compiled the loaded model, but the compiled metrics have yet to be built. `model.compile_metrics` will be empty until you train or evaluate the model.
+2025-05-10 04:27:09,967 - __main__ - INFO - ECG arrhythmia model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\arrhythmia prediction\Better Results\ecg_prediction_model.h5
+2025-05-10 04:27:09,968 - __main__ - ERROR - Failed to load beat type mapping, using hardcoded map: [Errno 2] No such file or directory: 'C:\\Users\\Ahmed Abd El Rahman\\Desktop\\GP\\AI models\\arrhythmia prediction\\Better Resuls\\beat_type_map.json'
+2025-05-10 04:27:09,984 - werkzeug - WARNING -  * Debugger is active!
+2025-05-10 04:27:09,991 - werkzeug - INFO -  * Debugger PIN: 123-088-106
+2025-05-10 04:35:43,917 - werkzeug - INFO -  * Detected change in 'c:\\Users\\Ahmed Abd El Rahman\\Desktop\\GP\\AI models\\unified_classifier.py', reloading
+2025-05-10 04:35:45,482 - werkzeug - INFO -  * Restarting with stat
+2025-05-10 04:35:57,548 - __main__ - INFO - XGBoost model loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\best_xgb_model.json
+2025-05-10 04:35:57,549 - __main__ - INFO - Feature scaler loaded successfully from C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\feature_scaler.joblib
+2025-05-10 04:35:57,550 - __main__ - INFO - Class labels: ['abnormal', 'artifact', 'murmur', 'normal']
+2025-05-10 04:35:57,552 - h5py._conv - DEBUG - Creating converter from 3 to 5
