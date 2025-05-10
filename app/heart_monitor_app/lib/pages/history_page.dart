@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../models/ai_report.dart';
 import '../services/report_service.dart';
@@ -17,56 +15,25 @@ class HistoryPage extends StatefulWidget {
 class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final ReportService _reportService = ReportService();
-  
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
   }
-  
+
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
   }
 
-  Future<List<Map<String, dynamic>>> fetchHistoryData() async {
-    String userUID = FirebaseAuth.instance.currentUser?.uid ?? "";
-
-    if (userUID.isEmpty) {
-      return [];
-    }
-
-    QuerySnapshot snapshot = await FirebaseFirestore.instance
-        .collection('reco')
-        .doc(userUID) // Fetch data for the logged-in user
-        .collection('recordings')
-        .orderBy('startTime', descending: true) // Sort by latest readings
-        .get();
-
-    return snapshot.docs.map((doc) {
-      Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
-
-      return {
-        'date': data['startTime'] != null
-            ? DateTime.parse(data['startTime'].toDate().toString()).toLocal()
-            : null,
-        'heartRate': data['heartRate'] ?? 'N/A', // Replace with correct key if needed
-        'status': data['status'] ?? 'Unknown', // Replace with correct key
-      };
-    }).toList();
-  }
-  
   Future<List<AiReport>> fetchReports() async {
-    String userUID = FirebaseAuth.instance.currentUser?.uid ?? "";
-    
-    if (userUID.isEmpty) {
-      return [];
-    }
-    
+    var userUID = "your_user_id"; // Replace with actual user ID
     return await _reportService.getUserReports(userUID);
   }
-    @override
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -74,292 +41,426 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
           icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(
-          'History',
-          style: GoogleFonts.orbitron(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
+        title: const Text('History'),
         backgroundColor: const Color(0xFFFF4C4C),
         elevation: 0,
         centerTitle: true,
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white,
+          labelStyle: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
           tabs: const [
             Tab(text: 'Recordings'),
             Tab(text: 'AI Reports'),
           ],
         ),
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              const Color(0xFFFF4C4C).withOpacity(0.1),
-              Colors.white,
-            ],
-          ),
-        ),
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            // Recordings Tab
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: fetchHistoryData(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                } else if (snapshot.hasError) {
-                  return Center(child: Text("Error loading data: ${snapshot.error}"));
-                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.history_toggle_off, size: 64, color: Colors.grey),
-                        SizedBox(height: 16),
-                        Text(
-                          "No recordings available",
-                          style: TextStyle(fontSize: 18, color: Colors.grey),
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          "Your heart recordings will appear here",
-                          style: TextStyle(fontSize: 14, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                                return ListView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: snapshot.data!.length,
-                  itemBuilder: (context, index) {
-                    final record = snapshot.data![index];
-
-                    return _buildHistoryCard(
-                      date: record['date'] != null
-                          ? "${record['date']!.day}-${record['date']!.month}-${record['date']!.year}"
-                          : "Unknown Date",
-                      time: record['date'] != null
-                          ? "${record['date']!.hour}:${record['date']!.minute}"
-                          : "Unknown Time",
-                      heartRate: record['heartRate'].toString(),
-                      status: record['status'],
-                      statusColor: record['status'] == "Normal"
-                          ? const Color(0xFF4CAF50)
-                          : const Color(0xFFFF4C4C),
-                    );
-                  },
-                );
-              },
-            ),
-            
-            // AI Reports Tab
-            FutureBuilder<List<AiReport>>(
-              future: fetchReports(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                } else if (snapshot.hasError) {
-                  return Center(child: Text("Error loading reports: ${snapshot.error}"));
-                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.description_outlined, size: 64, color: Colors.grey),
-                        SizedBox(height: 16),
-                        Text(
-                          "No AI reports available",
-                          style: TextStyle(fontSize: 18, color: Colors.grey),
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          "Generated reports from your analyses will appear here",
-                          style: TextStyle(fontSize: 14, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                                return ListView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: snapshot.data!.length,
-                  itemBuilder: (context, index) {
-                    final report = snapshot.data![index];
-                    return _buildReportCard(context, report);
-                  },
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHistoryCard({
-    required String date,
-    required String time,
-    required String heartRate,
-    required String status,
-    required Color statusColor,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.08),
-            spreadRadius: 2,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          // Enhanced Recordings Tab
+          _buildRecordingsTab(),
+          
+          // AI Reports Tab (unchanged)
+          _buildReportsTab(),
         ],
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        leading: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: statusColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            Icons.favorite,
-            color: statusColor,
-            size: 24,
-          ),
-        ),
-        title: Row(
-          children: [
-            Text(
-              "$heartRate BPM",
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
+    );
+  }
+
+  Widget _buildRecordingsTab() {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('recordings')
+            .orderBy('timestamp', descending: true)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4C4C)),
               ),
+            );
+          }
+
+          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.history_toggle_off, 
+                      size: 80, 
+                      color: Colors.grey.withOpacity(0.5)),
+                  const SizedBox(height: 20),
+                  Text(
+                    "No Recordings Yet",
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    child: Text(
+                      "Your heart recordings will appear here once you start monitoring",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey[500],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          var recordings = snapshot.data!.docs;
+
+          return RefreshIndicator(
+            color: const Color(0xFFFF4C4C),
+            onRefresh: () async {
+              await Future.delayed(const Duration(seconds: 1));
+            },
+            child: ListView.separated(
+              physics: const BouncingScrollPhysics(),
+              itemCount: recordings.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                var recording = recordings[index];
+                var data = recording.data() as Map<String, dynamic>;
+                var timestamp = (data['timestamp'] as Timestamp).toDate();
+                var isRecording = data['isRecording'] as bool;
+                var duration = data['duration'] != null 
+                    ? Duration(seconds: data['duration']) 
+                    : const Duration(seconds: 0);
+
+                return _buildEnhancedRecordingCard(
+                  timestamp: timestamp,
+                  isActive: isRecording,
+                  duration: duration,
+                  onTap: () {
+                    // Handle recording tap
+                  },
+                );
+              },
             ),
-                        const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: statusColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                status,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: statusColor,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildReportsTab() {
+    return FutureBuilder<List<AiReport>>(
+      future: fetchReports(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4C4C)),
+            ),
+          );
+        } else if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                const SizedBox(height: 16),
+                Text(
+                  "Error loading reports",
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: Colors.grey[600],
+                  ),
                 ),
-              ),
+                const SizedBox(height: 8),
+                Text(
+                  snapshot.error.toString(),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey[500],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.description_outlined, 
+                    size: 80, 
+                    color: Colors.grey.withOpacity(0.5)),
+                const SizedBox(height: 20),
+                Text(
+                  "No Reports Available",
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 40),
+                  child: Text(
+                    "Your analysis reports will appear here after processing",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ListView.separated(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          separatorBuilder: (context, index) => const SizedBox(height: 12),
+          itemCount: snapshot.data!.length,
+          itemBuilder: (context, index) {
+            final report = snapshot.data![index];
+            return _buildReportCard(context, report);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildEnhancedRecordingCard({
+    required DateTime timestamp,
+    required bool isActive,
+    required Duration duration,
+    required VoidCallback onTap,
+  }) {
+    final formattedDate = DateFormat('MMM d, yyyy').format(timestamp);
+    final formattedTime = DateFormat('h:mm a').format(timestamp);
+    final durationText = duration.inSeconds > 0
+        ? '${duration.inMinutes}m ${duration.inSeconds.remainder(60)}s'
+        : 'N/A';
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.1),
+              spreadRadius: 1,
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 8.0),
-          child: Row(
-            children: [
-              Icon(Icons.calendar_today, size: 14, color: Colors.grey[600]),
-              const SizedBox(width: 4),
-              Text(
-                date,
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  color: Colors.grey[600],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isActive 
+                            ? Colors.green.withOpacity(0.1)
+                            : Colors.red.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isActive ? Icons.favorite : Icons.favorite_border,
+                        color: isActive ? Colors.green : Colors.red,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      "Heart Recording",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey[800],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 16),
-              Icon(Icons.access_time, size: 14, color: Colors.grey[600]),
-              const SizedBox(width: 4),
-              Text(
-                time,
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  color: Colors.grey[600],
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isActive
+                        ? Colors.green.withOpacity(0.1)
+                        : Colors.red.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    isActive ? 'Active' : 'Completed',
+                    style: TextStyle(
+                      color: isActive ? Colors.green : Colors.red,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _buildDetailItem(
+                  icon: Icons.calendar_today,
+                  title: 'Date',
+                  value: formattedDate,
+                ),
+                _buildDetailItem(
+                  icon: Icons.access_time,
+                  title: 'Time',
+                  value: formattedTime,
+                ),
+                _buildDetailItem(
+                  icon: Icons.timer,
+                  title: 'Duration',
+                  value: durationText,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (isActive) ...[
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                valueColor: const AlwaysStoppedAnimation<Color>(Colors.green),
+                backgroundColor: Colors.green.withOpacity(0.1),
+                minHeight: 4,
+                borderRadius: BorderRadius.circular(2),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
-  
-  // New method to build report cards
+
+  Widget _buildDetailItem({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return Column(
+      children: [
+        Icon(icon, size: 18, color: Colors.grey[600]),
+        const SizedBox(height: 4),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey[500],
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.black87,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildReportCard(BuildContext context, AiReport report) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 2,
+      margin: EdgeInsets.zero,
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: _getReportColor(report.reportType).withOpacity(0.3),
+          color: _getReportColor(report.reportType).withOpacity(0.2),
           width: 1,
         ),
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: CircleAvatar(
-          backgroundColor: _getReportColor(report.reportType).withOpacity(0.2),
-          foregroundColor: _getReportColor(report.reportType),
-          child: Icon(_getReportIcon(report.reportType)),
-        ),
-        title: Text(
-          _getReportTitle(report.reportType),
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(
-              'Generated on ${DateFormat('MMM d, yyyy').format(report.createdAt)}',
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 12,
-              ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ReportDetailPage(reportId: report.reportId),
             ),
-          ],
-        ),
-        trailing: ElevatedButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ReportDetailPage(reportId: report.reportId),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _getReportColor(report.reportType).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  _getReportIcon(report.reportType),
+                  color: _getReportColor(report.reportType),
+                  size: 24,
+                ),
               ),
-            );
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _getReportColor(report.reportType),
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _getReportTitle(report.reportType),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Generated on ${DateFormat('MMM d, yyyy').format(report.createdAt)}',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: Colors.grey[400],
+              ),
+            ],
           ),
-          child: const Text('See Report'),
         ),
       ),
     );
   }
-  
+
   String _getReportTitle(String reportType) {
     switch (reportType) {
       case 'classification':
@@ -372,7 +473,7 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
         return 'Medical Report';
     }
   }
-  
+
   Color _getReportColor(String reportType) {
     switch (reportType) {
       case 'classification':
@@ -385,7 +486,7 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
         return Colors.blue;
     }
   }
-  
+
   IconData _getReportIcon(String reportType) {
     switch (reportType) {
       case 'classification':
@@ -395,7 +496,7 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
       case 'murmur':
         return Icons.hearing;
       default:
-        return Icons.description;
+        return Icons.article;
     }
   }
 }
