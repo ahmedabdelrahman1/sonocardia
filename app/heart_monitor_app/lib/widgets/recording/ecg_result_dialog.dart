@@ -64,27 +64,7 @@ class EcgResultDialog extends StatelessWidget {
     final lead2Column = columnsUsed['lead2'] ?? 'V5';
     
     return AlertDialog(
-      title: Row(
-        children: [
-          const Text('ECG Analysis Results'),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: _getSeverityColor(overallSeverity),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              overallSeverity,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-            ),
-          ),
-        ],
-      ),
+      title: const Text('ECG Analysis Results'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -268,6 +268,7 @@ Future<void> _generateClassificationReport() async {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: color,
+              foregroundColor: Colors.white,
             ),
             child: const Text('View Report'),
           ),

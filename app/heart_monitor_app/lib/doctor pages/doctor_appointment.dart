@@ -212,40 +212,80 @@ class _DoctorAppointmentPageState extends State<DoctorAppointmentPage> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 10),
                               Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(Icons.calendar_today, size: 18, color: Colors.grey[700]),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    () {
-                                      final dateStr = data['date_booked'] ?? '';
-                                      if (dateStr.isEmpty) return '';
-                                      try {
-                                        final date = DateTime.parse(dateStr);
-                                        final day = DateFormat('EEEE').format(date); // e.g., Monday
-                                        return '$dateStr ($day)';
-                                      } catch (e) {
-                                        return dateStr;
-                                      }
-                                    }(),
-                                    style: GoogleFonts.poppins(fontSize: 15),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  Icon(Icons.access_time, size: 18, color: Colors.grey[700]),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    data['time_booked'] ?? '',
-                                    style: GoogleFonts.poppins(fontSize: 15),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(Icons.calendar_today, size: 18, color: Colors.grey[700]),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            () {
+                                              final dateStr = data['date_booked'] ?? '';
+                                              if (dateStr.isEmpty) return '';
+                                              try {
+                                                final date = DateTime.parse(dateStr);
+                                                final day = DateFormat('EEEE').format(date); // e.g., Monday
+                                                return '$dateStr ($day)';
+                                              } catch (e) {
+                                                return dateStr;
+                                              }
+                                            }(),
+                                            style: GoogleFonts.poppins(fontSize: 15),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          Icon(Icons.access_time, size: 18, color: Colors.grey[700]),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            data['time_booked'] ?? '',
+                                            style: GoogleFonts.poppins(fontSize: 15),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      ElevatedButton.icon(
+                                        icon: const Icon(Icons.info_outline, size: 18),
+                                        label: const Text('Reason Details'),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.blue[50],
+                                          foregroundColor: Colors.blue[900],
+                                          elevation: 0,
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                          minimumSize: const Size(0, 32),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          textStyle: GoogleFonts.poppins(fontSize: 14),
+                                        ),
+                                        onPressed: () {
+                                          showDialog(
+                                            context: context,
+                                            builder: (context) => AlertDialog(
+                                              title: const Text('Reason for Appointment'),
+                                              content: Text(data['reason_of_appointment'] ?? 'No reason provided.'),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () => Navigator.of(context).pop(),
+                                                  child: const Text('Close'),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Reason: ${data['reason_of_appointment'] ?? ''}',
-                                style: GoogleFonts.poppins(fontSize: 15, color: Colors.grey[800]),
-                              ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 16),
                               if (status == 'pending')
                                 Row(
                                   children: [
@@ -260,6 +300,7 @@ class _DoctorAppointmentPageState extends State<DoctorAppointmentPage> {
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.green,
                                           foregroundColor: Colors.white,
+                                          minimumSize: const Size(0, 44),
                                           shape: RoundedRectangleBorder(
                                             borderRadius: BorderRadius.circular(10),
                                           ),
@@ -279,6 +320,7 @@ class _DoctorAppointmentPageState extends State<DoctorAppointmentPage> {
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.red,
                                           foregroundColor: Colors.white,
+                                          minimumSize: const Size(0, 44),
                                           shape: RoundedRectangleBorder(
                                             borderRadius: BorderRadius.circular(10),
                                           ),
@@ -288,10 +330,9 @@ class _DoctorAppointmentPageState extends State<DoctorAppointmentPage> {
                                     ),
                                   ],
                                 ),
-                              // Add delete button for all appointments
                               Row(
                                 children: [
-                                  Expanded(child: Container()),
+                                  const Spacer(),
                                   IconButton(
                                     icon: Icon(Icons.delete, color: Colors.grey[700]),
                                     tooltip: 'Delete Appointment',
