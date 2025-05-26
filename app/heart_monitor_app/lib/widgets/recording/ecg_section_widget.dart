@@ -93,10 +93,10 @@ class EcgSectionWidget extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.upload_file, color: Colors.white),
+                      // const Icon(Icons.upload_file, color: Colors.white),
                       const SizedBox(width: 8),
                       Text(
-                        ecgFilePaths['lead1'] != null ? 'ECG Uploaded ✓' : 'Upload ECG File (CSV)',
+                        ecgFilePaths['lead1'] != null ? 'ECG' : ' ECG ',
                         style: const TextStyle(fontSize: 16, color: Colors.white),
                       ),
                     ],

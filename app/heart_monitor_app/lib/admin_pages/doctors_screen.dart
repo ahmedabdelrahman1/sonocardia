@@ -49,11 +49,62 @@ class _DoctorsScreenState extends State<DoctorsScreen> with SingleTickerProvider
 
   Future<void> _deleteDoctor(BuildContext context, String doctorId) async {
     try {
+      // Delete doctor from users collection
       await FirebaseFirestore.instance
         .collection('users')
+        .doc(doctorId)
+        .delete();
+
+      // Delete doctor from doctors collection
+      await FirebaseFirestore.instance
+        .collection('doctors')
+        .doc(doctorId)
+        .delete();
+
+      // Remove doctor from all patients' assignedDoctor and assignedDoctorId fields
+      final patientsSnapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .where('role', isEqualTo: 'patient')
+        .where('assignedDoctorId', isEqualTo: doctorId)
+        .get();
+      for (var patientDoc in patientsSnapshot.docs) {
+        await patientDoc.reference.update({
+          'assignedDoctor': null,
+          'assignedDoctorId': null,
+        });
+      }
+
+      // Delete all subcollections under the doctor (pendingPatients, acceptedPatients, etc.)
+      final subcollections = ['pendingPatients', 'acceptedPatients'];
+      for (var sub in subcollections) {
+        final subSnap = await FirebaseFirestore.instance
+          .collection('doctors')
           .doc(doctorId)
-          .delete();
-      
+          .collection(sub)
+          .get();
+        for (var doc in subSnap.docs) {
+          await doc.reference.delete();
+        }
+      }
+
+      // Delete all appointments related to this doctor
+      final appointmentsSnapshot = await FirebaseFirestore.instance
+        .collection('appointments')
+        .where('doctor_id', isEqualTo: doctorId)
+        .get();
+      for (var appointmentDoc in appointmentsSnapshot.docs) {
+        await appointmentDoc.reference.delete();
+      }
+
+      // Delete all orders related to this doctor
+      final ordersSnapshot = await FirebaseFirestore.instance
+        .collection('orders')
+        .where('doctor_id', isEqualTo: doctorId)
+        .get();
+      for (var orderDoc in ordersSnapshot.docs) {
+        await orderDoc.reference.delete();
+      }
+
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Doctor deleted successfully')),

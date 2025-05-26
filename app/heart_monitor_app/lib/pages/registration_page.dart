@@ -114,6 +114,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
           'gender': _selectedGender,
           'role': _selectedRole,
           'assignedDoctor': _selectedRole == 'patient'
+              ? (_selectedDoctor != null ? _selectedDoctor!['name'] : null)
+              : null,
+          'assignedDoctorId': _selectedRole == 'patient'
               ? (_selectedDoctor != null ? _selectedDoctor!['id'] : null)
               : null,
           'specialty': _selectedRole == 'doctor'

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
 class PatientsScreen extends StatefulWidget {
   const PatientsScreen({super.key});
@@ -49,11 +50,55 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
 
   Future<void> _deletePatient(BuildContext context, String patientId) async {
     try {
+      // Delete patient from users collection
       await FirebaseFirestore.instance
           .collection('users')
           .doc(patientId)
           .delete();
-      
+
+      // Remove patient from all doctors' pendingPatients and acceptedPatients subcollections
+      final doctorsSnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('role', isEqualTo: 'doctor')
+          .get();
+      for (var doctorDoc in doctorsSnapshot.docs) {
+        final doctorId = doctorDoc.id;
+        // Remove from pendingPatients
+        await FirebaseFirestore.instance
+            .collection('doctors')
+            .doc(doctorId)
+            .collection('pendingPatients')
+            .doc(patientId)
+            .delete()
+            .catchError((_) {});
+        // Remove from acceptedPatients
+        await FirebaseFirestore.instance
+            .collection('doctors')
+            .doc(doctorId)
+            .collection('acceptedPatients')
+            .doc(patientId)
+            .delete()
+            .catchError((_) {});
+      }
+
+      // Delete all appointments related to this patient
+      final appointmentsSnapshot = await FirebaseFirestore.instance
+          .collection('appointments')
+          .where('user_id', isEqualTo: patientId)
+          .get();
+      for (var appointmentDoc in appointmentsSnapshot.docs) {
+        await appointmentDoc.reference.delete();
+      }
+
+      // Delete all orders related to this patient
+      final ordersSnapshot = await FirebaseFirestore.instance
+          .collection('orders')
+          .where('user_id', isEqualTo: patientId)
+          .get();
+      for (var orderDoc in ordersSnapshot.docs) {
+        await orderDoc.reference.delete();
+      }
+
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Patient deleted successfully')),
@@ -75,7 +120,7 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
     final phoneController = TextEditingController(text: currentData['phone']);
     final addressController = TextEditingController(text: currentData['address']);
     
-    String selectedDoctor = currentData['assignedDoctor'] ?? '';
+    String? selectedDoctor = currentData['assignedDoctorId'];
 
     // Fetch available doctors
     final doctorsSnapshot = await FirebaseFirestore.instance
@@ -84,8 +129,17 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
         .get();
 
     final doctors = doctorsSnapshot.docs
-        .map((doc) => doc.data()['name'] as String)
+        .map((doc) => {
+          'id': doc.id.toString(),
+          'name': (doc.data()['name'] as String?) ?? 'Unknown',
+        })
+        .where((doc) => doc['id'] != null && doc['id']!.isNotEmpty)
         .toList();
+
+    // If the assigned doctor is not in the list, set selectedDoctor to null
+    if (!doctors.any((doc) => doc['id'] == selectedDoctor)) {
+      selectedDoctor = null;
+    }
 
     return showDialog(
       context: context,
@@ -124,6 +178,11 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
                       label: 'Phone',
                       icon: Icons.phone,
                       keyboardType: TextInputType.phone,
+                      hintText: 'Enter phone number (e.g., +1234567890)',
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(15),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     _buildTextField(
@@ -146,18 +205,18 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
                           Expanded(
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
-                                value: selectedDoctor.isEmpty ? null : selectedDoctor,
+                                value: doctors.any((doc) => doc['id'] == selectedDoctor) ? selectedDoctor : null,
                                 hint: const Text('Select Doctor'),
                                 isExpanded: true,
-                                items: doctors.map((String doctor) {
+                                items: doctors.map((doctor) {
                                   return DropdownMenuItem<String>(
-                                    value: doctor,
-                                    child: Text(doctor),
+                                    value: doctor['id']!,
+                                    child: Text(doctor['name']!),
                                   );
                                 }).toList(),
                                 onChanged: (String? newValue) {
                                   setState(() {
-                                    selectedDoctor = newValue ?? '';
+                                    selectedDoctor = newValue;
                                   });
                                 },
                               ),
@@ -177,6 +236,13 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
                 ElevatedButton(
                   onPressed: () async {
                     try {
+                      // Get previous assigned doctor ID before update
+                      final prevPatientDoc = await FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(patientId)
+                        .get();
+                      final prevAssignedDoctorId = prevPatientDoc.data()?['assignedDoctorId'];
+
                       await FirebaseFirestore.instance
                           .collection('users')
                           .doc(patientId)
@@ -185,8 +251,37 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
                         'age': int.tryParse(ageController.text.trim()),
                         'phone': phoneController.text.trim(),
                         'address': addressController.text.trim(),
-                        'assignedDoctor': selectedDoctor,
+                        'assignedDoctor': doctors.firstWhere((doc) => doc['id'] == selectedDoctor, orElse: () => {'name': ''})['name'],
+                        'assignedDoctorId': selectedDoctor,
                       });
+
+                      // If assigned doctor changed, update pendingPatients subcollections
+                      if (selectedDoctor != null && selectedDoctor != prevAssignedDoctorId) {
+                        // Remove from previous doctor's pendingPatients
+                        if (prevAssignedDoctorId != null && prevAssignedDoctorId != '') {
+                          await FirebaseFirestore.instance
+                            .collection('doctors')
+                            .doc(prevAssignedDoctorId)
+                            .collection('pendingPatients')
+                            .doc(patientId)
+                            .delete()
+                            .catchError((_) {});
+                        }
+                        // Add to new doctor's pendingPatients
+                        await FirebaseFirestore.instance
+                          .collection('doctors')
+                          .doc(selectedDoctor)
+                          .collection('pendingPatients')
+                          .doc(patientId)
+                          .set({
+                            'name': nameController.text.trim(),
+                            'email': emailController.text.trim(),
+                            'phone': phoneController.text.trim(),
+                            'gender': currentData['gender'] ?? '',
+                            'status': 'pending',
+                            'createdAt': Timestamp.now(),
+                          });
+                      }
 
                       if (context.mounted) {
                         Navigator.pop(context);
@@ -230,6 +325,7 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
     bool enabled = true,
     TextInputType? keyboardType,
     String? hintText,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextField(
       controller: controller,
@@ -247,6 +343,7 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
       ),
       keyboardType: keyboardType,
       enabled: enabled,
+      inputFormatters: inputFormatters,
     );
   }
 
