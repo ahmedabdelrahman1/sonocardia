@@ -324,4 +324,73 @@ Future<void> sendNotificationToPatient(
     },
   );
 }
+Future<void> sendChatNotification({
+  required String recipientId,
+  required String senderName,
+  required String message,
+  required String chatId,
+}) async {
+  // Don't send notification if the recipient is the current user
+  if (recipientId == currentUser?.uid) return;
+  
+  try {
+    // First try users collection
+    DocumentSnapshot userDoc = await _firestore
+        .collection('users')
+        .doc(recipientId)
+        .get();
+    
+    String? playerId;
+    
+    if (userDoc.exists) {
+      playerId = userDoc.data() is Map ? (userDoc.data() as Map)['oneSignalPlayerId'] : null;
+    }
+    
+    // If not found in users, try doctors collection
+    if (playerId == null || playerId.isEmpty) {
+      userDoc = await _firestore
+          .collection('doctors')
+          .doc(recipientId)
+          .get();
+      
+      if (userDoc.exists) {
+        playerId = userDoc.data() is Map ? (userDoc.data() as Map)['oneSignalPlayerId'] : null;
+      }
+    }
+    
+    if (playerId == null || playerId.isEmpty) {
+      print('Recipient has no OneSignal Player ID');
+      return;
+    }
+    
+    await OneSignalNotificationService.sendNotificationToUser(
+      userId: recipientId,
+      title: senderName,
+      body: message,
+      data: {
+        'chatId': chatId,
+        'senderId': currentUser?.uid ?? '',
+        'senderName': senderName,
+        'type': 'chat_message',
+      },
+    );
+  } catch (e) {
+    print('Error sending chat notification: $e');
+  }
+}
+
+// Get user details for notification
+Future<Map<String, dynamic>?> getUserDetails(String userId) async {
+  try {
+    final userDoc = await _firestore
+        .collection('users')
+        .doc(userId)
+        .get();
+    
+    return userDoc.data();
+  } catch (e) {
+    print('Error getting user details: $e');
+    return null;
+  }
+}
 }

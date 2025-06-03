@@ -31,8 +31,13 @@ import 'doctor pages/Doctor_Settings.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; // Add this import
 import 'doctor pages/doctor_appointment.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'services/onesignal_notification_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 
 final logger = Logger();
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,14 +74,123 @@ void main() async {
   );
 }
 
-class HeartMonitorApp extends StatelessWidget {
+class HeartMonitorApp extends StatefulWidget {
   const HeartMonitorApp({super.key});
+
+  @override
+  State<HeartMonitorApp> createState() => _HeartMonitorAppState();
+}
+
+class _HeartMonitorAppState extends State<HeartMonitorApp> with WidgetsBindingObserver {
+  StreamSubscription? _authStateSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _setupOneSignalHandlers();
+    _setupAuthListener();
+    _updateOnlineStatus(true);
+  }
+
+  void _setupAuthListener() {
+    _authStateSubscription = FirebaseAuth.instance.authStateChanges().listen((firebase_auth.User? user) {
+      if (user != null) {
+        // User logged in, save OneSignal player ID
+        OneSignalNotificationService.initializeAndSavePlayerId();
+      }
+    });
+  }
+
+  void _setupOneSignalHandlers() {
+    // Handle notification clicks
+    OneSignal.Notifications.addClickListener((event) {
+      final data = event.notification.additionalData;
+      
+      if (data != null) {
+        final notificationType = data['type'];
+        
+        if (notificationType == 'chat_message') {
+          final chatId = data['chatId'];
+          final senderName = data['senderName'] ?? 'User';
+          final senderId = data['senderId'] ?? '';
+          
+          // Navigate to chat page
+          navigatorKey.currentState?.pushNamed(
+            '/chat',
+            arguments: {
+              'chatId': chatId,
+              'recipientName': senderName,
+              'recipientId': senderId,
+            },
+          );
+        } else if (notificationType == 'new_appointment') {
+          // Navigate to doctor appointments page
+          navigatorKey.currentState?.pushNamed('/doctorAppointments');
+        } else if (notificationType == 'appointment_status_update') {
+          // Navigate to appointments or history page based on user role
+          navigatorKey.currentState?.pushNamed('/history');
+        }
+      }
+    });
+
+    // Handle foreground notifications
+    OneSignal.Notifications.addForegroundWillDisplayListener((event) {
+      // You can customize how notifications appear when app is in foreground
+      // For example, you might want to show a snackbar instead of the notification
+      final data = event.notification.additionalData;
+      
+      if (data != null && data['type'] == 'chat_message') {
+        // You could show a custom in-app notification here
+        // For now, let the notification display normally
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _authStateSubscription?.cancel();
+    _updateOnlineStatus(false);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _updateOnlineStatus(true);
+      // Re-save player ID when app resumes in case it changed
+      if (FirebaseAuth.instance.currentUser != null) {
+        OneSignalNotificationService.initializeAndSavePlayerId();
+      }
+    } else if (state == AppLifecycleState.paused) {
+      _updateOnlineStatus(false);
+    }
+  }
+
+  void _updateOnlineStatus(bool isOnline) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .update({
+          'isOnline': isOnline,
+          'lastSeen': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        logger.e('Error updating online status: $e');
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
 
     return MaterialApp(
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'SONOCARDIA',
       theme: AppThemes.lightTheme(),
@@ -111,12 +225,12 @@ class HeartMonitorApp extends StatelessWidget {
           '/doctorProfile': (context) => const DoctorProfilePage(),
           '/updateAssignedDoctor': (context) =>
               UpdateAssignedDoctorPage(userId: settings.arguments as String),
-          '/chat': (context) {
+                    '/chat': (context) {
             final args = settings.arguments as Map<String, dynamic>;
             return ChatPage(
               chatId: args['chatId'],
               recipientName: args['recipientName'],
-              recipientId: args['recipientId'], // Pass recipientId
+              recipientId: args['recipientId'],
             );
           },
           '/adminDashboard': (context) => const AdminDashboard(),

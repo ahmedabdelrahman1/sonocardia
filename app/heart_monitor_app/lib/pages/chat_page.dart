@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../services/firebase_service.dart';
 
 class ChatPage extends StatelessWidget {
   final String chatId;
@@ -185,23 +186,81 @@ class ChatPage extends StatelessWidget {
             backgroundColor: Colors.blueAccent,
             child: IconButton(
               icon: const Icon(Icons.send, color: Colors.white),
-              onPressed: () {
+              onPressed: () async {
                 if (messageController.text.isNotEmpty) {
-                  FirebaseFirestore.instance
+                  final message = messageController.text;
+                  final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+                  
+                  // Add message to Firestore
+                  await FirebaseFirestore.instance
                       .collection('chats')
                       .doc(chatId)
                       .collection('messages')
                       .add({
-                    'text': messageController.text,
-                    'senderId': FirebaseAuth.instance.currentUser!.uid,
+                    'text': message,
+                    'senderId': currentUserId,
                     'timestamp': FieldValue.serverTimestamp(),
-                    'isRead': false, // Ensure isRead is always set
+                    'isRead': false,
                   });
-
+                  
+                  // Get current user details for notification
+                  String currentUserName = 'User';
+                  
+                  try {
+                    // First try to get from users collection
+                    final userDoc = await FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(currentUserId)
+                        .get();
+                    
+                    if (userDoc.exists) {
+                      currentUserName = userDoc.data()?['name'] ?? 
+                                      userDoc.data()?['username'] ?? 
+                                      'User';
+                    } else {
+                      // If not in users, check doctors collection
+                      final doctorDoc = await FirebaseFirestore.instance
+                          .collection('doctors')
+                          .doc(currentUserId)
+                          .get();
+                      
+                      if (doctorDoc.exists) {
+                        currentUserName = doctorDoc.data()?['name'] ?? 
+                                        doctorDoc.data()?['username'] ?? 
+                                        'Doctor';
+                        // Prefix with Dr. if it's a doctor
+                        if (!currentUserName.startsWith('Dr.')) {
+                          currentUserName = 'Dr. $currentUserName';
+                        }
+                      }
+                    }
+                  } catch (e) {
+                    print('Error getting user details: $e');
+                  }
+                  
+                  // Send notification to recipient
+                  final firebaseService = FirebaseService();
+                  await firebaseService.sendChatNotification(
+                    recipientId: recipientId,
+                    senderName: currentUserName,
+                    message: message,
+                    chatId: chatId,
+                  );
+                  
+                  // Update last message in chat document for chat list
+                  await FirebaseFirestore.instance
+                      .collection('chats')
+                      .doc(chatId)
+                      .update({
+                    'lastMessage': message,
+                    'lastMessageTime': FieldValue.serverTimestamp(),
+                    'lastMessageSenderId': currentUserId,
+                  });
+                  
                   messageController.clear();
                 }
               },
-            ),
+                          ),
           ),
         ],
       ),
