@@ -185,26 +185,27 @@ class _ProfilePageState extends State<ProfilePage> {
                                   : _buildInitialAvatar(),
                               if (profileImageUrl != null && profileImageUrl!.isNotEmpty)
                                 Positioned(
-                                  right: 0,
-                                  bottom: 0,
+                                  right: 2,
+                                  bottom: 2,
                                   child: Container(
+                                    width: 32,
+                                    height: 32,
                                     decoration: BoxDecoration(
                                       color: Colors.white,
                                       shape: BoxShape.circle,
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.black.withOpacity(0.2),
-                                          spreadRadius: 1,
-                                          blurRadius: 3,
-                                          offset: const Offset(0, 2),
+                                          color: Colors.black.withOpacity(0.15),
+                                          blurRadius: 2,
+                                          offset: const Offset(0, 1),
                                         ),
                                       ],
                                     ),
                                     child: IconButton(
                                       icon: const Icon(Icons.delete_outline, color: Color(0xFFFF4C4C)),
                                       onPressed: () => _showRemoveImageDialog(),
-                                      iconSize: 20,
-                                      padding: const EdgeInsets.all(4),
+                                      iconSize: 16,
+                                      padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(),
                                     ),
                                   ),

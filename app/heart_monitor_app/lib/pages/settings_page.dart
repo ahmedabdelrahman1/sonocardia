@@ -11,6 +11,16 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
+    final isDark = themeProvider.isDarkMode;
+
+    final Color backgroundColor = isDark ? const Color(0xFF23272A) : Colors.white;
+    final Color cardColor = isDark ? const Color(0xFF2C2F33) : Colors.white;
+    final Color sectionTitleColor = isDark
+        ? const Color(0xFFB0B3B8) // darker grey for headings in dark mode
+        : const Color(0xFFFF4C4C);
+    final Color iconColor = isDark ? Colors.white : const Color(0xFFFF4C4C);
+    final Color textColor = isDark ? Colors.white : Colors.black87;
+    final Color dividerColor = isDark ? Colors.white12 : Colors.grey[200]!;
 
     return Scaffold(
       appBar: AppBar(
@@ -44,8 +54,14 @@ class SettingsPage extends StatelessWidget {
                   'Profile',
                   Icons.person,
                   () => Navigator.pushNamed(context, '/profile'),
+                  iconColor: iconColor,
+                  textColor: textColor,
+                  cardColor: cardColor,
                 ),
               ],
+              sectionTitleColor,
+              cardColor,
+              dividerColor,
             ),
             const SizedBox(height: 20),
             _buildSection(
@@ -61,8 +77,14 @@ class SettingsPage extends StatelessWidget {
                       SnackBar(content: Text('Coming soon')),
                     );
                   },
+                  iconColor: iconColor,
+                  textColor: textColor,
+                  cardColor: cardColor,
                 ),
               ],
+              sectionTitleColor,
+              cardColor,
+              dividerColor,
             ),
             const SizedBox(height: 20),
             _buildSection(
@@ -84,8 +106,14 @@ class SettingsPage extends StatelessWidget {
                       ],
                     );
                   },
+                  iconColor: iconColor,
+                  textColor: textColor,
+                  cardColor: cardColor,
                 ),
               ],
+              sectionTitleColor,
+              cardColor,
+              dividerColor,
             ),
             const SizedBox(height: 20),
             _buildSection(
@@ -113,9 +141,15 @@ class SettingsPage extends StatelessWidget {
                       (route) => false,
                     );
                   },
+                  iconColor: iconColor,
+                  textColor: textColor,
+                  cardColor: cardColor,
                   color: Colors.red,
                 ),
               ],
+              sectionTitleColor,
+              cardColor,
+              dividerColor,
             ),
           ],
         ),
@@ -123,7 +157,7 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSection(String title, List<Widget> children) {
+  Widget _buildSection(String title, List<Widget> children, Color sectionTitleColor, Color cardColor, Color dividerColor) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -132,19 +166,20 @@ class SettingsPage extends StatelessWidget {
           child: Text(
             title,
             style: GoogleFonts.poppins(
-              fontSize: 18,
+              fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Color(0xFFFF4C4C),
+              color: sectionTitleColor,
+              letterSpacing: 0.5,
             ),
           ),
         ),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: cardColor,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.1),
+                color: dividerColor,
                 spreadRadius: 1,
                 blurRadius: 10,
                 offset: const Offset(0, 2),
@@ -163,13 +198,16 @@ class SettingsPage extends StatelessWidget {
     IconData icon,
     VoidCallback onTap, {
     Color? color,
+    Color? iconColor,
+    Color? textColor,
+    Color? cardColor,
   }) {
     return ListTile(
-      leading: Icon(icon, color: color ?? Color(0xFFFF4C4C)),
+      leading: Icon(icon, color: iconColor ?? color ?? Color(0xFFFF4C4C)),
       title: Text(
         title,
         style: GoogleFonts.poppins(
-          color: color,
+          color: textColor,
           fontWeight: FontWeight.w500,
         ),
       ),
