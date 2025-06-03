@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'onesignal_notification_service.dart';
 
 class FirebaseService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -278,4 +279,49 @@ class FirebaseService {
       }])
     });
   }
+  Future<void> sendNotificationToDoctor(
+  String doctorId, 
+  String patientName, 
+  String date, 
+  String time, 
+  String appointmentId
+) async {
+  await OneSignalNotificationService.sendNotificationToUser(
+    userId: doctorId,
+    title: 'New Appointment Request',
+    body: '$patientName has booked an appointment on $date at $time',
+    data: {
+      'appointmentId': appointmentId,
+      'type': 'new_appointment',
+      'patientName': patientName,
+      'date': date,
+      'time': time,
+    },
+  );
+}
+
+Future<void> sendNotificationToPatient(
+  String patientId,
+  String doctorName,
+  String status,
+  String date,
+  String time,
+  String appointmentId,
+) async {
+  final statusText = status == 'accepted' ? 'accepted' : 'rejected';
+  
+  await OneSignalNotificationService.sendNotificationToUser(
+    userId: patientId,
+    title: 'Appointment ${status == 'accepted' ? 'Accepted' : 'Rejected'}',
+    body: 'Dr. $doctorName has $statusText your appointment for $date at $time',
+    data: {
+      'appointmentId': appointmentId,
+      'type': 'appointment_status_update',
+      'status': status,
+      'doctorName': doctorName,
+      'date': date,
+      'time': time,
+    },
+  );
+}
 }

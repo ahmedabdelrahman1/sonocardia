@@ -9,6 +9,7 @@ import 'forgot_password_page.dart';
 import 'registration_page.dart';
 import 'update_assigned_doctor.dart';
 import 'main_screen.dart';
+import '../services/onesignal_notification_service.dart'; // Add this import
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -109,6 +110,9 @@ class _LoginPageState extends State<LoginPage> {
         // Get role and status with null checks
         final String role = userDoc['role'] ?? 'patient'; // Default to 'patient' if role is null
         final String status = userDoc['status'] ?? 'pending'; // Default to 'pending' if status is null
+
+        // Save OneSignal Player ID
+        await OneSignalNotificationService.initializeAndSavePlayerId();
 
         // Check if the user is a patient and their status is "rejected"
         if (role == 'patient' && status == 'rejected') {
@@ -340,7 +344,7 @@ class _LoginPageState extends State<LoginPage> {
                         color: isHovering ? const Color.fromARGB(255, 255, 241, 241) : Colors.transparent,
                         borderRadius: BorderRadius.circular(15),
                       ),
-                      child: RichText(
+                                            child: RichText(
                         text: TextSpan(
                           text: "Don't have an account? ",
                           style: GoogleFonts.poppins(

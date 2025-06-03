@@ -36,15 +36,15 @@ app = Flask(__name__)
 CORS(app)  # Enable CORS for all routes
 
 # Load the trained XGBoost model
-MODEL_PATH = r"C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\best_xgb_model.json"
-SCALER_PATH = r"C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\models\feature_scaler.joblib"
+MODEL_PATH = r"C:\projects\GP\AI models\models\best_xgb_model.json"
+SCALER_PATH = r"C:\projects\GP\AI models\models\feature_scaler.joblib"
 
 MURMUR_MODEL_PATH = r"C:\Users\Ahmed Abd El Rahman\Desktop\programming\Severity Model\murmur_severity_model_output\final_model\best_model.h5"
 MURMUR_ENCODER_PATH = r"C:\Users\Ahmed Abd El Rahman\Desktop\programming\Severity Model\murmur_severity_model_output\final_model\label_encoders.pkl"
 
 # Add these model paths
-ECG_MODEL_PATH = r"C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\arrhythmia prediction\Better Results\ecg_prediction_model.h5"
-BEAT_TYPE_MAP_PATH = r"C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\arrhythmia prediction\Better Resuls\beat_type_map.json"
+ECG_MODEL_PATH = r"C:\projects\GP\AI models\arrhythmia prediction\Better Results\ecg_prediction_model.h5"
+BEAT_TYPE_MAP_PATH = r"C:\projects\GP\AI models\arrhythmia prediction\Better Resuls\beat_type_map.json"
 
 try:
     model = XGBClassifier()

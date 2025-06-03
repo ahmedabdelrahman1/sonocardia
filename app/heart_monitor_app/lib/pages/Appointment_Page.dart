@@ -3,6 +3,7 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../services/firebase_service.dart';
 
 class AppointmentPage extends StatefulWidget {
   final String doctorName;
@@ -303,7 +304,7 @@ class _AppointmentPageState extends State<AppointmentPage> {
                       ],
                     ),
                     child: ElevatedButton(
-                      onPressed: () async {
+                     onPressed: () async {
                         if (selectedTime != null &&
                             _reasonController.text.isNotEmpty &&
                             assignedDoctorId != null &&
@@ -312,7 +313,9 @@ class _AppointmentPageState extends State<AppointmentPage> {
                             userName != null &&
                             assignedDoctorName != null &&
                             assignedDoctorName!.isNotEmpty) {
+                          
                           final appointmentRef = FirebaseFirestore.instance.collection('appointment').doc();
+                          
                           await appointmentRef.set({
                             'appointment_id': appointmentRef.id,
                             'doctor_id': assignedDoctorId,
@@ -324,11 +327,22 @@ class _AppointmentPageState extends State<AppointmentPage> {
                             'time_booked': selectedTime,
                             'status': 'pending',
                           });
+                          
+                          // Send notification to doctor - INSIDE the if block
+                          await FirebaseService().sendNotificationToDoctor(
+                            assignedDoctorId!,
+                            userName!,
+                            selectedDate.toIso8601String().split('T')[0],
+                            selectedTime!,
+                            appointmentRef.id,
+                          );
+                          
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Appointment booked successfully!'),
                             ),
                           );
+                          
                           Navigator.pop(context);
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(

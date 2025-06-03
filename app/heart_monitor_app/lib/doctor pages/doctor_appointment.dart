@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import '../services/firebase_service.dart';
 
 class DoctorAppointmentPage extends StatefulWidget {
   const DoctorAppointmentPage({Key? key}) : super(key: key);
@@ -296,6 +297,14 @@ class _DoctorAppointmentPageState extends State<DoctorAppointmentPage> {
                                               .collection('appointment')
                                               .doc(data['appointment_id'])
                                               .update({'status': 'accepted'});
+                                               await FirebaseService().sendNotificationToPatient(
+                                                data['user_id'],
+                                                data['doctor_name'],
+                                                'accepted',
+                                                data['date_booked'],
+                                                data['time_booked'],
+                                                data['appointment_id'],
+                                              );
                                         },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.green,
@@ -316,6 +325,14 @@ class _DoctorAppointmentPageState extends State<DoctorAppointmentPage> {
                                               .collection('appointment')
                                               .doc(data['appointment_id'])
                                               .update({'status': 'rejected'});
+                                              await FirebaseService().sendNotificationToPatient(
+                                              data['user_id'],
+                                              data['doctor_name'],
+                                              'rejected',
+                                              data['date_booked'],
+                                              data['time_booked'],
+                                              data['appointment_id'],
+                                            );
                                         },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.red,

@@ -30,6 +30,7 @@ import 'doctor pages/Doctor_Profile.dart';
 import 'doctor pages/Doctor_Settings.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; // Add this import
 import 'doctor pages/doctor_appointment.dart';
+import 'package:onesignal_flutter/onesignal_flutter.dart';
 
 final logger = Logger();
 
@@ -38,7 +39,6 @@ void main() async {
 
   final appLinks = AppLinks();
   appLinks.allUriLinkStream.listen((uri) {
-    // Handle deep link
     logger.i('Deep link received: $uri');
   });
 
@@ -48,19 +48,23 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
 
+    // Initialize OneSignal
+    OneSignal.initialize("605fc837-7d5f-44ec-8aa7-51a01d1d02e0");
+    OneSignal.Notifications.requestPermission(true);
+    
     // Initialize Supabase
     await Supabase.initialize(
-      url: 'https://uvztqucqldeaflmckozx.supabase.co', // Your Supabase URL
-      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV2enRxdWNxbGRlYWZsbWNrb3p4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTY4OTgsImV4cCI6MjA1Nzc5Mjg5OH0.fKD-kOr07BSoRlAfejfBmrh-OxMRLUA0o_VNrgM8F1g', // Your Supabase anon key
+      url: 'https://uvztqucqldeaflmckozx.supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV2enRxdWNxbGRlYWZsbWNrb3p4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDIyMTY4OTgsImV4cCI6MjA1Nzc5Mjg5OH0.fKD-kOr07BSoRlAfejfBmrh-OxMRLUA0o_VNrgM8F1g',
     );
   } catch (e) {
     logger.e('Initialization failed: $e');
   }
 
   runApp(
-    ChangeNotifierProvider(
+      ChangeNotifierProvider(
       create: (_) => ThemeProvider(),
-      child: const HeartMonitorApp(),
+        child: const HeartMonitorApp(),
     ),
   );
 }
@@ -102,7 +106,7 @@ class HeartMonitorApp extends StatelessWidget {
           '/managePatients': (context) => const ManagePatientsPage(),
           '/settings': (context) => const SettingDashboard(),
           '/forgetpass': (context) => ForgotPasswordPage(),
-          '/patientAnalytics': (context) => PatientAnalyticsPage(),
+         // '/patientAnalytics': (context) => PatientAnalyticsPage(),
           '/doctorsPatients': (context) => const DoctorsPatientsPage(),
           '/doctorProfile': (context) => const DoctorProfilePage(),
           '/updateAssignedDoctor': (context) =>
