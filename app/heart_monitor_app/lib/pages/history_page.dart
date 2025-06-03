@@ -88,9 +88,35 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white,
+          labelStyle: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+          ),
+          unselectedLabelStyle: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+          ),
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white.withOpacity(0.7),
           tabs: const [
-            Tab(text: 'Recordings'),
-            Tab(text: 'AI Reports'),
+            Tab(
+              child: Text(
+                'My Recordings',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Tab(
+              child: Text(
+                'My Reports',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -177,7 +203,7 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
                         Icon(Icons.description_outlined, size: 64, color: Colors.grey),
                         SizedBox(height: 16),
                         Text(
-                          "No AI reports available",
+                          "No reports available",
                           style: TextStyle(fontSize: 18, color: Colors.grey),
                         ),
                         SizedBox(height: 8),
