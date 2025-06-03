@@ -9,8 +9,12 @@ class PatientDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? const Color(0xFF2C2F33) : Colors.white;
+    final textColor = isDark ? Colors.white : Colors.black87;
+    final accentColor = Colors.blueAccent;
     return Scaffold(
-      backgroundColor: Colors.grey[100], // Light background for modern look
+      backgroundColor: isDark ? const Color(0xFF23272A) : Colors.grey[100],
       appBar: AppBar(
         title: const Text(
           'Patient Details',
@@ -61,110 +65,161 @@ class PatientDetailsPage extends StatelessWidget {
           final userEmail = userData['email'] ?? 'No email';
           final userAge = (userData['age'] ?? 'Unknown').toString();
           final userGender = userData['gender'] ?? 'Unknown';
-          final userBloodType = userData['bloodType'] ?? 'Unknown';
+          final userBloodType = userData['bloodType'] ?? 'N/A';
           final userPhone = userData['phone'] ?? 'No phone';
-          final userDescription = userData['description'] ?? 'No description';
           final userNotes = userData['notes'] ?? 'No notes';
+          final userPhoto = userData['profileImageUrl'] as String?;
+          final userWeight = userData['weight']?.toString().isNotEmpty == true
+              ? '${userData['weight']} kg'
+              : 'N/A';
+          final userHeight = userData['height']?.toString().isNotEmpty == true
+              ? '${userData['height']} cm'
+              : 'N/A';
+          final userAllergies = userData['allergies']?.toString().isNotEmpty == true ? userData['allergies'].toString() : 'N/A';
+          final userMedications = userData['medications']?.toString().isNotEmpty == true ? userData['medications'].toString() : 'N/A';
+          final userMedicalHistory = userData['medicalHistory']?.toString().isNotEmpty == true ? userData['medicalHistory'].toString() : 'N/A';
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Patient Name and Description
-                _buildSectionHeader("Patient Overview"),
-                _buildNeumorphicCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        userName,
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blueAccent,
+                // Patient Overview with Photo
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionHeader("Patient Overview", accentColor),
+                          Card(
+                            color: cardColor,
+                            elevation: 3,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Text(
+                                userName,
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                  color: accentColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (userPhoto != null && userPhoto.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12, top: 4),
+                        child: CircleAvatar(
+                          radius: 36,
+                          backgroundImage: NetworkImage(userPhoto),
+                          backgroundColor: Colors.grey[200],
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        userDescription,
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey[700],
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-
+                const SizedBox(height: 16),
                 // Patient Information
-                _buildSectionHeader("Patient Information"),
-                _buildNeumorphicCard(
-                  child: Column(
-                    children: [
-                      _buildInfoRow("Age", userAge),
-                      _buildInfoRow("Gender", userGender),
-                      _buildInfoRow("Blood Type", userBloodType),
-                    ],
+                _buildSectionHeader("Patient Information", accentColor),
+                Card(
+                  color: cardColor,
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      children: [
+                        _buildInfoRow("Age", userAge.isNotEmpty ? userAge : 'N/A', accentColor, textColor),
+                        _buildInfoRow("Gender", userGender.isNotEmpty ? userGender : 'N/A', accentColor, textColor),
+                        _buildInfoRow("Blood Type", userBloodType.isNotEmpty ? userBloodType : 'N/A', accentColor, textColor),
+                        _buildInfoRow("Weight", userWeight, accentColor, textColor),
+                        _buildInfoRow("Height", userHeight, accentColor, textColor),
+                      ],
+                    ),
                   ),
                 ),
-
+                const SizedBox(height: 16),
+                // Medical Card
+                _buildSectionHeader("Medical Details", accentColor),
+                Card(
+                  color: cardColor,
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      children: [
+                        _buildInfoRow("Allergies", userAllergies, accentColor, textColor),
+                        _buildInfoRow("Medications", userMedications, accentColor, textColor),
+                        _buildInfoRow("Medical History", userMedicalHistory, accentColor, textColor),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 // Contact Information
-                _buildSectionHeader("Contact Information"),
-                _buildNeumorphicCard(
-                  child: Column(
-                    children: [
-                      _buildInfoRow("Phone", userPhone),
-                      _buildInfoRow("Email", userEmail),
-                    ],
+                _buildSectionHeader("Contact Information", accentColor),
+                Card(
+                  color: cardColor,
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      children: [
+                        _buildInfoRow("Phone", userPhone, accentColor, textColor),
+                        _buildInfoRow("Email", userEmail, accentColor, textColor),
+                      ],
+                    ),
                   ),
                 ),
-
-                // Attached Readings
-                _buildSectionHeader("Attached Readings"),
-                _buildNeumorphicCard(
-                  child: ExpansionTile(
-                    title: const Text(
-                      "View Readings",
+                const SizedBox(height: 16),
+                // Notes
+                _buildSectionHeader("Notes", accentColor),
+                Card(
+                  color: cardColor,
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Text(
+                      userNotes,
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blueAccent,
+                        fontSize: 16,
+                        color: textColor,
                       ),
                     ),
-                    children: [
-                      _buildReadingTile("Reading 1 - 01/01/2025"),
-                      _buildReadingTile("Reading 2 - 05/01/2025"),
-                    ],
                   ),
                 ),
-
-                // Notes
-                _buildSectionHeader("Notes"),
-                _buildNeumorphicCard(
-                  child: Text(
-                    userNotes,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey[700],
-                    ),
-                  ),
-                ),
-
-                // View Analytics Button
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
+                // View Report Analytics Button
                 Center(
-                  child: ElevatedButton(
+                  child: ElevatedButton.icon(
                     onPressed: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => PatientAnalyticsPage(),
+                          builder: (context) => PatientAnalyticsPage(userId: userId),
                         ),
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blueAccent,
+                      backgroundColor: accentColor,
                       padding: const EdgeInsets.symmetric(
                         vertical: 16,
                         horizontal: 32,
@@ -173,10 +228,11 @@ class PatientDetailsPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(15),
                       ),
                       elevation: 5,
-                      shadowColor: Colors.blueAccent.withOpacity(0.3),
+                      shadowColor: accentColor.withOpacity(0.3),
                     ),
-                    child: const Text(
-                      "View Analytics",
+                    icon: const Icon(Icons.analytics, color: Colors.white),
+                    label: const Text(
+                      "View Reports (Analytics)",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -194,85 +250,42 @@ class PatientDetailsPage extends StatelessWidget {
   }
 
   // Helper method to build section headers
-  Widget _buildSectionHeader(String title) {
+  Widget _buildSectionHeader(String title, Color accentColor) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16.0),
+      padding: const EdgeInsets.symmetric(vertical: 12.0),
       child: Text(
         title,
-        style: const TextStyle(
-          fontSize: 22,
+        style: TextStyle(
+          fontSize: 20,
           fontWeight: FontWeight.bold,
-          color: Colors.blueAccent,
+          color: accentColor,
         ),
       ),
     );
   }
 
-  // Helper method to build neumorphic cards
-  Widget _buildNeumorphicCard({required Widget child}) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
-            spreadRadius: 2,
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: child,
-      ),
-    );
-  }
-
   // Helper method to build info rows
-  Widget _buildInfoRow(String label, String value) {
+  Widget _buildInfoRow(String label, String value, Color accentColor, Color textColor) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
         children: [
           Text(
             "$label: ",
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: Colors.blueAccent,
+              color: accentColor,
             ),
           ),
           Text(
-            value,
+            value.isNotEmpty ? value : 'N/A',
             style: TextStyle(
               fontSize: 16,
-              color: Colors.grey[700],
+              color: textColor,
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // Helper method to build reading tiles
-  Widget _buildReadingTile(String title) {
-    return ListTile(
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: Colors.blueAccent,
-        ),
-      ),
-      trailing: IconButton(
-        icon: const Icon(Icons.download, color: Colors.blueAccent),
-        onPressed: () {
-          // Logic to download or share
-        },
       ),
     );
   }
