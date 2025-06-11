@@ -10,36 +10,16 @@ class DoctorsScreen extends StatefulWidget {
   State<DoctorsScreen> createState() => _DoctorsScreenState();
 }
 
-class _DoctorsScreenState extends State<DoctorsScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _searchController;
-  late Animation<double> _searchWidthAnimation;
-  final TextEditingController _searchControllerText = TextEditingController();
+class _DoctorsScreenState extends State<DoctorsScreen> {
   String _searchText = '';
   bool _showSearch = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _searchController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _searchWidthAnimation = Tween<double>(begin: 48, end: 220).animate(CurvedAnimation(
-      parent: _searchController,
-      curve: Curves.easeInOut,
-    ));
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _searchControllerText.dispose();
-    super.dispose();
-  }
 
   void _toggleSearch() {
     setState(() {
       _showSearch = !_showSearch;
+      if (!_showSearch) {
+        _searchText = '';
+      }
     });
   }
 
@@ -69,6 +49,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> with SingleTickerProvider
         .where('role', isEqualTo: 'patient')
         .where('assignedDoctorId', isEqualTo: doctorId)
         .get();
+      
       for (var patientDoc in patientsSnapshot.docs) {
         await patientDoc.reference.update({
           'assignedDoctor': null,
@@ -122,106 +103,102 @@ class _DoctorsScreenState extends State<DoctorsScreen> with SingleTickerProvider
   }
 
   Future<void> _editDoctor(BuildContext context, String doctorId, Map<String, dynamic> currentData) async {
-    final nameController = TextEditingController(text: currentData['name']);
-    final emailController = TextEditingController(text: currentData['email']);
-    final phoneController = TextEditingController(text: currentData['phone']);
-    final specializationController = TextEditingController(text: currentData['specialization']);
-    final experienceController = TextEditingController(text: currentData['experience']?.toString());
-    
-    return showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Edit Doctor'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildTextField(
-                  controller: nameController,
-                  label: 'Name',
-                  icon: Icons.person,
-                ),
-                const SizedBox(height: 16),
-                _buildTextField(
-                  controller: emailController,
-                  label: 'Email',
-                  icon: Icons.email,
-                  enabled: false,
-                ),
-                const SizedBox(height: 16),
-                _buildTextField(
-                  controller: phoneController,
-                  label: 'Phone',
-                  icon: Icons.phone,
-                  keyboardType: TextInputType.phone,
-                ),
-                const SizedBox(height: 16),
-                _buildTextField(
-                  controller: specializationController,
-                  label: 'Specialization',
-                  icon: Icons.medical_services,
-                ),
-                const SizedBox(height: 16),
-                _buildTextField(
-                  controller: experienceController,
-                  label: 'Years of Experience',
-                  icon: Icons.work,
-                  keyboardType: TextInputType.number,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                try {
-                  await FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(doctorId)
-                      .update({
-                    'name': nameController.text.trim(),
-                    'phone': phoneController.text.trim(),
-                    'specialization': specializationController.text.trim(),
-                    'experience': int.tryParse(experienceController.text.trim()),
-                  });
-
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Doctor updated successfully')),
-                    );
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error updating doctor: $e')),
-                    );
-                  }
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF4C4C),
-                foregroundColor: Colors.white,
+  final nameController = TextEditingController(text: currentData['name']);
+  final emailController = TextEditingController(text: currentData['email']);
+  final phoneController = TextEditingController(text: currentData['phone']);
+  final specializationController = TextEditingController(text: currentData['specialization']);
+  final experienceController = TextEditingController(text: currentData['experience']?.toString());
+  
+  await showDialog(
+    context: context,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        title: const Text('Edit Doctor'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildTextField(
+                controller: nameController,
+                label: 'Name',
+                icon: Icons.person,
               ),
-              child: const Text('Save'),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: emailController,
+                label: 'Email',
+                icon: Icons.email,
+                enabled: false,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: phoneController,
+                label: 'Phone',
+                icon: Icons.phone,
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: specializationController,
+                label: 'Specialization',
+                icon: Icons.medical_services,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: experienceController,
+                label: 'Years of Experience',
+                icon: Icons.work,
+                keyboardType: TextInputType.number,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(doctorId)
+                    .update({
+                  'name': nameController.text.trim(),
+                  'phone': phoneController.text.trim(),
+                  'specialization': specializationController.text.trim(),
+                  'experience': int.tryParse(experienceController.text.trim()),
+                });
+
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Doctor updated successfully')),
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error updating doctor: $e')),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF4C4C),
+              foregroundColor: Colors.white,
             ),
-          ],
-        );
-      },
-    ).then((_) {
-      // Clean up controllers
-      nameController.dispose();
-      emailController.dispose();
-      phoneController.dispose();
-      specializationController.dispose();
-      experienceController.dispose();
-    });
-  }
+            child: const Text('Save'),
+          ),
+        ],
+      );
+    },
+  );
+  
+  // DO NOT dispose the controllers here - they will be garbage collected automatically
+  // Disposing them causes the error because widgets might still depend on them
+}
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -248,7 +225,7 @@ class _DoctorsScreenState extends State<DoctorsScreen> with SingleTickerProvider
       keyboardType: keyboardType,
       enabled: enabled,
     );
-    }
+  }
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
@@ -277,23 +254,9 @@ class _DoctorsScreenState extends State<DoctorsScreen> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .where('role', isEqualTo: 'doctor')
-            .snapshots(),
-        builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
-        }
-
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final doctors = snapshot.data?.docs ?? [];
-
-          return Padding(
+      body: Column(
+        children: [
+          Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,152 +271,180 @@ class _DoctorsScreenState extends State<DoctorsScreen> with SingleTickerProvider
                       ),
                     ),
                     const SizedBox(width: 16),
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFF4C4C),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          '${doctors.length}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
+                    StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('users')
+                          .where('role', isEqualTo: 'doctor')
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        final count = snapshot.data?.docs.length ?? 0;
+                        return Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF4C4C),
+                            shape: BoxShape.circle,
                           ),
-                        ),
-                      ),
+                          child: Center(
+                            child: Text(
+                              '$count',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                Center(
-                  child: SearchBarWidget(
-                    onSearchChanged: _onSearchChanged,
-                    searchText: _searchText,
-                    showSearch: _showSearch,
-                    onToggleSearch: _toggleSearch,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: doctors.where((doc) {
-                      if (_searchText.isEmpty) return true;
-                      final data = doc.data() as Map<String, dynamic>;
-                      final name = (data['name'] ?? '').toString().toLowerCase();
-                      final email = (data['email'] ?? '').toString().toLowerCase();
-                      final specialization = (data['specialization'] ?? '').toString().toLowerCase();
-                      return name.contains(_searchText) || 
-                             email.contains(_searchText) || 
-                             specialization.contains(_searchText);
-                    }).length,
-                    itemBuilder: (context, index) {
-                      final filteredDoctors = doctors.where((doc) {
-                        if (_searchText.isEmpty) return true;
-                        final data = doc.data() as Map<String, dynamic>;
-                        final name = (data['name'] ?? '').toString().toLowerCase();
-                        final email = (data['email'] ?? '').toString().toLowerCase();
-                        final specialization = (data['specialization'] ?? '').toString().toLowerCase();
-                        return name.contains(_searchText) || 
-                               email.contains(_searchText) || 
-                               specialization.contains(_searchText);
-                      }).toList();
-                      final doctor = filteredDoctors[index];
-                      final doctorData = doctor.data() as Map<String, dynamic>;
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        elevation: 2,
-                        child: ExpansionTile(
-                          leading: const CircleAvatar(
-                            backgroundColor: Color(0xFFFF4C4C),
-                            child: Icon(Icons.medical_services, color: Colors.white),
-                          ),
-                          title: Text(
-                            doctorData['name'] ?? 'No name',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Text(doctorData['email'] ?? 'No email'),
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildInfoRow('Email', doctorData['email'] ?? 'N/A'),
-                                  _buildInfoRow('Phone', doctorData['phone'] ?? 'N/A'),
-                                  _buildInfoRow('Specialization', doctorData['specialization'] ?? 'N/A'),
-                                  _buildInfoRow('Experience', '${doctorData['experience'] ?? 'N/A'} years'),
-                                  const SizedBox(height: 16),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      ElevatedButton.icon(
-                                        onPressed: () => _editDoctor(context, doctor.id, doctorData),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.blue,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                                        ),
-                                        icon: const Icon(Icons.edit, color: Colors.white),
-                                        label: const Text('Edit'),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      ElevatedButton.icon(
-                                        onPressed: () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (BuildContext context) {
-                                              return AlertDialog(
-                                                title: const Text('Delete Doctor'),
-                                                content: const Text(
-                                                  'Are you sure you want to delete this doctor? This action cannot be undone.'
-                                                ),
-                                                actions: [
-                                                  TextButton(
-                                                    onPressed: () => Navigator.pop(context),
-                                                    child: const Text('Cancel'),
-                                                  ),
-                                                  TextButton(
-                                                    onPressed: () {
-                                                      Navigator.pop(context);
-                                                      _deleteDoctor(context, doctor.id);
-                                                    },
-                                                    style: TextButton.styleFrom(
-                                                      foregroundColor: Colors.red,
-                                                    ),
-                                                    child: const Text('Delete'),
-                                                  ),
-                                                ],
-                                              );
-                                            },
-                                          );
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.red,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                                        ),
-                                        icon: const Icon(Icons.delete, color: Colors.white),
-                                        label: const Text('Delete'),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SearchBarWidget(
+                        onSearchChanged: _onSearchChanged,
+                        searchText: _searchText,
+                        showSearch: _showSearch,
+                        onToggleSearch: _toggleSearch,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          );
-        },
+          ),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .where('role', isEqualTo: 'doctor')
+                  .snapshots(),
+              builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
+                if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}'));
+                }
+
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                final doctors = snapshot.data?.docs ?? [];
+                final filteredDoctors = doctors.where((doc) {
+                  if (_searchText.isEmpty) return true;
+                  final data = doc.data() as Map<String, dynamic>;
+                  final name = (data['name'] ?? '').toString().toLowerCase();
+                  final email = (data['email'] ?? '').toString().toLowerCase();
+                  final specialization = (data['specialization'] ?? '').toString().toLowerCase();
+                  return name.contains(_searchText) || 
+                         email.contains(_searchText) || 
+                         specialization.contains(_searchText);
+                }).toList();
+
+                if (filteredDoctors.isEmpty) {
+                  return const Center(
+                    child: Text('No doctors found'),
+                  );
+                }
+
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: filteredDoctors.length,
+                  itemBuilder: (context, index) {
+                    final doctor = filteredDoctors[index];
+                    final doctorData = doctor.data() as Map<String, dynamic>;
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      elevation: 2,
+                      child: ExpansionTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFFFF4C4C),
+                          child: Icon(Icons.medical_services, color: Colors.white),
+                        ),
+                        title: Text(
+                          doctorData['name'] ?? 'No name',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(doctorData['email'] ?? 'No email'),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildInfoRow('Email', doctorData['email'] ?? 'N/A'),
+                                _buildInfoRow('Phone', doctorData['phone'] ?? 'N/A'),
+                                _buildInfoRow('Specialization', doctorData['specialization'] ?? 'N/A'),
+                                _buildInfoRow('Experience', '${doctorData['experience'] ?? 'N/A'} years'),
+                                const SizedBox(height: 16),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    ElevatedButton.icon(
+                                      onPressed: () => _editDoctor(context, doctor.id, doctorData),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.blue,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                                      ),
+                                      icon: const Icon(Icons.edit, color: Colors.white),
+                                      label: const Text('Edit'),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    ElevatedButton.icon(
+                                      onPressed: () {
+                                        showDialog(
+                                          context: context,
+                                          builder: (BuildContext context) {
+                                            return AlertDialog(
+                                              title: const Text('Delete Doctor'),
+                                              content: const Text(
+                                                'Are you sure you want to delete this doctor? This action cannot be undone.'
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () => Navigator.pop(context),
+                                                  child: const Text('Cancel'),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () {
+                                                    Navigator.pop(context);
+                                                    _deleteDoctor(context, doctor.id);
+                                                  },
+                                                  style: TextButton.styleFrom(
+                                                    foregroundColor: Colors.red,
+                                                  ),
+                                                  child: const Text('Delete'),
+                                                ),
+                                              ],
+                                            );
+                                          },
+                                        );
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                                      ),
+                                      icon: const Icon(Icons.delete, color: Colors.white),
+                                      label: const Text('Delete'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

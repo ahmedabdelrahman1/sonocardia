@@ -11,36 +11,16 @@ class PatientsScreen extends StatefulWidget {
   State<PatientsScreen> createState() => _PatientsScreenState();
 }
 
-class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _searchController;
-  late Animation<double> _searchWidthAnimation;
-  final TextEditingController _searchControllerText = TextEditingController();
+class _PatientsScreenState extends State<PatientsScreen> {
   String _searchText = '';
   bool _showSearch = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _searchController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _searchWidthAnimation = Tween<double>(begin: 48, end: 220).animate(CurvedAnimation(
-      parent: _searchController,
-      curve: Curves.easeInOut,
-    ));
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _searchControllerText.dispose();
-    super.dispose();
-  }
 
   void _toggleSearch() {
     setState(() {
       _showSearch = !_showSearch;
+      if (!_showSearch) {
+        _searchText = '';
+      }
     });
   }
 
@@ -143,7 +123,7 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
       selectedDoctor = null;
     }
 
-    return showDialog(
+    await showDialog(
       context: context,
       builder: (BuildContext context) {
         return StatefulBuilder( // Use StatefulBuilder to update dropdown state
@@ -310,14 +290,8 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
           },
         );
       },
-    ).then((_) {
-      // Clean up controllers
-      nameController.dispose();
-      emailController.dispose();
-      ageController.dispose();
-      phoneController.dispose();
-      addressController.dispose();
-    });
+    );
+    // DO NOT dispose controllers - they will be garbage collected automatically
   }
 
   Widget _buildTextField({
@@ -352,23 +326,9 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .where('role', isEqualTo: 'patient')
-            .snapshots(),
-        builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
-
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final patients = snapshot.data?.docs ?? [];
-
-          return Padding(
+      body: Column(
+        children: [
+          Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -383,156 +343,184 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
                       ),
                     ),
                     const SizedBox(width: 16),
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFF4C4C),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          '${patients.length}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
+                    StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('users')
+                          .where('role', isEqualTo: 'patient')
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        final count = snapshot.data?.docs.length ?? 0;
+                        return Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF4C4C),
+                            shape: BoxShape.circle,
                           ),
-                        ),
-                      ),
+                          child: Center(
+                            child: Text(
+                              '$count',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                Center(
-                  child: SearchBarWidget(
-                    onSearchChanged: _onSearchChanged,
-                    searchText: _searchText,
-                    showSearch: _showSearch,
-                    onToggleSearch: _toggleSearch,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: patients.where((doc) {
-                      if (_searchText.isEmpty) return true;
-                      final data = doc.data() as Map<String, dynamic>;
-                      final name = (data['name'] ?? '').toString().toLowerCase();
-                      final email = (data['email'] ?? '').toString().toLowerCase();
-                      final assignedDoctor = (data['assignedDoctor'] ?? '').toString().toLowerCase();
-                      return name.contains(_searchText) || 
-                             email.contains(_searchText) || 
-                             assignedDoctor.contains(_searchText);
-                    }).length,
-                    itemBuilder: (context, index) {
-                      final filteredPatients = patients.where((doc) {
-                        if (_searchText.isEmpty) return true;
-                        final data = doc.data() as Map<String, dynamic>;
-                        final name = (data['name'] ?? '').toString().toLowerCase();
-                        final email = (data['email'] ?? '').toString().toLowerCase();
-                        final assignedDoctor = (data['assignedDoctor'] ?? '').toString().toLowerCase();
-                        return name.contains(_searchText) || 
-                               email.contains(_searchText) || 
-                               assignedDoctor.contains(_searchText);
-                      }).toList();
-                      final patient = filteredPatients[index];
-                      final patientData = patient.data() as Map<String, dynamic>;
-                      
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        elevation: 2,
-                        child: ExpansionTile(
-                          leading: const CircleAvatar(
-                            backgroundColor: Color(0xFFFF4C4C),
-                            child: Icon(Icons.person, color: Colors.white),
-                          ),
-                          title: Text(
-                            patientData['name'] ?? 'No name',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: Text(patientData['email'] ?? 'No email'),
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildInfoRow('Age', patientData['age']?.toString() ?? 'N/A'),
-                                  _buildInfoRow('Gender', patientData['gender'] ?? 'N/A'),
-                                  _buildInfoRow('Phone', patientData['phone'] ?? 'N/A'),
-                                  _buildInfoRow('Address', patientData['address'] ?? 'N/A'),
-                                  _buildInfoRow('Assigned Doctor', patientData['assignedDoctor'] ?? 'None'),
-                                  _buildInfoRow('Status', ''),
-                                  _buildStatusChip(patientData['status'] ?? 'Pending'),
-                                  const SizedBox(height: 16),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      ElevatedButton.icon(
-                                        onPressed: () => _editPatient(context, patient.id, patientData),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.blue,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                                        ),
-                                        icon: const Icon(Icons.edit, color: Colors.white),
-                                        label: const Text('Edit'),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      ElevatedButton.icon(
-                                        onPressed: () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (BuildContext context) {
-                                              return AlertDialog(
-                                                title: const Text('Delete Patient'),
-                                                content: const Text(
-                                                  'Are you sure you want to delete this patient? This action cannot be undone.'
-                                                ),
-                                                actions: [
-                                                  TextButton(
-                                                    onPressed: () => Navigator.pop(context),
-                                                    child: const Text('Cancel'),
-                                                  ),
-                                                  TextButton(
-                                                    onPressed: () {
-                                                      Navigator.pop(context);
-                                                      _deletePatient(context, patient.id);
-                                                    },
-                                                    style: TextButton.styleFrom(
-                                                      foregroundColor: Colors.red,
-                                                    ),
-                                                    child: const Text('Delete'),
-                                                  ),
-                                                ],
-                                              );
-                                            },
-                                          );
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.red,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                                        ),
-                                        icon: const Icon(Icons.delete, color: Colors.white),
-                                        label: const Text('Delete'),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SearchBarWidget(
+                        onSearchChanged: _onSearchChanged,
+                        searchText: _searchText,
+                        showSearch: _showSearch,
+                        onToggleSearch: _toggleSearch,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          );
-        },
+          ),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .where('role', isEqualTo: 'patient')
+                  .snapshots(),
+              builder: (BuildContext context, AsyncSnapshot<QuerySnapshot> snapshot) {
+                if (snapshot.hasError) {
+                  return Center(child: Text('Error: ${snapshot.error}'));
+                }
+
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                final patients = snapshot.data?.docs ?? [];
+                final filteredPatients = patients.where((doc) {
+                  if (_searchText.isEmpty) return true;
+                  final data = doc.data() as Map<String, dynamic>;
+                  final name = (data['name'] ?? '').toString().toLowerCase();
+                  final email = (data['email'] ?? '').toString().toLowerCase();
+                  final assignedDoctor = (data['assignedDoctor'] ?? '').toString().toLowerCase();
+                  return name.contains(_searchText) || 
+                         email.contains(_searchText) || 
+                         assignedDoctor.contains(_searchText);
+                }).toList();
+
+                if (filteredPatients.isEmpty) {
+                  return const Center(
+                    child: Text('No patients found'),
+                  );
+                }
+
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: filteredPatients.length,
+                  itemBuilder: (context, index) {
+                    final patient = filteredPatients[index];
+                    final patientData = patient.data() as Map<String, dynamic>;
+                    
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      elevation: 2,
+                      child: ExpansionTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFFFF4C4C),
+                          child: Icon(Icons.person, color: Colors.white),
+                        ),
+                        title: Text(
+                          patientData['name'] ?? 'No name',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(patientData['email'] ?? 'No email'),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildInfoRow('Age', patientData['age']?.toString() ?? 'N/A'),
+                                _buildInfoRow('Gender', patientData['gender'] ?? 'N/A'),
+                                _buildInfoRow('Phone', patientData['phone'] ?? 'N/A'),
+                                _buildInfoRow('Address', patientData['address'] ?? 'N/A'),
+                                _buildInfoRow('Assigned Doctor', patientData['assignedDoctor'] ?? 'None'),
+                                _buildInfoRow('Status', ''),
+                                _buildStatusChip(patientData['status'] ?? 'Pending'),
+                                const SizedBox(height: 16),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                                                        ElevatedButton.icon(
+                                      onPressed: () => _editPatient(context, patient.id, patientData),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.blue,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                                      ),
+                                      icon: const Icon(Icons.edit, color: Colors.white),
+                                      label: const Text('Edit'),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    ElevatedButton.icon(
+                                      onPressed: () {
+                                        showDialog(
+                                          context: context,
+                                          builder: (BuildContext context) {
+                                            return AlertDialog(
+                                              title: const Text('Delete Patient'),
+                                              content: const Text(
+                                                'Are you sure you want to delete this patient? This action cannot be undone.'
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () => Navigator.pop(context),
+                                                  child: const Text('Cancel'),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () {
+                                                    Navigator.pop(context);
+                                                    _deletePatient(context, patient.id);
+                                                  },
+                                                  style: TextButton.styleFrom(
+                                                    foregroundColor: Colors.red,
+                                                  ),
+                                                  child: const Text('Delete'),
+                                                ),
+                                              ],
+                                            );
+                                          },
+                                        );
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                                      ),
+                                      icon: const Icon(Icons.delete, color: Colors.white),
+                                      label: const Text('Delete'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -568,7 +556,6 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
         chipColor = Colors.green;
         break;
       case 'refused':
-
         chipColor = Colors.red;
         break;
       case 'pending':
