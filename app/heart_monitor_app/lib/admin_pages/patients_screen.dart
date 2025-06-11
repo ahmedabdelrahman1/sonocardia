@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
+import '../widgets/search_bar_widget.dart';
 
 class PatientsScreen extends StatefulWidget {
   const PatientsScreen({super.key});
@@ -39,12 +40,13 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
 
   void _toggleSearch() {
     setState(() {
-      if (_showSearch) {
-        _searchController.reverse();
-      } else {
-        _searchController.forward();
-      }
       _showSearch = !_showSearch;
+    });
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {
+      _searchText = value.trim().toLowerCase();
     });
   }
 
@@ -366,17 +368,6 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
 
           final patients = snapshot.data?.docs ?? [];
 
-          // Filter patients by search text
-          final filteredPatients = _searchText.isEmpty
-              ? patients
-              : patients.where((doc) {
-                  final data = doc.data() as Map<String, dynamic>;
-                  final name = (data['name'] ?? '').toString().toLowerCase();
-                  final email = (data['email'] ?? '').toString().toLowerCase();
-                  final assignedDoctor = (data['assignedDoctor'] ?? '').toString().toLowerCase();
-                  return name.contains(_searchText) || email.contains(_searchText) || assignedDoctor.contains(_searchText);
-                }).toList();
-
           return Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -414,72 +405,37 @@ class _PatientsScreenState extends State<PatientsScreen> with SingleTickerProvid
                 ),
                 const SizedBox(height: 16),
                 Center(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 350),
-                    transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
-                    child: !_showSearch
-                        ? Container(
-                            key: const ValueKey('search_icon'),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Color(0xFFFF4C4C), width: 2),
-                            ),
-                            child: IconButton(
-                              icon: const Icon(Icons.search, color: Color(0xFFFF4C4C), size: 32),
-                              onPressed: _toggleSearch,
-                              splashRadius: 28,
-                            ),
-                          )
-                        : Container(
-                            key: const ValueKey('search_bar'),
-                            width: 350,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              children: [
-                                const SizedBox(width: 8),
-                                const Icon(Icons.search, color: Color(0xFFFF4C4C)),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: TextField(
-                                    controller: _searchControllerText,
-                                    autofocus: true,
-                                    decoration: const InputDecoration(
-                                      hintText: 'Search...',
-                                      border: InputBorder.none,
-                                      contentPadding: EdgeInsets.symmetric(horizontal: 8),
-                                    ),
-                                    onChanged: (value) {
-                                      setState(() {
-                                        _searchText = value.trim().toLowerCase();
-                                      });
-                                    },
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.close, color: Color(0xFFFF4C4C)),
-                                  onPressed: _toggleSearch,
-                                ),
-                              ],
-                            ),
-                          ),
+                  child: SearchBarWidget(
+                    onSearchChanged: _onSearchChanged,
+                    searchText: _searchText,
+                    showSearch: _showSearch,
+                    onToggleSearch: _toggleSearch,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Expanded(
                   child: ListView.builder(
-                    itemCount: filteredPatients.length,
+                    itemCount: patients.where((doc) {
+                      if (_searchText.isEmpty) return true;
+                      final data = doc.data() as Map<String, dynamic>;
+                      final name = (data['name'] ?? '').toString().toLowerCase();
+                      final email = (data['email'] ?? '').toString().toLowerCase();
+                      final assignedDoctor = (data['assignedDoctor'] ?? '').toString().toLowerCase();
+                      return name.contains(_searchText) || 
+                             email.contains(_searchText) || 
+                             assignedDoctor.contains(_searchText);
+                    }).length,
                     itemBuilder: (context, index) {
+                      final filteredPatients = patients.where((doc) {
+                        if (_searchText.isEmpty) return true;
+                        final data = doc.data() as Map<String, dynamic>;
+                        final name = (data['name'] ?? '').toString().toLowerCase();
+                        final email = (data['email'] ?? '').toString().toLowerCase();
+                        final assignedDoctor = (data['assignedDoctor'] ?? '').toString().toLowerCase();
+                        return name.contains(_searchText) || 
+                               email.contains(_searchText) || 
+                               assignedDoctor.contains(_searchText);
+                      }).toList();
                       final patient = filteredPatients[index];
                       final patientData = patient.data() as Map<String, dynamic>;
                       

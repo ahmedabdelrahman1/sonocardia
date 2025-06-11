@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/search_bar_widget.dart';
 
 class OrdersManagement extends StatefulWidget {
   const OrdersManagement({super.key});
@@ -39,12 +40,13 @@ class _OrdersManagementState extends State<OrdersManagement> with SingleTickerPr
 
   void _toggleSearch() {
     setState(() {
-      if (_showSearch) {
-        _searchController.reverse();
-      } else {
-        _searchController.forward();
-      }
       _showSearch = !_showSearch;
+    });
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {
+      _searchText = value.trim().toLowerCase();
     });
   }
 
@@ -177,50 +179,11 @@ class _OrdersManagementState extends State<OrdersManagement> with SingleTickerPr
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
             child: Row(
               children: [
-                AnimatedBuilder(
-                  animation: _searchWidthAnimation,
-                  builder: (context, child) {
-                    return Container(
-                      width: _searchWidthAnimation.value,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.search, color: Color(0xFFFF4C4C)),
-                            onPressed: _toggleSearch,
-                          ),
-                          if (_showSearch)
-                            Expanded(
-                              child: TextField(
-                                controller: _searchControllerText,
-                                autofocus: true,
-                                decoration: const InputDecoration(
-                                  hintText: 'Search...',
-                                  border: InputBorder.none,
-                                  contentPadding: EdgeInsets.symmetric(horizontal: 8),
-                                ),
-                                onChanged: (value) {
-                                  setState(() {
-                                    _searchText = value.trim().toLowerCase();
-                                  });
-                                },
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
+                SearchBarWidget(
+                  onSearchChanged: _onSearchChanged,
+                  searchText: _searchText,
+                  showSearch: _showSearch,
+                  onToggleSearch: _toggleSearch,
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
