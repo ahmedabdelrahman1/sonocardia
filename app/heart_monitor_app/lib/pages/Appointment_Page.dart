@@ -25,6 +25,7 @@ class _AppointmentPageState extends State<AppointmentPage> {
   DateTime selectedDate = DateTime.now();
   String? selectedTime;
   final TextEditingController _reasonController = TextEditingController();
+  Map<String, bool> availableTimeSlots = {};
 
   CalendarFormat _calendarFormat = CalendarFormat.month;
   DateTime _focusedDay = DateTime.now();
@@ -39,6 +40,7 @@ class _AppointmentPageState extends State<AppointmentPage> {
   void initState() {
     super.initState();
     _fetchAssignedDoctorAndNames();
+    _checkAvailableTimeSlots();
   }
 
   Future<void> _fetchAssignedDoctorAndNames() async {
@@ -69,6 +71,45 @@ class _AppointmentPageState extends State<AppointmentPage> {
         _loadingDoctor = false;
       });
     }
+  }
+
+  Future<void> _checkAvailableTimeSlots() async {
+    if (assignedDoctorId == null) return;
+
+    final timeSlots = [
+      '09:00 AM',
+      '10:00 AM',
+      '11:00 AM',
+      '02:00 PM',
+      '03:00 PM',
+      '04:00 PM',
+    ];
+
+    // Initialize all slots as available
+    for (var slot in timeSlots) {
+      availableTimeSlots[slot] = true;
+    }
+
+    // Query appointments for the selected date
+    final appointmentsSnapshot = await FirebaseFirestore.instance
+        .collection('appointment')
+        .where('doctor_id', isEqualTo: assignedDoctorId)
+        .where('date_booked', isEqualTo: selectedDate.toIso8601String().split('T')[0])
+        .get();
+
+    // Check each appointment
+    for (var doc in appointmentsSnapshot.docs) {
+      final appointmentData = doc.data();
+      final time = appointmentData['time_booked'] as String;
+      final status = appointmentData['status'] as String;
+
+      // If appointment is accepted, mark the time slot as unavailable
+      if (status == 'accepted') {
+        availableTimeSlots[time] = false;
+      }
+    }
+
+    setState(() {});
   }
 
   @override
@@ -191,12 +232,7 @@ class _AppointmentPageState extends State<AppointmentPage> {
                               shape: BoxShape.circle,
                             ),
                           ),
-                          onDaySelected: (selectedDay, focusedDay) {
-                            setState(() {
-                              selectedDate = selectedDay;
-                              _focusedDay = focusedDay;
-                            });
-                          },
+                          onDaySelected: _onDateSelected,
                           onFormatChanged: (format) {
                             setState(() {
                               _calendarFormat = format;
@@ -404,23 +440,37 @@ class _AppointmentPageState extends State<AppointmentPage> {
 
   Widget _buildTimeSlot(String time) {
     final isSelected = selectedTime == time;
+    final isAvailable = availableTimeSlots[time] ?? true;
+
     return InkWell(
-      onTap: () {
+      onTap: isAvailable ? () {
         setState(() {
           selectedTime = time;
         });
-      },
+      } : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? Color(0xFF1A6A83) : Colors.white,
-          border: Border.all(color: Color(0xFF1A6A83)),
+          color: !isAvailable 
+              ? Colors.grey[300] 
+              : isSelected 
+                  ? Color(0xFF1A6A83) 
+                  : Colors.white,
+          border: Border.all(
+            color: !isAvailable 
+                ? Colors.grey[400]! 
+                : Color(0xFF1A6A83)
+          ),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
           time,
           style: TextStyle(
-            color: isSelected ? Colors.white : Color(0xFF1A6A83),
+            color: !isAvailable 
+                ? Colors.grey[600] 
+                : isSelected 
+                    ? Colors.white 
+                    : Color(0xFF1A6A83),
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
             fontSize: 14,
@@ -428,5 +478,15 @@ class _AppointmentPageState extends State<AppointmentPage> {
         ),
       ),
     );
+  }
+
+  // Add this method to check availability when date changes
+  Future<void> _onDateSelected(DateTime selectedDay, DateTime focusedDay) async {
+    setState(() {
+      selectedDate = selectedDay;
+      _focusedDay = focusedDay;
+      selectedTime = null; // Reset selected time when date changes
+    });
+    await _checkAvailableTimeSlots();
   }
 } 
