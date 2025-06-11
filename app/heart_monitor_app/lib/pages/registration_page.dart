@@ -33,6 +33,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
   bool _isLoading = false; // To show loading indicator
   bool isHovering = false;
 
+  // Add these new variables
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  String _passwordStrength = '';
+  Color _passwordStrengthColor = Colors.grey;
+  double _passwordStrengthValue = 0.0;
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +70,101 @@ class _RegistrationPageState extends State<RegistrationPage> {
         SnackBar(content: Text('Error fetching doctors: $e')),
       );
     }
+  }
+
+  // Add this method to check password strength
+  void _checkPasswordStrength(String password) {
+    if (password.isEmpty) {
+      setState(() {
+        _passwordStrength = '';
+        _passwordStrengthColor = Colors.grey;
+        _passwordStrengthValue = 0.0;
+      });
+      return;
+    }
+
+    int strength = 0;
+    if (password.length >= 8) strength++;
+    if (password.contains(RegExp(r'[A-Z]'))) strength++;
+    if (password.contains(RegExp(r'[a-z]'))) strength++;
+    if (password.contains(RegExp(r'[0-9]'))) strength++;
+    if (password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) strength++;
+
+    setState(() {
+      switch (strength) {
+        case 0:
+        case 1:
+          _passwordStrength = 'Very Weak';
+          _passwordStrengthColor = Colors.red;
+          _passwordStrengthValue = 0.2;
+          break;
+        case 2:
+          _passwordStrength = 'Weak';
+          _passwordStrengthColor = Colors.orange;
+          _passwordStrengthValue = 0.4;
+          break;
+        case 3:
+          _passwordStrength = 'Medium';
+          _passwordStrengthColor = Colors.yellow[700]!;
+          _passwordStrengthValue = 0.6;
+          break;
+        case 4:
+          _passwordStrength = 'Strong';
+          _passwordStrengthColor = Colors.lightGreen;
+          _passwordStrengthValue = 0.8;
+          break;
+        case 5:
+          _passwordStrength = 'Very Strong';
+          _passwordStrengthColor = Colors.green;
+          _passwordStrengthValue = 1.0;
+          break;
+      }
+    });
+  }
+
+  // Add this method for showing error alerts
+  void _showErrorAlert(String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.error_outline, color: Colors.red[700]),
+              const SizedBox(width: 8),
+              Text(
+                'Error',
+                style: GoogleFonts.poppins(
+                  color: Colors.red[700],
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            message,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+            ),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'OK',
+                style: GoogleFonts.poppins(
+                  color: const Color(0xFFFF4C4C),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _register() async {
@@ -272,7 +374,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
               TextFormField(
                 controller: _phoneController,
                 decoration: InputDecoration(
-                  labelText: 'Phone Number',
+                  labelText: 'Phone Number (Egypt)',
                   floatingLabelBehavior: FloatingLabelBehavior.never,
                   labelStyle: GoogleFonts.poppins(
                     color: Colors.grey[700],
@@ -284,12 +386,53 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     borderSide: BorderSide.none,
                   ),
                   prefixIcon: const Icon(Icons.phone, color: Color(0xFFFF4C4C)),
+                  prefixText: '+20 ',
+                  helperText: 'Enter your 11-digit Egyptian mobile number',
+                  helperStyle: GoogleFonts.poppins(
+                    color: Colors.grey[600],
+                    fontSize: 12,
+                  ),
                 ),
                 keyboardType: TextInputType.phone,
+                onChanged: (value) {
+                  // Remove any non-digit characters
+                  String cleanNumber = value.replaceAll(RegExp(r'[^\d]'), '');
+                  
+                  // If number starts with 0, remove it
+                  if (cleanNumber.startsWith('0')) {
+                    cleanNumber = cleanNumber.substring(1);
+                    _phoneController.text = cleanNumber;
+                    _phoneController.selection = TextSelection.fromPosition(
+                      TextPosition(offset: cleanNumber.length),
+                    );
+                  }
+                },
                 validator: (value) {
                   if (value == null || value.isEmpty) {
+                    _showErrorAlert('Please enter your phone number');
                     return 'Please enter your phone number';
                   }
+
+                  // Remove any non-digit characters
+                  String cleanNumber = value.replaceAll(RegExp(r'[^\d]'), '');
+                  
+                  // If number starts with 0, remove it
+                  if (cleanNumber.startsWith('0')) {
+                    cleanNumber = cleanNumber.substring(1);
+                  }
+
+                  // Check if it's a valid Egyptian mobile number
+                  if (!RegExp(r'^1[0125][0-9]{8}$').hasMatch(cleanNumber)) {
+                    String errorMessage = 'Please enter a valid Egyptian phone number.\n\n'
+                        'Valid formats:\n'
+                        '• 10XXXXXXXX\n'
+                        '• 11XXXXXXXX\n'
+                        '• 12XXXXXXXX\n'
+                        '• 15XXXXXXXX';
+                    _showErrorAlert(errorMessage);
+                    return 'Invalid phone number format';
+                  }
+
                   return null;
                 },
               ),
@@ -312,11 +455,52 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   ),
                   prefixIcon: const Icon(Icons.calendar_today,
                       color: Color(0xFFFF4C4C)),
+                  helperText: 'Age must be between 15 and 99 years',
+                  helperStyle: GoogleFonts.poppins(
+                    color: Colors.grey[600],
+                    fontSize: 12,
+                  ),
                 ),
                 keyboardType: TextInputType.number,
+                onChanged: (value) {
+                  // Only allow numbers
+                  if (value.isNotEmpty) {
+                    String cleanValue = value.replaceAll(RegExp(r'[^\d]'), '');
+                    if (cleanValue != value) {
+                      _ageController.text = cleanValue;
+                      _ageController.selection = TextSelection.fromPosition(
+                        TextPosition(offset: cleanValue.length),
+                      );
+                    }
+                  }
+                },
                 validator: (value) {
                   if (value == null || value.isEmpty) {
+                    _showErrorAlert('Please enter your age');
                     return 'Please enter your age';
+                  }
+                  try {
+                    int age = int.parse(value);
+                    if (age < 15) {
+                      _showErrorAlert(
+                        'Age must be at least 15 years.\n\n'
+                        'This is required for medical registration.'
+                      );
+                      return 'Age must be at least 15 years';
+                    }
+                    if (age > 99) {
+                      _showErrorAlert(
+                        'Age cannot be more than 99 years.\n\n'
+                        'Please enter a valid age.'
+                      );
+                      return 'Age cannot be more than 99 years';
+                    }
+                  } catch (e) {
+                    _showErrorAlert(
+                      'Please enter a valid number for your age.\n\n'
+                      'Only numbers are allowed.'
+                    );
+                    return 'Please enter a valid number';
                   }
                   return null;
                 },
@@ -591,7 +775,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
               // Password Field
               TextFormField(
                 controller: _passwordController,
-                obscureText: true,
+                obscureText: _obscurePassword,
+                onChanged: _checkPasswordStrength,
                 decoration: InputDecoration(
                   labelText: 'Password',
                   floatingLabelBehavior: FloatingLabelBehavior.never,
@@ -605,22 +790,82 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     borderSide: BorderSide.none,
                   ),
                   prefixIcon: const Icon(Icons.lock, color: Color(0xFFFF4C4C)),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                      color: Colors.grey[600],
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                  ),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter a password';
                   }
-                  if (value.length < 6) {
-                    return 'Password must be at least 6 characters';
+                  if (value.length < 8) {
+                    return 'Password must be at least 8 characters';
+                  }
+                  if (!value.contains(RegExp(r'[A-Z]'))) {
+                    return 'Password must contain at least one uppercase letter';
+                  }
+                  if (!value.contains(RegExp(r'[a-z]'))) {
+                    return 'Password must contain at least one lowercase letter';
+                  }
+                  if (!value.contains(RegExp(r'[0-9]'))) {
+                    return 'Password must contain at least one number';
+                  }
+                  if (!value.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+                    return 'Password must contain at least one special character';
                   }
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              // Password Strength Indicator
+              if (_passwordController.text.isNotEmpty) ...[
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Password Strength: $_passwordStrength',
+                      style: GoogleFonts.poppins(
+                        color: _passwordStrengthColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: _passwordStrengthValue,
+                      backgroundColor: Colors.grey[200],
+                      valueColor: AlwaysStoppedAnimation<Color>(_passwordStrengthColor),
+                      minHeight: 4,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Password must contain:\n'
+                      '• At least 8 characters\n'
+                      '• At least one uppercase letter\n'
+                      '• At least one lowercase letter\n'
+                      '• At least one number\n'
+                      '• At least one special character',
+                      style: GoogleFonts.poppins(
+                        color: Colors.grey[600],
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
               // Confirm Password Field
               TextFormField(
                 controller: _confirmPasswordController,
-                obscureText: true,
+                obscureText: _obscureConfirmPassword,
                 decoration: InputDecoration(
                   labelText: 'Confirm Password',
                   floatingLabelBehavior: FloatingLabelBehavior.never,
@@ -633,10 +878,23 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
                   ),
-                  prefixIcon:
-                      const Icon(Icons.lock_outline, color: Color(0xFFFF4C4C)),
+                  prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFFFF4C4C)),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                      color: Colors.grey[600],
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscureConfirmPassword = !_obscureConfirmPassword;
+                      });
+                    },
+                  ),
                 ),
                 validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please confirm your password';
+                  }
                   if (value != _passwordController.text) {
                     return 'Passwords do not match';
                   }

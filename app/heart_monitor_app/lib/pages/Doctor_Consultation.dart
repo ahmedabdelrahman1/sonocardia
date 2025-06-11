@@ -306,10 +306,20 @@ class _DoctorConsultationPageState extends State<DoctorConsultationPage> {
                       padding: const EdgeInsets.all(16.0),
                       child: Column(
                         children: [
-                          const CircleAvatar(
+                          CircleAvatar(
                             radius: 50,
-                            backgroundImage: AssetImage(
-                                'assets/images/doctor1.jpg'), // Replace with actual doctor image
+                            backgroundColor: const Color(0xFF1A6A83),
+                            child: Text(
+                              doctorInfo?['name'] != null 
+                                  ? doctorInfo!['name'][0].toUpperCase()
+                                  : '?',
+                              style: const TextStyle(
+                                fontSize: 40,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 16),
                           Text(
