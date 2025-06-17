@@ -89,6 +89,7 @@ flutter:
     - assets/images/heart_monitor3.jpg
     - assets/images/doctor1.jpg
     - assets/images/logo_project.png
+    - assets/images/ecg_placement.png
 
 
 flutter_launcher_icons:

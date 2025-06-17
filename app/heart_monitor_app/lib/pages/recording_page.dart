@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../controller/recording_controller.dart';
 import '../controller/classification_controller.dart';
@@ -62,10 +63,19 @@ class _RecordingPageState extends State<RecordingPage> {
   String? currentValve;
   String? currentlyPlayingAudio;
   List<String>? ecgColumnNames;
+  bool _isFirstLoad = true;
     @override
   void initState() {
     super.initState();
     _setupAudioPlayer();
+    
+    // Show ECG placement dialog on first load
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (_isFirstLoad) {
+        _showEcgPlacementDialog();
+        _isFirstLoad = false;
+      }
+    });
   }
   
   void _setupAudioPlayer() {
@@ -658,6 +668,12 @@ Future<void> _generateClassificationReport() async {
         backgroundColor: Colors.redAccent,
         elevation: 0,
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.info, color: Colors.white),
+            onPressed: _showEcgPlacementDialog,
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -909,5 +925,47 @@ Future<void> _generateClassificationReport() async {
   void dispose() {
     _recordingController.audioService.player.dispose();
     super.dispose();
+  }
+
+  // New method to show ECG placement dialog
+  void _showEcgPlacementDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('ECG Lead Placement Guide'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'images/ecg_placement.png', // Changed path: Assuming assets/ is declared in pubspec.yaml
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'It is recommended to snap the sensor pads on the leads before application to the body. The closer to the heart the pads are, the better the measurement. The cables are color-coded to help identify proper placement.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14),
+              ),
+              const SizedBox(height: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text('Red: RA (Right Arm)', style: TextStyle(fontSize: 12)),
+                  Text('Yellow: LA (Left Arm)', style: TextStyle(fontSize: 12)),
+                  Text('Green: RL (Right Leg)', style: TextStyle(fontSize: 12)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Got It'),
+          ),
+        ],
+      ),
+    );
   }
 }
