@@ -51,6 +51,9 @@ class ClassificationController {
         prediction['confidence'] = 0.0;
       }
     }
+    
+    // Initialize doctor approval status to false
+    result['doctor_approved'] = false;
   }
   
   /// Get a human-readable label for a classification result
@@ -98,7 +101,29 @@ class ClassificationController {
     
     return 0.0;
   }
-   Future<String?> generateClassificationReport(Map<String, dynamic> classificationResults) async {
+  
+  /// Update doctor approval status for classification results
+  Future<bool> updateDoctorApproval(String audioUrl, bool approved) async {
+    try {
+      await _firebaseService.updateClassificationApproval(audioUrl, approved);
+      return true;
+    } catch (e) {
+      print('Error updating classification approval: $e');
+      return false;
+    }
+  }
+  
+  /// Get doctor approval status for classification results
+  Future<bool> getDoctorApprovalStatus(String audioUrl) async {
+    try {
+      return await _firebaseService.getClassificationApprovalStatus(audioUrl);
+    } catch (e) {
+      print('Error getting classification approval status: $e');
+      return false;
+    }
+  }
+  
+  Future<String?> generateClassificationReport(Map<String, dynamic> classificationResults) async {
     try {
       // Get current user
       final user = _firebaseService.currentUser;

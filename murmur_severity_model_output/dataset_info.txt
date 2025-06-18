@@ -1,0 +1,64 @@
+Total patients: 534
+Total samples (including augmentation): 534
+Feature shape: (534, 200, 116)
+
+SIMPLIFIED MURMUR LOCATION CATEGORIES
+====================================
+To reduce overfitting and improve generalization, murmur locations have been simplified:
+  - 'Multiple_valves': 3 or more valves involved
+  - 'Left_heart': AV+MV combinations
+  - 'Right_heart': PV+TV combinations
+  - 'AV_with_right': AV with either PV or TV
+  - 'MV_with_right': MV with either PV or TV
+  - Single valves remain unchanged (AV, MV, PV, TV)
+  - 'Other_combination': Any other combination not covered above
+
+Murmur_locations classes:
+  Multiple_valves: 291 samples
+  Left_heart: 57 samples
+  MV: 48 samples
+  MV_with_right: 39 samples
+  TV: 30 samples
+  Right_heart: 24 samples
+  AV_with_right: 21 samples
+  PV: 18 samples
+  AV: 6 samples
+Total classes: 9
+
+Systolic_murmur_timing classes:
+  Holosystolic: 300 samples
+  Early-systolic: 177 samples
+  Mid-systolic: 51 samples
+  Late-systolic: 3 samples
+  Unknown: 3 samples
+Total classes: 5
+
+Systolic_murmur_shape classes:
+  Plateau: 333 samples
+  Decrescendo: 102 samples
+  Diamond: 90 samples
+  Crescendo: 6 samples
+  Unknown: 3 samples
+Total classes: 5
+
+Systolic_murmur_grading classes:
+  I/VI: 312 samples
+  III/VI: 135 samples
+  II/VI: 84 samples
+  Unknown: 3 samples
+Total classes: 4
+
+Systolic_murmur_pitch classes:
+  Low: 261 samples
+  Medium: 147 samples
+  High: 123 samples
+  Unknown: 3 samples
+Total classes: 4
+
+Systolic_murmur_quality classes:
+  Harsh: 285 samples
+  Blowing: 234 samples
+  Musical: 12 samples
+  Unknown: 3 samples
+Total classes: 4
+

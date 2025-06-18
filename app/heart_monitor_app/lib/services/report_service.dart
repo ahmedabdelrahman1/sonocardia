@@ -10,12 +10,51 @@ class ReportService {
   Future<String> saveReport(String userId, String reportType, String reportText, Map<String, dynamic> sourceData) async {
     try {
       final reportId = _uuid.v4();
+      // Extract file info based on report type
+      dynamic fileInfo;
+      if (reportType == 'classification') {
+        // Try to get from raw_result or top-level
+        final raw = sourceData['raw_result'] ?? sourceData;
+        final url = raw['recording_url'] ?? raw['recordingUrl'] ?? raw['audioUrl'] ?? '';
+        final fileName = url.isNotEmpty ? url.split('/').last : '';
+        final fileType = fileName.contains('.') ? fileName.split('.').last : '';
+        fileInfo = {
+          'url': url,
+          'fileName': fileName,
+          'fileType': fileType,
+        };
+      } else if (reportType == 'ecg') {
+        final results = sourceData['results'] ?? sourceData;
+        final url = results['ecg_file'] ?? results['ecgFile'] ?? '';
+        final fileName = url.isNotEmpty ? url.split('/').last : '';
+        final fileType = fileName.contains('.') ? fileName.split('.').last : 'csv';
+        fileInfo = {
+          'url': url,
+          'fileName': fileName,
+          'fileType': fileType,
+        };
+      } else if (reportType == 'murmur') {
+        final results = sourceData['results'] ?? sourceData;
+        final valveRecordings = results['valve_recordings'] ?? {};
+        // Map of valve to file info
+        fileInfo = {};
+        valveRecordings.forEach((valve, url) {
+          final fileName = url != null && url.isNotEmpty ? url.split('/').last : '';
+          final fileType = fileName.contains('.') ? fileName.split('.').last : '';
+          fileInfo[valve] = {
+            'url': url,
+            'fileName': fileName,
+            'fileType': fileType,
+          };
+        });
+      }
       final report = AiReport(
         reportId: reportId,
         reportType: reportType,
         generatedText: reportText,
         createdAt: DateTime.now(),
         sourceData: sourceData,
+        fileInfo: fileInfo,
       );
       
       await _firestore

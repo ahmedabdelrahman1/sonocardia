@@ -4,6 +4,7 @@ class AiReport {
   final String generatedText;
   final DateTime createdAt;
   final Map<String, dynamic> sourceData;
+  final dynamic fileInfo; // Can be a map or list depending on report type
   
   AiReport({
     required this.reportId,
@@ -11,6 +12,7 @@ class AiReport {
     required this.generatedText,
     required this.createdAt,
     required this.sourceData,
+    this.fileInfo,
   });
   
   factory AiReport.fromJson(Map<String, dynamic> json) {
@@ -22,6 +24,7 @@ class AiReport {
           ? DateTime.parse(json['createdAt']) 
           : DateTime.now(),
       sourceData: json['sourceData'] ?? {},
+      fileInfo: json['fileInfo'],
     );
   }
   
@@ -32,6 +35,7 @@ class AiReport {
       'generatedText': generatedText,
       'createdAt': createdAt.toIso8601String(),
       'sourceData': sourceData,
+      if (fileInfo != null) 'fileInfo': fileInfo,
     };
   }
 }

@@ -41,6 +41,9 @@ class EcgController {
     final result = await _apiService.analyzeEcg(ecgFileUrl);
     if (result != null) {
       // Process the raw results to get a structured model
+           // Initialize doctor approval status to false
+      result['doctor_approved'] = false;
+      
       final ecgData = EcgData.fromJson(result);
       
       // Save to Firestore
@@ -49,6 +52,27 @@ class EcgController {
       return ecgData;
     }
     return null;
+  }
+  
+  /// Update doctor approval status for ECG results
+  Future<bool> updateDoctorApproval(String ecgFileUrl, bool approved) async {
+    try {
+      await _firebaseService.updateEcgApproval(ecgFileUrl, approved);
+      return true;
+    } catch (e) {
+      print('Error updating ECG approval: $e');
+      return false;
+    }
+  }
+  
+  /// Get doctor approval status for ECG results
+  Future<bool> getDoctorApprovalStatus(String ecgFileUrl) async {
+    try {
+      return await _firebaseService.getEcgApprovalStatus(ecgFileUrl);
+    } catch (e) {
+      print('Error getting ECG approval status: $e');
+      return false;
+    }
   }
 
   Future<String?> generateEcgReport(Map<String, dynamic> ecgResults) async {

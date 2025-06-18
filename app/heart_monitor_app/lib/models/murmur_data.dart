@@ -5,10 +5,12 @@ import '../services/audio_service.dart';
 class MurmurData {
   final Map<String, MurmurCharacteristic> characteristics;
   final Map<String, dynamic> rawData;
+  final bool doctorApproved;
   
   MurmurData({
     required this.characteristics,
     required this.rawData,
+    this.doctorApproved = false,
   });
   
   factory MurmurData.fromJson(Map<String, dynamic> json) {
@@ -27,7 +29,16 @@ class MurmurData {
     return MurmurData(
       characteristics: characteristicsMap,
       rawData: json,
+      doctorApproved: json['doctor_approved'] ?? false,
     );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'murmur_characteristics': characteristics.map((key, value) => MapEntry(key, value.toJson())),
+      'doctor_approved': doctorApproved,
+      ...rawData,
+    };
   }
 }
 
@@ -54,5 +65,14 @@ class MurmurCharacteristic {
       originalFormat: json['original_format'],
       simplifiedFormat: json['simplified_format'],
     );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'prediction': prediction,
+      'probability': probability,
+      'original_format': originalFormat,
+      'simplified_format': simplifiedFormat,
+    };
   }
 }

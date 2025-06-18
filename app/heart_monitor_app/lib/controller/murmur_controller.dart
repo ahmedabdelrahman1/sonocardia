@@ -28,12 +28,35 @@ class MurmurController {
     final result = await _apiService.analyzeMurmur(nonNullablePaths);
     if (result != null) {
       // Save to Firestore
+         // Initialize doctor approval status to false
+      result['doctor_approved'] = false;
+      
       await _firebaseService.saveMurmurResults(nonNullablePaths, result);
       return result;
     }
     return null;
   }
+   
+  /// Update doctor approval status for murmur results
+  Future<bool> updateDoctorApproval(Map<String, String> valveAudioPaths, bool approved) async {
+    try {
+      await _firebaseService.updateMurmurApproval(valveAudioPaths, approved);
+      return true;
+    } catch (e) {
+      print('Error updating murmur approval: $e');
+      return false;
+    }
+  }
   
+  /// Get doctor approval status for murmur results
+  Future<bool> getDoctorApprovalStatus(Map<String, String> valveAudioPaths) async {
+    try {
+      return await _firebaseService.getMurmurApprovalStatus(valveAudioPaths);
+    } catch (e) {
+      print('Error getting murmur approval status: $e');
+      return false;
+    }
+  }
    Future<String?> generateMurmurReport(Map<String, dynamic> murmurResults) async {
     try {
       // Get current user

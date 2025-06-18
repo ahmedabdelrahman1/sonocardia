@@ -1,0 +1,57 @@
+===== Cross-Validation Results =====
+
+
+--- Murmur_locations ---
+Average Weighted F1-Score: 0.6522 ± 0.0938
+Average AUC Scores (One-vs-Rest):
+  AV: 0.7845 ± 0.2003
+  AV_with_right: 0.9508 ± 0.0540
+  Left_heart: 0.9914 ± 0.0096
+  MV: 0.9795 ± 0.0232
+  MV_with_right: 0.9190 ± 0.1168
+  Multiple_valves: 0.9676 ± 0.0116
+  PV: 0.9529 ± 0.0475
+  Right_heart: 0.8809 ± 0.0687
+  TV: 0.8942 ± 0.0603
+
+--- Systolic_murmur_timing ---
+Average Weighted F1-Score: 0.8354 ± 0.0574
+Average AUC Scores (One-vs-Rest):
+  Early-systolic: 0.9701 ± 0.0167
+  Holosystolic: 0.9223 ± 0.0236
+  Late-systolic: 0.8293 ± 0.0198
+  Mid-systolic: 0.8156 ± 0.1773
+  Unknown: 0.6830 ± 0.0340
+
+--- Systolic_murmur_shape ---
+Average Weighted F1-Score: 0.7243 ± 0.1031
+Average AUC Scores (One-vs-Rest):
+  Crescendo: 0.9491 ± 0.0516
+  Decrescendo: 0.9386 ± 0.0317
+  Diamond: 0.9110 ± 0.0747
+  Plateau: 0.9170 ± 0.0281
+  Unknown: 0.6737 ± 0.0150
+
+--- Systolic_murmur_grading ---
+Average Weighted F1-Score: 0.5289 ± 0.1070
+Average AUC Scores (One-vs-Rest):
+  I/VI: 0.9781 ± 0.0066
+  II/VI: 0.8762 ± 0.0528
+  III/VI: 0.9877 ± 0.0064
+  Unknown: 0.5280 ± 0.0569
+
+--- Systolic_murmur_pitch ---
+Average Weighted F1-Score: 0.5220 ± 0.0981
+Average AUC Scores (One-vs-Rest):
+  High: 0.9671 ± 0.0136
+  Low: 0.9560 ± 0.0266
+  Medium: 0.8150 ± 0.0545
+  Unknown: 0.3782 ± 0.0369
+
+--- Systolic_murmur_quality ---
+Average Weighted F1-Score: 0.7492 ± 0.0870
+Average AUC Scores (One-vs-Rest):
+  Blowing: 0.8788 ± 0.0683
+  Harsh: 0.8861 ± 0.0847
+  Musical: 0.9709 ± 0.0111
+  Unknown: 0.8357 ± 0.0039

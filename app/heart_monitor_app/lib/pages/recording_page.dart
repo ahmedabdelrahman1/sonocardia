@@ -134,6 +134,9 @@ class _RecordingPageState extends State<RecordingPage> {
 Future<void> _generateClassificationReport() async {
     if (classificationResults == null) return;
     
+    // Add file info
+    classificationResults!['recording_url'] = audioPath;
+    
     setState(() { isGeneratingReport = true; });
     
     try {
@@ -160,6 +163,9 @@ Future<void> _generateClassificationReport() async {
   Future<void> _generateEcgReport() async {
     if (ecgAnalysisResults == null) return;
     
+    // Add file info
+    ecgAnalysisResults!['ecg_file'] = ecgFilePaths['lead1'];
+    
     setState(() { isGeneratingReport = true; });
     
     try {
@@ -185,6 +191,9 @@ Future<void> _generateClassificationReport() async {
   // New method to generate murmur report
   Future<void> _generateMurmurReport() async {
     if (murmurCharacteristicsResults == null) return;
+    
+    // Add file info
+    murmurCharacteristicsResults!['valve_recordings'] = valveAudioPaths;
     
     setState(() { isGeneratingReport = true; });
     

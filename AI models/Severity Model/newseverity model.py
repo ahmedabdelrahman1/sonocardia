@@ -1034,8 +1034,8 @@ def main():
     with simplified murmur location categories to reduce overfitting.
     """
     # Define paths
-    audio_folder = r"C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\Severity Model\new_balance_data"
-    csv_file = r"C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\Severity Model\new_balance_data.csv"
+    audio_folder = r"C:\projects\GP\AI models\Severity Model\new_balance_data"
+    csv_file = r"C:\projects\GP\AI models\Severity Model\new_balance_data.csv"
     output_dir = 'murmur_severity_model_output'
     os.makedirs(output_dir, exist_ok=True)
 

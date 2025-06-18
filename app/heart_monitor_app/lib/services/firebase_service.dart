@@ -115,6 +115,8 @@ class FirebaseService {
       'confidence': confidence ?? 0.0,
       'raw_result': result,
       'timestamp': FieldValue.serverTimestamp(),
+      'doctor_approved': false,
+      'approved_at': null,
     });
   }
   
@@ -152,6 +154,8 @@ class FirebaseService {
       'results': results,
       'timestamp': FieldValue.serverTimestamp(),
       'created_at': DateTime.now().toIso8601String(),
+      'doctor_approved': false,
+      'approved_at': null,
     });
   }
   
@@ -184,6 +188,8 @@ class FirebaseService {
       'results': results,
       'timestamp': FieldValue.serverTimestamp(),
       'created_at': DateTime.now().toIso8601String(),
+      'doctor_approved': false,
+      'approved_at': null,
     });
   }
   
@@ -392,5 +398,147 @@ Future<Map<String, dynamic>?> getUserDetails(String userId) async {
     print('Error getting user details: $e');
     return null;
   }
+}
+
+// Doctor Approval Methods
+
+/// Update doctor approval status for classification results
+Future<void> updateClassificationApproval(String audioUrl, bool approved) async {
+  final user = currentUser;
+  if (user == null) throw Exception("User not authenticated.");
+  
+  // Find the classification result document
+  final querySnapshot = await _firestore
+      .collection('results_classification')
+      .where('recording_url', isEqualTo: audioUrl)
+      .where('user_id', isEqualTo: user.uid)
+      .limit(1)
+      .get();
+  
+  if (querySnapshot.docs.isNotEmpty) {
+    await querySnapshot.docs.first.reference.update({
+      'doctor_approved': approved,
+      'approved_at': approved ? FieldValue.serverTimestamp() : null,
+    });
+  }
+}
+
+/// Get doctor approval status for classification results
+Future<bool> getClassificationApprovalStatus(String audioUrl) async {
+  final user = currentUser;
+  if (user == null) throw Exception("User not authenticated.");
+  
+  final querySnapshot = await _firestore
+      .collection('results_classification')
+      .where('recording_url', isEqualTo: audioUrl)
+      .where('user_id', isEqualTo: user.uid)
+      .limit(1)
+      .get();
+  
+  if (querySnapshot.docs.isNotEmpty) {
+    final data = querySnapshot.docs.first.data();
+    return data['doctor_approved'] ?? false;
+  }
+  return false;
+}
+
+/// Update doctor approval status for ECG results
+Future<void> updateEcgApproval(String ecgFileUrl, bool approved) async {
+  final user = currentUser;
+  if (user == null) throw Exception("User not authenticated.");
+  
+  // Find the ECG result document
+  final querySnapshot = await _firestore
+      .collection('ecg_analysis_results')
+      .where('ecg_file', isEqualTo: ecgFileUrl)
+      .where('user_id', isEqualTo: user.uid)
+      .limit(1)
+      .get();
+  
+  if (querySnapshot.docs.isNotEmpty) {
+    await querySnapshot.docs.first.reference.update({
+      'doctor_approved': approved,
+      'approved_at': approved ? FieldValue.serverTimestamp() : null,
+    });
+  }
+}
+
+/// Get doctor approval status for ECG results
+Future<bool> getEcgApprovalStatus(String ecgFileUrl) async {
+  final user = currentUser;
+  if (user == null) throw Exception("User not authenticated.");
+  
+  final querySnapshot = await _firestore
+      .collection('ecg_analysis_results')
+      .where('ecg_file', isEqualTo: ecgFileUrl)
+      .where('user_id', isEqualTo: user.uid)
+      .limit(1)
+      .get();
+  
+  if (querySnapshot.docs.isNotEmpty) {
+    final data = querySnapshot.docs.first.data();
+    return data['doctor_approved'] ?? false;
+  }
+  return false;
+}
+
+/// Update doctor approval status for murmur results
+Future<void> updateMurmurApproval(Map<String, String> valveAudioPaths, bool approved) async {
+  final user = currentUser;
+  if (user == null) throw Exception("User not authenticated.");
+  
+  // Find the murmur result document by matching valve recordings
+  final querySnapshot = await _firestore
+      .collection('murmur_characteristics_results')
+      .where('user_id', isEqualTo: user.uid)
+      .get();
+  
+  for (final doc in querySnapshot.docs) {
+    final data = doc.data();
+    if (data['valve_recordings'] is Map) {
+      final storedPaths = Map<String, String>.from(data['valve_recordings']);
+      if (_mapsAreEqual(storedPaths, valveAudioPaths)) {
+        await doc.reference.update({
+          'doctor_approved': approved,
+          'approved_at': approved ? FieldValue.serverTimestamp() : null,
+        });
+        return;
+      }
+    }
+  }
+}
+
+/// Get doctor approval status for murmur results
+Future<bool> getMurmurApprovalStatus(Map<String, String> valveAudioPaths) async {
+  final user = currentUser;
+  if (user == null) throw Exception("User not authenticated.");
+  
+  final querySnapshot = await _firestore
+      .collection('murmur_characteristics_results')
+      .where('user_id', isEqualTo: user.uid)
+      .get();
+  
+  for (final doc in querySnapshot.docs) {
+    final data = doc.data();
+    if (data['valve_recordings'] is Map) {
+      final storedPaths = Map<String, String>.from(data['valve_recordings']);
+      if (_mapsAreEqual(storedPaths, valveAudioPaths)) {
+        return data['doctor_approved'] ?? false;
+      }
+    }
+  }
+  return false;
+}
+
+/// Helper method to compare two maps for equality
+bool _mapsAreEqual(Map<String, String> map1, Map<String, String> map2) {
+  if (map1.length != map2.length) return false;
+  
+  for (final key in map1.keys) {
+    if (!map2.containsKey(key) || map1[key] != map2[key]) {
+      return false;
+    }
+  }
+  return true;
 }
 }

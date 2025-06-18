@@ -797,7 +797,7 @@ def save_beat_type_map(beat_type_map, file_path='beat_type_map.json'):
 
 def main():
     # Set paths
-    extract_folder = r"C:\Users\Ahmed Abd El Rahman\Desktop\GP\AI models\arrhythmia prediction\mitbih_database"
+    extract_folder = r"C:\projects\GP\AI models\arrhythmia prediction\mitbih_database"
     
     # Find all CSV and annotation files
     csv_files = [os.path.join(extract_folder, f) for f in os.listdir(extract_folder) 
