@@ -9108,3 +9108,16 @@ label 74:
 2025-06-19 04:31:03,988 - __main__ - DEBUG - Scaled features - shape: (1, 16)
 2025-06-19 04:31:03,988 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
 2025-06-19 04:31:04,080 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:31:04] "POST /classify HTTP/1.1" 200 -
+2025-06-19 04:39:24,033 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 04:39:24,040 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 04:39:24,043 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 04:39:24,067 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 04:39:24,584 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 04:39:24,659 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 04:39:24,732 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 04:39:24,796 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 04:39:24,871 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 04:39:25,990 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 04:39:27,151 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 04:39:27,634 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 04:39:27,640 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:39:27] "POST /analyze_ecg HTTP/1.1" 200 -
