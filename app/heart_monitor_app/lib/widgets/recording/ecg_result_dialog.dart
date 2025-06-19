@@ -1,12 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import '../../services/onesignal_notification_service.dart';
 
-class EcgResultDialog extends StatelessWidget {
+class EcgResultDialog extends StatefulWidget {
   final Map<String, dynamic> results;
   
   const EcgResultDialog({
     Key? key,
     required this.results,
   }) : super(key: key);
+
+  @override
+  State<EcgResultDialog> createState() => _EcgResultDialogState();
+}
+
+class _EcgResultDialogState extends State<EcgResultDialog> {
+  bool _isNotifying = false;
   
   Color _getSeverityColor(String severity) {
     switch (severity.toUpperCase()) {
@@ -47,11 +59,145 @@ class EcgResultDialog extends StatelessWidget {
     }
   }
 
+  Future<void> _notifyDoctor() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      print('No current user found');
+      _showSnackBar('Error: No user logged in');
+      return;
+    }
+
+    setState(() {
+      _isNotifying = true;
+    });
+
+    try {
+      print('Current user ID: ${user.uid}');
+      
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+      
+      print('User document exists: ${userDoc.exists}');
+      
+      if (!userDoc.exists) {
+        print('User document does not exist');
+        _showSnackBar('Error: User profile not found');
+        return;
+      }
+      
+      final userData = userDoc.data();
+      print('User data: $userData');
+      
+      final doctorId = userData?['assignedDoctor'];
+      final userName = userData?['name'] ?? 'A patient';
+      
+      print('Doctor ID: $doctorId');
+      print('User name: $userName');
+      
+      if (doctorId == null || doctorId.isEmpty) {
+        print('No assigned doctor ID found');
+        _showSnackBar('No assigned doctor found');
+        return;
+      }
+
+      // Check if doctor exists
+      final doctorDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(doctorId)
+          .get();
+      
+      print('Doctor document exists: ${doctorDoc.exists}');
+      
+      if (!doctorDoc.exists) {
+        print('Doctor document does not exist for ID: $doctorId');
+        _showSnackBar('Error: Assigned doctor not found');
+        return;
+      }
+      
+      final doctorData = doctorDoc.data();
+      print('Doctor data: $doctorData');
+      
+      final doctorPlayerId = doctorData?['oneSignalPlayerId'];
+      print('Doctor OneSignal Player ID: $doctorPlayerId');
+      
+      if (doctorPlayerId == null || doctorPlayerId.isEmpty) {
+        print('Doctor has no OneSignal Player ID');
+        _showSnackBar('Doctor cannot receive notifications');
+        return;
+      }
+
+      print('Attempting to send notification to doctor ID: $doctorId');
+      print('Using OneSignal Player ID: $doctorPlayerId');
+
+      // Send notification directly using the player ID we already have
+      final response = await http.post(
+        Uri.parse('https://onesignal.com/api/v1/notifications'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Basic ${OneSignalNotificationService.restApiKey}',
+        },
+        body: jsonEncode({
+          'app_id': OneSignalNotificationService.appId,
+          'include_player_ids': [doctorPlayerId],
+          'contents': {'en': '$userName has analyzed an ECG recording. Please verify its validity.'},
+          'headings': {'en': 'New ECG Analysis'},
+          'data': {
+            'type': 'analysis_verification',
+            'reportType': 'ecg',
+            'userId': user.uid,
+            'userName': userName,
+          },
+        }),
+      );
+
+      print('OneSignal API Response Status: ${response.statusCode}');
+      print('OneSignal API Response Body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        print('OneSignal Response Data: $responseData');
+        
+        if (responseData['errors'] != null && responseData['errors'].isNotEmpty) {
+          print('OneSignal returned errors: ${responseData['errors']}');
+          _showSnackBar('Notification failed: ${responseData['errors']}');
+          return;
+        }
+        
+        print('Notification sent successfully');
+        _showSnackBar('Doctor notified successfully');
+      } else {
+        print('OneSignal API returned error status: ${response.statusCode}');
+        _showSnackBar('Failed to send notification (Status: ${response.statusCode})');
+        return;
+      }
+      
+    } catch (e) {
+      print('Error sending notification: $e');
+      _showSnackBar('Error: Failed to notify doctor');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isNotifying = false;
+        });
+      }
+    }
+  }
+
+  void _showSnackBar(String message) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final summary = results['summary'] as Map<String, dynamic>? ?? {};
-    final arrhythmiaResults = results['arrhythmia_results'] as List<dynamic>? ?? [];
-    final beatPredictions = results['beat_predictions'] as List<dynamic>? ?? [];
+    final summary = widget.results['summary'] as Map<String, dynamic>? ?? {};
+    final arrhythmiaResults = widget.results['arrhythmia_results'] as List<dynamic>? ?? [];
+    final beatPredictions = widget.results['beat_predictions'] as List<dynamic>? ?? [];
     
     // Safely get values with proper type checking
     final overallSeverity = summary['overall_severity']?.toString() ?? 'NORMAL';
@@ -259,8 +405,19 @@ class EcgResultDialog extends StatelessWidget {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          onPressed: _isNotifying ? null : () async {
+            await _notifyDoctor();
+            if (mounted) {
+              Navigator.of(context).pop();
+            }
+          },
+          child: _isNotifying 
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Close'),
         ),
       ],
     );

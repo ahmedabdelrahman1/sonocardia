@@ -85,28 +85,7 @@ class OneSignalNotificationService {
     final userDoc = await FirebaseFirestore.instance.collection('users').doc(userId).get();
     return userDoc.data()?['assignedDoctorId'];
   }
+
+  
 }
 
-Future<void> notifyDoctorOfAnalysis(String reportType) async {
-  final user = FirebaseAuth.instance.currentUser;
-  if (user == null) return;
-
-  // Get doctor ID from user profile
-  final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-  final doctorId = userDoc.data()?['assignedDoctorId'];
-  final userName = userDoc.data()?['name'] ?? 'A patient';
-
-  if (doctorId != null && doctorId.isNotEmpty) {
-    await OneSignalNotificationService.sendNotificationToUser(
-      userId: doctorId,
-      title: 'New $reportType Analysis',
-      body: '$userName has analyzed a $reportType recording. Please verify its validity.',
-      data: {
-        'type': 'analysis_verification',
-        'reportType': reportType,
-        'userId': user.uid,
-        'userName': userName,
-      },
-    );
-  }
-}

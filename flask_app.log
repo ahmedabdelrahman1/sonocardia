@@ -8835,3 +8835,276 @@ label 74:
 2025-06-19 00:01:44,072 - __main__ - DEBUG - Scaled features - shape: (1, 16)
 2025-06-19 00:01:44,072 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
 2025-06-19 00:01:44,086 - werkzeug - INFO - 192.168.1.4 - - [19/Jun/2025 00:01:44] "POST /classify HTTP/1.1" 200 -
+2025-06-19 02:08:06,994 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 02:08:07,005 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 02:08:07,006 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 02:08:07,025 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 02:08:07,568 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 02:08:07,677 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 02:08:07,805 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 02:08:07,919 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 02:08:08,015 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 02:08:09,068 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 02:08:10,279 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 02:08:10,804 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 02:08:10,815 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 02:08:10] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 02:10:26,151 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 02:10:26,151 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 02:10:26,152 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 02:10:26,153 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 02:10:26,243 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 02:10:26,308 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 02:10:26,363 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 02:10:26,422 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 02:10:26,488 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 02:10:27,470 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 02:10:28,701 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 02:10:29,227 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 02:10:29,231 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 02:10:29] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 02:22:22,872 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 02:22:22,887 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 02:22:22,889 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 02:22:22,921 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 02:22:23,455 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 02:22:23,529 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 02:22:23,613 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 02:22:23,687 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 02:22:23,758 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 02:22:24,718 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 02:22:25,951 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 02:22:26,465 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 02:22:26,475 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 02:22:26] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 02:23:15,290 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 02:23:15,291 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 02:23:15,291 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 02:23:15,293 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 02:23:15,375 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 02:23:15,445 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 02:23:15,502 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 02:23:15,558 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 02:23:15,623 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 02:23:16,649 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 02:23:17,816 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 02:23:18,383 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 02:23:18,388 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 02:23:18] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 02:54:22,053 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 02:54:22,064 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 02:54:22,065 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 02:54:22,082 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 02:54:22,529 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 02:54:22,597 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 02:54:22,661 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 02:54:22,738 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 02:54:22,803 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 02:54:23,760 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 02:54:24,847 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 02:54:25,351 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 02:54:25,358 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 02:54:25] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 02:55:22,351 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 02:55:22,365 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 02:55:22,365 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 02:55:22,382 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 02:55:22,382 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 02:55:22,474 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 02:55:22,474 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 02:55:22,477 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 02:55:22,478 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 02:55:22,538 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 02:55:22] "POST /classify HTTP/1.1" 200 -
+2025-06-19 03:05:57,208 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 03:05:57,230 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 03:05:57,230 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 03:05:57,261 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 03:05:57,261 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 03:05:57,367 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 03:05:57,367 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 03:05:57,369 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 03:05:57,370 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 03:05:57,428 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:05:57] "POST /classify HTTP/1.1" 200 -
+2025-06-19 03:06:13,783 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 03:06:13,785 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 03:06:13,785 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 03:06:13,791 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 03:06:13,792 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 03:06:13,874 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 03:06:13,875 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 03:06:13,875 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 03:06:13,875 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 03:06:13,893 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:06:13] "POST /classify HTTP/1.1" 200 -
+2025-06-19 03:06:18,368 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 03:06:18,375 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 03:06:18,377 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 03:06:18,388 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 03:06:19,163 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 03:06:19,283 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 03:06:19,376 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 03:06:19,469 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 03:06:19,557 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 03:06:20,962 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 03:06:22,448 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 03:06:23,006 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 03:06:23,012 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:06:23] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 03:18:13,855 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 03:18:13,893 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 03:18:13,893 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 03:18:13,938 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 03:18:13,939 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 03:18:14,085 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 03:18:14,086 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 03:18:14,093 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 03:18:14,093 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 03:18:14,218 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:18:14] "POST /classify HTTP/1.1" 200 -
+2025-06-19 03:18:42,785 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 03:18:42,791 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 03:18:42,792 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 03:18:42,811 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 03:18:43,279 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 03:18:43,377 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 03:18:43,459 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 03:18:43,525 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 03:18:43,600 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 03:18:44,629 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 03:18:45,864 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 03:18:46,450 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 03:18:46,455 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:18:46] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 03:33:53,910 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 03:33:53,933 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 03:33:53,933 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 03:33:53,964 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 03:33:53,965 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 03:33:54,070 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 03:33:54,071 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 03:33:54,074 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 03:33:54,074 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 03:33:54,139 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:33:54] "POST /classify HTTP/1.1" 200 -
+2025-06-19 03:34:19,577 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 03:34:19,582 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 03:34:19,584 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 03:34:19,592 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 03:34:19,994 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 03:34:20,079 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 03:34:20,175 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 03:34:20,245 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 03:34:20,321 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 03:34:21,389 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 03:34:22,614 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 03:34:23,226 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 03:34:23,234 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:34:23] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 03:36:19,241 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 03:36:19,242 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 03:36:19,242 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 03:36:19,244 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 03:36:19,301 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 03:36:19,359 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 03:36:19,423 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 03:36:19,500 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 03:36:19,567 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 03:36:20,512 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 03:36:21,622 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 03:36:22,120 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 03:36:22,124 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:36:22] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 03:38:30,219 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 03:38:30,220 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 03:38:30,221 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 03:38:30,223 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 03:38:30,326 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 03:38:30,421 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 03:38:30,505 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 03:38:30,588 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 03:38:30,670 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 03:38:33,488 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 03:38:34,683 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 03:38:35,217 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 03:38:35,221 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:38:35] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 03:45:30,579 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 03:45:30,615 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 03:45:30,616 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 03:45:30,673 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 03:45:30,674 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 03:45:30,823 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 03:45:30,823 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 03:45:30,840 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 03:45:30,840 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 03:45:31,045 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 03:45:31] "POST /classify HTTP/1.1" 200 -
+2025-06-19 04:02:41,238 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 04:02:41,259 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 04:02:41,259 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 04:02:41,289 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 04:02:41,290 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 04:02:41,397 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 04:02:41,398 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 04:02:41,401 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 04:02:41,402 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 04:02:41,489 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:02:41] "POST /classify HTTP/1.1" 200 -
+2025-06-19 04:03:04,965 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-19 04:03:04,976 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-19 04:03:04,980 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-19 04:03:05,007 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-19 04:03:05,952 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-19 04:03:06,096 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-19 04:03:06,230 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-19 04:03:06,350 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-19 04:03:06,439 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-19 04:03:07,546 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-19 04:03:08,797 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-19 04:03:09,329 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-19 04:03:09,336 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:03:09] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-19 04:10:30,643 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 04:10:30,676 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 04:10:30,677 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 04:10:30,722 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 04:10:30,722 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 04:10:30,847 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 04:10:30,847 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 04:10:30,855 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 04:10:30,855 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 04:10:30,973 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:10:30] "POST /classify HTTP/1.1" 200 -
+2025-06-19 04:13:02,116 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 04:13:02,117 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 04:13:02,117 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 04:13:02,122 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 04:13:02,124 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 04:13:02,188 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 04:13:02,189 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 04:13:02,189 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 04:13:02,189 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 04:13:02,205 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:13:02] "POST /classify HTTP/1.1" 200 -
+2025-06-19 04:16:41,222 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 04:16:41,236 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 04:16:41,237 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 04:16:41,254 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 04:16:41,254 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 04:16:41,339 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 04:16:41,340 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 04:16:41,341 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 04:16:41,341 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 04:16:41,387 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:16:41] "POST /classify HTTP/1.1" 200 -
+2025-06-19 04:19:37,338 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 04:19:37,342 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 04:19:37,343 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 04:19:37,352 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 04:19:37,352 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 04:19:37,431 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 04:19:37,432 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 04:19:37,433 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 04:19:37,434 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 04:19:37,459 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:19:37] "POST /classify HTTP/1.1" 200 -
+2025-06-19 04:23:31,831 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 04:23:31,847 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 04:23:31,847 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 04:23:31,867 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 04:23:31,867 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 04:23:31,954 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 04:23:31,956 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 04:23:31,956 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 04:23:31,957 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 04:23:32,000 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:23:32] "POST /classify HTTP/1.1" 200 -
+2025-06-19 04:31:03,777 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-19 04:31:03,811 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-19 04:31:03,812 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-19 04:31:03,860 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-19 04:31:03,860 - __main__ - DEBUG - Extracting audio features...
+2025-06-19 04:31:03,982 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-19 04:31:03,983 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-19 04:31:03,988 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-19 04:31:03,988 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-19 04:31:04,080 - werkzeug - INFO - 192.168.1.18 - - [19/Jun/2025 04:31:04] "POST /classify HTTP/1.1" 200 -

@@ -947,7 +947,7 @@ Future<void> _generateClassificationReport() async {
             mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
-                'images/ecg_placement.png', // Changed path: Assuming assets/ is declared in pubspec.yaml
+                'assets/images/ecg_placement.png', // Changed path: Assuming assets/ is declared in pubspec.yaml
                 fit: BoxFit.contain,
               ),
               const SizedBox(height: 10),
