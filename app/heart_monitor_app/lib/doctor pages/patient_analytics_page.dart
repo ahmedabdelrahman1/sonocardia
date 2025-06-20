@@ -81,8 +81,10 @@ class PatientAnalyticsPage extends StatelessWidget {
                    'reportId': reportId,
                    'reportType': reportData['reportType'] ?? 'unknown',
                    'generatedText': reportData['generatedText'] ?? 'No generated text.',
+                   'fileInfo': reportData['fileInfo'],
                    'createdAt': _getCreatedAtString(reportData['createdAt']),
                    'sourceData': reportData['sourceData'] ?? {},
+                   
                 });
 
                 return Card(
@@ -107,7 +109,7 @@ class PatientAnalyticsPage extends StatelessWidget {
                        Navigator.push(
                          context,
                          MaterialPageRoute(
-                           builder: (context) => DisplayReportPage(report: aiReport),
+                           builder: (context) => DisplayReportPage(report: aiReport, userId: userId),
                          ),
                        );
                      },

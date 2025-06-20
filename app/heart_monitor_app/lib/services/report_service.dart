@@ -6,6 +6,23 @@ class ReportService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final Uuid _uuid = Uuid();
   
+  // Add this method to the ReportService class:
+Future<void> updateReportApproval(String userId, String reportId, bool approved, String comments) async {
+  try {
+    await _firestore
+        .collection('users')
+        .doc(userId)
+        .collection('reports')
+        .doc(reportId)
+        .update({
+      'sourceData.doctor_approved': approved,
+      'sourceData.doctor_comments': comments,
+    });
+  } catch (e) {
+    print('Error updating report approval: $e');
+    rethrow;
+  }
+}
   // Save a new AI report to Firestore
   Future<String> saveReport(String userId, String reportType, String reportText, Map<String, dynamic> sourceData) async {
     try {
@@ -83,7 +100,8 @@ class ReportService {
       
       return snapshot.docs
           .map((doc) => AiReport.fromJson(doc.data()))
-          .toList();
+           .where((report) => report.fileInfo != null) // Filter out null fileInfo
+        .toList();
     } catch (e) {
       print('Error getting user reports: $e');
       return [];

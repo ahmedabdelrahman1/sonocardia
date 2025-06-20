@@ -42,7 +42,7 @@ class EcgController {
     if (result != null) {
       // Process the raw results to get a structured model
            // Initialize doctor approval status to false
-      result['doctor_approved'] = false;
+      result['doctor_approved'] = null;
       
       final ecgData = EcgData.fromJson(result);
       
