@@ -10706,3 +10706,91 @@ label 74:
 
 2025-06-20 00:08:31,973 - __main__ - DEBUG - Combined feature shape: (200, 116)
 2025-06-20 00:08:32,736 - werkzeug - INFO - 192.168.1.4 - - [20/Jun/2025 00:08:32] "POST /predict_murmur_characteristics HTTP/1.1" 200 -
+2025-06-20 20:11:09,414 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-20 20:11:09,469 - __main__ - DEBUG - Audio loaded: (79999,), 8000Hz
+2025-06-20 20:11:09,469 - __main__ - DEBUG - Resampling from 8000Hz to 22050Hz
+2025-06-20 20:11:09,548 - __main__ - DEBUG - Padding audio from 220498 to 220500 samples
+2025-06-20 20:11:09,549 - __main__ - DEBUG - Extracting audio features...
+2025-06-20 20:11:09,738 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-20 20:11:09,741 - __main__ - DEBUG - Feature stats - min: -492.81342616350105, max: 575.8008492241879, mean: 43.72107416720966
+2025-06-20 20:11:09,759 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-20 20:11:09,759 - __main__ - DEBUG - Scaled feature stats - min: -1.9020931996802608, max: 2.6747480966026584, mean: 0.0541150672155363
+2025-06-20 20:11:09,887 - werkzeug - INFO - 192.168.1.18 - - [20/Jun/2025 20:11:09] "POST /classify HTTP/1.1" 200 -
+2025-06-20 20:16:35,243 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-20 20:16:35,255 - __main__ - DEBUG - Audio loaded: (79993,), 8000Hz
+2025-06-20 20:16:35,255 - __main__ - DEBUG - Resampling from 8000Hz to 22050Hz
+2025-06-20 20:16:35,272 - __main__ - DEBUG - Padding audio from 220481 to 220500 samples
+2025-06-20 20:16:35,274 - __main__ - DEBUG - Extracting audio features...
+2025-06-20 20:16:35,396 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-20 20:16:35,396 - __main__ - DEBUG - Feature stats - min: -453.46963631279823, max: 633.4808562028712, mean: 53.42312746080344
+2025-06-20 20:16:35,398 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-20 20:16:35,399 - __main__ - DEBUG - Scaled feature stats - min: -1.6635670766483392, max: 3.399029933262115, mean: 0.31808273710398177
+2025-06-20 20:16:35,432 - werkzeug - INFO - 192.168.1.18 - - [20/Jun/2025 20:16:35] "POST /classify HTTP/1.1" 200 -
+2025-06-20 20:19:41,920 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-20 20:19:41,921 - __main__ - DEBUG - Audio loaded: (79999,), 8000Hz
+2025-06-20 20:19:41,922 - __main__ - DEBUG - Resampling from 8000Hz to 22050Hz
+2025-06-20 20:19:41,935 - __main__ - DEBUG - Padding audio from 220498 to 220500 samples
+2025-06-20 20:19:41,937 - __main__ - DEBUG - Extracting audio features...
+2025-06-20 20:19:42,062 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-20 20:19:42,062 - __main__ - DEBUG - Feature stats - min: -448.05480560923746, max: 139.11648283425174, mean: 16.992661850528552
+2025-06-20 20:19:42,063 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-20 20:19:42,063 - __main__ - DEBUG - Scaled feature stats - min: -0.7919579634541876, max: 4.0540019617323635, mean: 1.4686455612217824
+2025-06-20 20:19:42,086 - werkzeug - INFO - 192.168.1.18 - - [20/Jun/2025 20:19:42] "POST /classify HTTP/1.1" 200 -
+2025-06-20 21:12:30,703 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-20 21:12:30,726 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-20 21:12:30,729 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-20 21:12:30,785 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-20 21:12:34,056 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-20 21:12:34,258 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-20 21:12:34,420 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-20 21:12:34,538 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-20 21:12:34,666 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-20 21:12:35,933 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-20 21:12:38,725 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-20 21:12:39,460 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-20 21:12:39,474 - werkzeug - INFO - 192.168.1.18 - - [20/Jun/2025 21:12:39] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-20 21:54:10,453 - __main__ - DEBUG - Available columns in ECG file: ['sample_number', 'MLII', 'V5']
+2025-06-20 21:54:10,480 - __main__ - INFO - Attempting to auto-detect ECG lead columns
+2025-06-20 21:54:10,483 - __main__ - INFO - ECG data loaded successfully: 4555 samples from columns MLII and V5
+2025-06-20 21:54:10,526 - __main__ - DEBUG - Beat type map: {'0': 'A', '1': 'N', '2': 'V'}
+2025-06-20 21:54:11,485 - __main__ - DEBUG - Beat 0: index=1, type=N, confidence=1.00
+2025-06-20 21:54:11,608 - __main__ - DEBUG - Beat 1: index=1, type=N, confidence=1.00
+2025-06-20 21:54:11,720 - __main__ - DEBUG - Beat 2: index=1, type=N, confidence=1.00
+2025-06-20 21:54:11,803 - __main__ - DEBUG - Beat 3: index=1, type=N, confidence=1.00
+2025-06-20 21:54:11,898 - __main__ - DEBUG - Beat 4: index=1, type=N, confidence=1.00
+2025-06-20 21:54:13,528 - __main__ - DEBUG - Beat 20: index=1, type=N, confidence=1.00
+2025-06-20 21:54:14,965 - __main__ - DEBUG - Beat 40: index=1, type=N, confidence=1.00
+2025-06-20 21:54:15,581 - __main__ - INFO - Prediction summary: {'N': 50}
+2025-06-20 21:54:15,597 - werkzeug - INFO - 192.168.1.18 - - [20/Jun/2025 21:54:15] "POST /analyze_ecg HTTP/1.1" 200 -
+2025-06-20 22:09:22,785 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-20 22:09:22,854 - __main__ - DEBUG - Audio loaded: (79999,), 8000Hz
+2025-06-20 22:09:22,855 - __main__ - DEBUG - Resampling from 8000Hz to 22050Hz
+2025-06-20 22:09:22,921 - __main__ - DEBUG - Padding audio from 220498 to 220500 samples
+2025-06-20 22:09:22,922 - __main__ - DEBUG - Extracting audio features...
+2025-06-20 22:09:23,091 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-20 22:09:23,092 - __main__ - DEBUG - Feature stats - min: -492.81342616350105, max: 575.8008492241879, mean: 43.72107416720966
+2025-06-20 22:09:23,110 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-20 22:09:23,110 - __main__ - DEBUG - Scaled feature stats - min: -1.9020931996802608, max: 2.6747480966026584, mean: 0.0541150672155363
+2025-06-20 22:09:23,224 - werkzeug - INFO - 192.168.1.18 - - [20/Jun/2025 22:09:23] "POST /classify HTTP/1.1" 200 -
+2025-06-20 22:41:30,223 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-20 22:41:30,243 - __main__ - DEBUG - Audio loaded: (79999,), 8000Hz
+2025-06-20 22:41:30,244 - __main__ - DEBUG - Resampling from 8000Hz to 22050Hz
+2025-06-20 22:41:30,263 - __main__ - DEBUG - Padding audio from 220498 to 220500 samples
+2025-06-20 22:41:30,265 - __main__ - DEBUG - Extracting audio features...
+2025-06-20 22:41:30,372 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-20 22:41:30,374 - __main__ - DEBUG - Feature stats - min: -492.81342616350105, max: 575.8008492241879, mean: 43.72107416720966
+2025-06-20 22:41:30,375 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-20 22:41:30,376 - __main__ - DEBUG - Scaled feature stats - min: -1.9020931996802608, max: 2.6747480966026584, mean: 0.0541150672155363
+2025-06-20 22:41:30,429 - werkzeug - INFO - 192.168.1.18 - - [20/Jun/2025 22:41:30] "POST /classify HTTP/1.1" 200 -
+2025-06-20 23:04:51,257 - __main__ - DEBUG - Preprocessing audio from bytes...
+2025-06-20 23:04:51,276 - __main__ - DEBUG - Audio loaded: (72640,), 4000Hz
+2025-06-20 23:04:51,276 - __main__ - DEBUG - Resampling from 4000Hz to 22050Hz
+2025-06-20 23:04:51,306 - __main__ - DEBUG - Truncating audio from 400428 to 220500 samples
+2025-06-20 23:04:51,306 - __main__ - DEBUG - Extracting audio features...
+2025-06-20 23:04:51,423 - __main__ - DEBUG - Features extracted successfully: 16 features
+2025-06-20 23:04:51,423 - __main__ - DEBUG - Feature stats - min: -353.3012700972386, max: 786.4365438297564, mean: 70.41439361067849
+2025-06-20 23:04:51,424 - __main__ - DEBUG - Scaled features - shape: (1, 16)
+2025-06-20 23:04:51,425 - __main__ - DEBUG - Scaled feature stats - min: -1.3727287039494023, max: 1.9733174081047244, mean: 0.31910211836016256
+2025-06-20 23:04:51,481 - werkzeug - INFO - 192.168.1.18 - - [20/Jun/2025 23:04:51] "POST /classify HTTP/1.1" 200 -
+2025-06-20 23:05:34,423 - __main__ - DEBUG - Combined feature shape: (200, 116)
+2025-06-20 23:05:35,298 - werkzeug - INFO - 192.168.1.18 - - [20/Jun/2025 23:05:35] "POST /predict_murmur_characteristics HTTP/1.1" 200 -
