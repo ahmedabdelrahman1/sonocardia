@@ -3,6 +3,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
 
 import '../controller/recording_controller.dart';
 import '../controller/classification_controller.dart';
@@ -15,6 +17,7 @@ import '../widgets/recording/ecg_section_widget.dart';
 import '../widgets/recording/murmur_result_dialog.dart';
 import '../widgets/recording/murmur_section_widget.dart';
 import '../pages/report_detail_page.dart';
+import '../services/firebase_service.dart';
 
 class RecordingPage extends StatefulWidget {
   const RecordingPage({super.key});
@@ -64,6 +67,8 @@ class _RecordingPageState extends State<RecordingPage> {
   String? currentlyPlayingAudio;
   List<String>? ecgColumnNames;
   bool _isFirstLoad = true;
+  final FirebaseService _firebaseService = FirebaseService();
+  StreamSubscription<DocumentSnapshot>? _recordingStatusSubscription;
     @override
   void initState() {
     super.initState();
@@ -76,6 +81,8 @@ class _RecordingPageState extends State<RecordingPage> {
         _isFirstLoad = false;
       }
     });
+
+    _listenToRecordingStatus();
   }
   
   void _setupAudioPlayer() {
@@ -325,7 +332,6 @@ Future<void> _generateClassificationReport() async {
     
     try {
       await _recordingController.startRecording();
-      setState(() { isRecording = true; });
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to start recording: $e')),
@@ -337,13 +343,9 @@ Future<void> _generateClassificationReport() async {
   
   Future<void> handleStopRecording() async {
     if (isLoading) return;
-    
     setState(() { isLoading = true; });
-    
     try {
       await _recordingController.stopRecording();
-      setState(() { isRecording = false; });
-      
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Recording saved!')),
       );
@@ -364,7 +366,11 @@ Future<void> _generateClassificationReport() async {
     try {
       final url = await _recordingController.uploadAudio();
       if (url != null) {
-        setState(() { audioPath = url; });
+        setState(() {
+          audioPath = url;
+          ecgFilePaths['lead1'] = url;
+          ecgFilePaths['lead2'] = url;
+        });
         
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -660,6 +666,10 @@ Future<void> _generateClassificationReport() async {
   }
     @override
   Widget build(BuildContext context) {
+    print('build: isRecording=$isRecording');
+    if (isLoading) {
+      return Center(child: CircularProgressIndicator());
+    }
     // Determine if we need to show the murmur section based on classification results
     bool showMurmurSection = classificationResults != null && 
       (classificationResults!['prediction']['label'] == 'murmur' || 
@@ -976,5 +986,93 @@ Future<void> _generateClassificationReport() async {
         ],
       ),
     );
+  }
+
+  void _listenToRecordingStatus() {
+    final user = _firebaseService.currentUser;
+    if (user == null) return;
+    final userUID = user.uid;
+    print('Listening to Firestore for user: $userUID');
+    _recordingStatusSubscription = FirebaseFirestore.instance
+        .collection('recordings')
+        .doc(userUID)
+        .snapshots()
+        .listen((snapshot) async {
+      if (snapshot.exists) {
+        final isRec = snapshot['isRecording'] ?? false;
+        print('Firestore isRecording: $isRec');
+        if (mounted) {
+          setState(() {
+            isRecording = isRec;
+          });
+        }
+      }
+    });
+  }
+
+  Future<void> _fetchLatestFiles() async {
+    // TODO: Replace with your actual Supabase storage service and logic
+    // This is a template for your use-case
+    // You may need to adjust the logic to match your StorageService and file structure
+
+    // Example:
+    // final userUID = _firebaseService.currentUser?.uid;
+    // if (userUID == null) return;
+    // setState(() { isLoading = true; });
+    // try {
+    //   // List audio files
+    //   final audioFiles = await _storageService.supabase.storage
+    //       .from(_storageService.bucketName)
+    //       .list(path: 'recordings/$userUID/audio');
+    //   // List ECG files
+    //   final ecgFiles = await _storageService.supabase.storage
+    //       .from(_storageService.bucketName)
+    //       .list(path: 'recordings/$userUID/ecg');
+    //   // Find latest audio file by recording number
+    //   String? latestAudioName;
+    //   int maxAudioNum = -1;
+    //   for (final f in audioFiles) {
+    //     final match = RegExp('${userUID}_(\\d+)\\.wav').firstMatch(f.name);
+    //     if (match != null) {
+    //       final num = int.tryParse(match.group(1)!);
+    //       if (num != null && num > maxAudioNum) {
+    //         maxAudioNum = num;
+    //         latestAudioName = f.name;
+    //       }
+    //     }
+    //   }
+    //   // Find latest ECG file by recording number
+    //   String? latestEcgName;
+    //   int maxEcgNum = -1;
+    //   for (final f in ecgFiles) {
+    //     final match = RegExp('${userUID}_(\\d+)_ecg\\.csv').firstMatch(f.name);
+    //     if (match != null) {
+    //       final num = int.tryParse(match.group(1)!);
+    //       if (num != null && num > maxEcgNum) {
+    //         maxEcgNum = num;
+    //         latestEcgName = f.name;
+    //       }
+    //     }
+    //   }
+    //   final audioUrl = (latestAudioName != null)
+    //       ? _storageService.supabase.storage
+    //           .from(_storageService.bucketName)
+    //           .getPublicUrl('recordings/$userUID/audio/$latestAudioName')
+    //       : null;
+    //   final ecgUrl = (latestEcgName != null)
+    //       ? _storageService.supabase.storage
+    //           .from(_storageService.bucketName)
+    //           .getPublicUrl('recordings/$userUID/ecg/$latestEcgName')
+    //       : null;
+    //   setState(() {
+    //     audioPath = audioUrl;
+    //     ecgFilePaths['lead1'] = ecgUrl;
+    //     ecgFilePaths['lead2'] = ecgUrl;
+    //   });
+    // } catch (e) {
+    //   print('Error fetching latest files: $e');
+    // } finally {
+    //   if (mounted) setState(() { isLoading = false; });
+    // }
   }
 }

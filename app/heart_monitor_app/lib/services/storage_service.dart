@@ -10,6 +10,10 @@ class StorageService {
   final SupabaseClient _supabase = Supabase.instance.client;
   final String _bucketName = 'audio-recordings';
   
+  // Public getters for supabase and bucketName
+  SupabaseClient get supabase => _supabase;
+  String get bucketName => _bucketName;
+  
   /// Upload a standard audio recording
   /// Returns the public URL of the uploaded file
   Future<String?> uploadAudio(String userId) async {
