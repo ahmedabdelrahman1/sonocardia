@@ -10,6 +10,7 @@ import '../models/ecg_data.dart';
 import '../models/murmur_data.dart';
 import '../models/classification_result.dart';
 import '../services/report_service.dart';
+import '../services/doctor_notiy_service.dart';
 
 class DisplayReportPage extends StatefulWidget {
   final AiReport report;
@@ -117,52 +118,69 @@ class _DisplayReportPageState extends State<DisplayReportPage> {
 }
 
   Future<void> _handleApproval(bool approved) async {
-    setState(() {
-      _isProcessing = true;
-    });
+  setState(() {
+    _isProcessing = true;
+  });
 
-    try {
-      // Update the sourceData with doctor approval
-      final updatedSourceData = Map<String, dynamic>.from(widget.report.sourceData);
-      updatedSourceData['doctor_approved'] = approved;
-      
-      // Add doctor comments if any
-      if (_commentsController.text.isNotEmpty) {
-        updatedSourceData['doctor_comments'] = _commentsController.text;
-      }
-      
-      // Update the report in Firestore
-      await _reportService.updateReportApproval(
-        widget.userId, 
-        widget.report.reportId, 
-        approved, 
-        _commentsController.text
-      );
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(approved ? 'Report approved successfully!' : 'Report rejected successfully!'),
-            backgroundColor: approved ? Colors.green : Colors.red,
-          ),
-        );
-        Navigator.of(context).pop();
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error updating report: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } finally {
-      setState(() {
-        _isProcessing = false;
-      });
+  try {
+    // Update the sourceData with doctor approval
+    final updatedSourceData = Map<String, dynamic>.from(widget.report.sourceData);
+    updatedSourceData['doctor_approved'] = approved;
+    
+    // Add doctor comments if any
+    if (_commentsController.text.isNotEmpty) {
+      updatedSourceData['doctor_comments'] = _commentsController.text;
     }
+    
+    // Update the report in Firestore
+    await _reportService.updateReportApproval(
+      widget.userId, 
+      widget.report.reportId, 
+      approved, 
+      _commentsController.text
+    );
+
+    // Send notification to patient
+    final notificationSent = await DoctorNotificationService.notifyPatientAboutReportReview(
+      patientId: widget.userId,
+      reportId: widget.report.reportId,
+      reportType: widget.report.reportType,
+      isApproved: approved,
+      // doctorName will be fetched automatically from Firestore
+    );
+
+    if (mounted) {
+      String message = approved ? 'Report approved successfully!' : 'Report rejected successfully!';
+      if (notificationSent) {
+        message += ' Patient has been notified.';
+      } else {
+        message += ' (Note: Could not send notification to patient)';
+      }
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: approved ? Colors.green : Colors.red,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+      Navigator.of(context).pop();
+    }
+  } catch (e) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error updating report: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  } finally {
+    setState(() {
+      _isProcessing = false;
+    });
   }
+}
 
   Future<void> _playAudio(String url) async {
     try {
