@@ -6,23 +6,88 @@ class ReportService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final Uuid _uuid = Uuid();
   
-  // Add this method to the ReportService class:
-Future<void> updateReportApproval(String userId, String reportId, bool approved, String comments) async {
-  try {
-    await _firestore
-        .collection('users')
-        .doc(userId)
-        .collection('reports')
-        .doc(reportId)
-        .update({
-      'sourceData.doctor_approved': approved,
-      'sourceData.doctor_comments': comments,
-    });
-  } catch (e) {
-    print('Error updating report approval: $e');
-    rethrow;
+  // Update report approval status
+  Future<void> updateReportApproval(String userId, String reportId, bool approved, String comments) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('reports')
+          .doc(reportId)
+          .update({
+        'sourceData.doctor_approved': approved,
+        'sourceData.doctor_comments': comments,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      print('Error updating report approval: $e');
+      rethrow;
+    }
   }
-}
+
+  // Get pending reports (doctor_approved is null)
+  Future<List<AiReport>> getPendingReports(String userId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('reports')
+          .where('sourceData.doctor_approved', isNull: true)
+          .orderBy('createdAt', descending: true)
+          .get();
+      
+      return snapshot.docs
+          .map((doc) => AiReport.fromJson(doc.data()))
+          .where((report) => report.fileInfo != null)
+          .toList();
+    } catch (e) {
+      print('Error getting pending reports: $e');
+      return [];
+    }
+  }
+
+  // Get accepted reports (doctor_approved is true)
+  Future<List<AiReport>> getAcceptedReports(String userId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('reports')
+          .where('sourceData.doctor_approved', isEqualTo: true)
+          .orderBy('createdAt', descending: true)
+          .get();
+      
+      return snapshot.docs
+          .map((doc) => AiReport.fromJson(doc.data()))
+          .where((report) => report.fileInfo != null)
+          .toList();
+    } catch (e) {
+      print('Error getting accepted reports: $e');
+      return [];
+    }
+  }
+
+  // Get rejected reports (doctor_approved is false)
+  Future<List<AiReport>> getRejectedReports(String userId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('reports')
+          .where('sourceData.doctor_approved', isEqualTo: false)
+          .orderBy('createdAt', descending: true)
+          .get();
+      
+      return snapshot.docs
+          .map((doc) => AiReport.fromJson(doc.data()))
+          .where((report) => report.fileInfo != null)
+          .toList();
+    } catch (e) {
+      print('Error getting rejected reports: $e');
+      return [];
+    }
+  }
+  
   // Save a new AI report to Firestore
   Future<String> saveReport(String userId, String reportType, String reportText, Map<String, dynamic> sourceData) async {
     try {
@@ -65,6 +130,7 @@ Future<void> updateReportApproval(String userId, String reportId, bool approved,
           };
         });
       }
+      
       final report = AiReport(
         reportId: reportId,
         reportType: reportType,
@@ -100,8 +166,8 @@ Future<void> updateReportApproval(String userId, String reportId, bool approved,
       
       return snapshot.docs
           .map((doc) => AiReport.fromJson(doc.data()))
-           .where((report) => report.fileInfo != null) // Filter out null fileInfo
-        .toList();
+          .where((report) => report.fileInfo != null) // Filter out null fileInfo
+          .toList();
     } catch (e) {
       print('Error getting user reports: $e');
       return [];
@@ -125,6 +191,58 @@ Future<void> updateReportApproval(String userId, String reportId, bool approved,
     } catch (e) {
       print('Error getting report: $e');
       return null;
+    }
+  }
+
+  // Delete a report
+  Future<void> deleteReport(String userId, String reportId) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('reports')
+          .doc(reportId)
+          .delete();
+    } catch (e) {
+      print('Error deleting report: $e');
+      rethrow;
+    }
+  }
+
+  // Get reports count by status
+  Future<Map<String, int>> getReportsCount(String userId) async {
+    try {
+      final allReports = await getUserReports(userId);
+      
+      int pending = 0;
+      int accepted = 0;
+      int rejected = 0;
+      
+      for (final report in allReports) {
+        final doctorApproved = report.sourceData?['doctor_approved'];
+        if (doctorApproved == null) {
+          pending++;
+        } else if (doctorApproved == true) {
+          accepted++;
+        } else if (doctorApproved == false) {
+          rejected++;
+        }
+      }
+      
+      return {
+        'pending': pending,
+        'accepted': accepted,
+        'rejected': rejected,
+        'total': allReports.length,
+      };
+    } catch (e) {
+      print('Error getting reports count: $e');
+      return {
+        'pending': 0,
+        'accepted': 0,
+        'rejected': 0,
+        'total': 0,
+      };
     }
   }
 }
