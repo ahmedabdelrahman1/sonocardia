@@ -542,34 +542,34 @@ Widget _buildFileSection() {
   );
 }
 
- Widget _buildClassificationFileWidget() {
-  print('Building classification file widget');
-  final fileInfo = widget.report.fileInfo;
-  print('FileInfo contents: $fileInfo');
+
+ Widget _buildEcgChart() {
+  if (_ecgData == null || _ecgData!.isEmpty) return Container();
+
+  // Take only first 50 readings for ECG display
+  List<FlSpot> spots = [];
+  const int maxReadings = 50;
   
-  if (fileInfo == null) {
-    return Container(
-      padding: EdgeInsets.all(16),
-      child: Text('No file info available!', style: TextStyle(color: Colors.red)),
-    );
-  }
-  
-  final url = fileInfo.url ?? '';
-  final fileName = fileInfo.fileName ?? 'Audio Recording';
-  
-  print('URL: $url');
-  print('FileName: $fileName');
-  
-  if (url.isEmpty) {
-    return Container(
-      padding: EdgeInsets.all(16),
-      child: Text('URL is empty!', style: TextStyle(color: Colors.red)),
-    );
+  try {
+    int dataPointsToTake = (_ecgData!.length - 1 < maxReadings) ? _ecgData!.length - 1 : maxReadings;
+    
+    for (int i = 1; i <= dataPointsToTake; i++) {
+      if (_ecgData![i].length >= 2) {
+        // Use index as x-axis for consistent spacing
+        double x = (i - 1).toDouble();
+        double y = double.tryParse(_ecgData![i][1].toString()) ?? 0.0;
+        spots.add(FlSpot(x, y));
+      }
+    }
+  } catch (e) {
+    print('Error parsing ECG data: $e');
+    return Container();
   }
 
-  // Rest of your existing code...
+  if (spots.isEmpty) return Container();
+
   return Container(
-    width: double.infinity,
+    height: 350,
     padding: const EdgeInsets.all(16),
     margin: const EdgeInsets.symmetric(vertical: 8),
     decoration: BoxDecoration(
@@ -585,244 +585,153 @@ Widget _buildFileSection() {
       ],
       border: Border.all(color: Colors.grey[200]!),
     ),
-    child: Row(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.audiotrack, color: _getReportColor(widget.report.reportType)),
-        const SizedBox(width: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'ECG Waveform (${spots.length} readings)',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: _getReportColor(widget.report.reportType),
+                fontSize: 14,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: _getReportColor(widget.report.reportType).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                'LIVE',
+                style: TextStyle(
+                  color: _getReportColor(widget.report.reportType),
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                fileName,
-                style: const TextStyle(fontWeight: FontWeight.w500),
+          child: LineChart(
+            LineChartData(
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: true,
+                drawHorizontalLine: true,
+                horizontalInterval: 0.2,
+                verticalInterval: 5,
+                getDrawingHorizontalLine: (value) {
+                  return FlLine(
+                    color: Colors.grey.withOpacity(0.3),
+                    strokeWidth: 0.5,
+                  );
+                },
+                getDrawingVerticalLine: (value) {
+                  return FlLine(
+                    color: Colors.grey.withOpacity(0.3),
+                    strokeWidth: 0.5,
+                  );
+                },
               ),
-              Text(
-                'Heart Sound Recording',
-                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+              titlesData: FlTitlesData(
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 45,
+                    getTitlesWidget: (value, meta) {
+                      return Text(
+                        value.toStringAsFixed(1),
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 10,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 25,
+                    interval: 10,
+                    getTitlesWidget: (value, meta) {
+                      return Text(
+                        value.toInt().toString(),
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 10,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
               ),
-            ],
+              borderData: FlBorderData(
+                show: true,
+                border: Border.all(
+                  color: Colors.grey.withOpacity(0.3),
+                  width: 1,
+                ),
+              ),
+              backgroundColor: Colors.white,
+              lineBarsData: [
+                LineChartBarData(
+                  spots: spots,
+                  isCurved: false,
+                  color: _getReportColor(widget.report.reportType),
+                  barWidth: 2,
+                  dotData: FlDotData(show: false),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: _getReportColor(widget.report.reportType).withOpacity(0.1),
+                  ),
+                ),
+              ],
+              minX: 0,
+              maxX: (maxReadings - 1).toDouble(),
+            ),
           ),
         ),
-        IconButton(
-          onPressed: () => _playAudio(url),
-          icon: Icon(
-            _isPlaying && _currentPlayingUrl == url ? Icons.pause : Icons.play_arrow,
-            color: _getReportColor(widget.report.reportType),
+        // ECG info bar
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Sample Rate: 250 Hz',
+                style: TextStyle(
+                  color: Colors.grey,
+                  fontSize: 10,
+                ),
+              ),
+              Text(
+                'Range: ${spots.length} samples',
+                style: const TextStyle(
+                  color: Colors.grey,
+                  fontSize: 10,
+                ),
+              ),
+            ],
           ),
         ),
       ],
     ),
   );
 }
-
-  Widget _buildMurmurFilesWidget() {
-    final fileInfo = widget.report.fileInfo as Map<String, dynamic>;
-    final valveNames = {'AV': 'Aortic Valve', 'MV': 'Mitral Valve', 'PV': 'Pulmonary Valve', 'TV': 'Tricuspid Valve'};
-    
-    return Column(
-      children: valveNames.entries.map((entry) {
-        final valve = entry.key;
-        final valveName = entry.value;
-        final valveData = fileInfo[valve] as Map<String, dynamic>?;
-        
-        if (valveData == null) return Container();
-        
-        final url = valveData['url'] as String? ?? '';
-        final fileName = valveData['fileName'] as String? ?? '$valveName Recording';
-        
-        if (url.isEmpty) return Container();
-
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          margin: const EdgeInsets.symmetric(vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withOpacity(0.1),
-                spreadRadius: 1,
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
-            border: Border.all(color: Colors.grey[200]!),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.audiotrack, color: _getReportColor(widget.report.reportType)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      valveName,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                    ),
-                    Text(
-                      fileName,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: () => _playAudio(url),
-                icon: Icon(
-                  _isPlaying && _currentPlayingUrl == url ? Icons.pause : Icons.play_arrow,
-                  color: _getReportColor(widget.report.reportType),
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildEcgFileWidget() {
-    final fileInfo = widget.report.fileInfo as Map<String, dynamic>;
-    final url = fileInfo['url'] as String? ?? '';
-    final fileName = fileInfo['fileName'] as String? ?? 'ECG Data';
-    
-    if (url.isEmpty) return Container();
-
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withOpacity(0.1),
-                spreadRadius: 1,
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
-            border: Border.all(color: Colors.grey[200]!),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.show_chart, color: _getReportColor(widget.report.reportType)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      fileName,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                    ),
-                    Text(
-                      'ECG Data File',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: () => _downloadFile(url, fileName),
-                icon: Icon(
-                  Icons.download,
-                  color: _getReportColor(widget.report.reportType),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (_ecgData != null) _buildEcgChart(),
-      ],
-    );
-  }
-
-  Widget _buildEcgChart() {
-    if (_ecgData == null || _ecgData!.isEmpty) return Container();
-
-    // Assuming first column is time and second is ECG values
-    List<FlSpot> spots = [];
-    
-    try {
-      for (int i = 1; i < _ecgData!.length && i < 1000; i++) { // Limit to 1000 points for performance
-        if (_ecgData![i].length >= 2) {
-          double x = double.tryParse(_ecgData![i][0].toString()) ?? i.toDouble();
-          double y = double.tryParse(_ecgData![i][1].toString()) ?? 0.0;
-          spots.add(FlSpot(x, y));
-        }
-      }
-    } catch (e) {
-      print('Error parsing ECG data: $e');
-      return Container();
-    }
-
-    if (spots.isEmpty) return Container();
-
-    return Container(
-      height: 200,
-      padding: const EdgeInsets.all(16),
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-        border: Border.all(color: Colors.grey[200]!),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'ECG Waveform Preview',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: _getReportColor(widget.report.reportType),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: LineChart(
-              LineChartData(
-                gridData: FlGridData(show: true),
-                titlesData: FlTitlesData(
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: true, reservedSize: 40),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: true, reservedSize: 30),
-                  ),
-                  rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                ),
-                borderData: FlBorderData(show: true),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: false,
-                    color: _getReportColor(widget.report.reportType),
-                    barWidth: 1,
-                    dotData: FlDotData(show: false),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildApprovalSection() {
     return Container(
