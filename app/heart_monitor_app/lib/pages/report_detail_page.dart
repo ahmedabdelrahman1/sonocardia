@@ -72,6 +72,19 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
   Widget _buildReportContent() {
     if (report == null) return const SizedBox.shrink();
 
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Main report content based on type
+        _getReportTypeContent(),
+        
+        // Doctor Comments Section
+        _buildDoctorCommentsSection(),
+      ],
+    );
+  }
+
+  Widget _getReportTypeContent() {
     switch (report!.reportType) {
       case 'ecg':
         return _buildEcgReport();
@@ -81,6 +94,156 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
         return _buildClassificationReport();
       default:
         return _buildDefaultReport();
+    }
+  }
+
+  Widget _buildDoctorCommentsSection() {
+    // Check if doctor comments exist in sourceData
+    final sourceData = report!.sourceData;
+    if (sourceData == null || sourceData['doctor_comments'] == null) {
+      return const SizedBox.shrink();
+    }
+
+    final doctorComments = sourceData['doctor_comments'];
+    String? commentText;
+    String? doctorName;
+    String? reviewStatus;
+    String? reviewDate;
+
+    // Handle different possible structures of doctor_comments
+    if (doctorComments is String) {
+      commentText = doctorComments;
+    } else if (doctorComments is Map<String, dynamic>) {
+      commentText = doctorComments['comment'] ?? doctorComments['comments'];
+      doctorName = doctorComments['doctor_name'] ?? doctorComments['reviewed_by'];
+      reviewStatus = doctorComments['status'] ?? doctorComments['review_status'];
+      reviewDate = doctorComments['review_date'] ?? doctorComments['date'];
+    }
+
+    // Don't show section if there's no actual comment text
+    if (commentText == null || commentText.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        
+        _buildSectionHeader('Doctor Review'),
+        
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.1),
+                spreadRadius: 1,
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+            border: Border.all(color: Colors.grey[200]!),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Review status badge if available
+              if (reviewStatus != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _getStatusColor(reviewStatus).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: _getStatusColor(reviewStatus).withOpacity(0.3),
+                    ),
+                  ),
+                  child: Text(
+                    reviewStatus.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: _getStatusColor(reviewStatus),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              
+              // Doctor comment text
+              _formatReportText(commentText),
+              
+              const SizedBox(height: 16),
+              
+              // Doctor info and date
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (doctorName != null)
+                    Text(
+                      'Dr. $doctorName',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey[700],
+                      ),
+                    )
+                  else
+                    Text(
+                      'Reviewed by Doctor',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                  
+                  if (reviewDate != null)
+                    Text(
+                      _formatReviewDate(reviewDate),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'accepted':
+      case 'approved':
+        return Colors.green;
+      case 'rejected':
+      case 'declined':
+        return Colors.red;
+      case 'pending':
+      case 'under_review':
+        return Colors.orange;
+      default:
+        return Colors.blue;
+    }
+  }
+
+  String _formatReviewDate(String dateString) {
+    try {
+      // Try to parse the date string
+      DateTime date = DateTime.parse(dateString);
+      return DateFormat('MMM d, yyyy').format(date);
+    } catch (e) {
+      // If parsing fails, return the original string
+      return dateString;
     }
   }
 

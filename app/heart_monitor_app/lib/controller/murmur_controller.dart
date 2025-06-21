@@ -29,7 +29,7 @@ class MurmurController {
     if (result != null) {
       // Save to Firestore
          // Initialize doctor approval status to false
-      result['doctor_approved'] = false;
+      result['doctor_approved'] = null;
       
       await _firebaseService.saveMurmurResults(nonNullablePaths, result);
       return result;

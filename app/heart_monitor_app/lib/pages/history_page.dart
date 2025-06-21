@@ -21,7 +21,7 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
   }
   
   @override
@@ -66,6 +66,37 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
     
     return await _reportService.getUserReports(userUID);
   }
+  
+ Future<List<AiReport>> fetchPendingReports() async {
+  String userUID = FirebaseAuth.instance.currentUser?.uid ?? "";
+  if (userUID.isEmpty) return [];
+  
+  List<AiReport> allReports = await _reportService.getUserReports(userUID);
+  return allReports.where((report) => 
+    report.sourceData?['doctor_approved'] == null
+  ).toList();
+}
+
+Future<List<AiReport>> fetchAcceptedReports() async {
+  String userUID = FirebaseAuth.instance.currentUser?.uid ?? "";
+  if (userUID.isEmpty) return [];
+  
+  List<AiReport> allReports = await _reportService.getUserReports(userUID);
+  return allReports.where((report) => 
+    report.sourceData?['doctor_approved'] == true
+  ).toList();
+}
+
+Future<List<AiReport>> fetchRejectedReports() async {
+  String userUID = FirebaseAuth.instance.currentUser?.uid ?? "";
+  if (userUID.isEmpty) return [];
+  
+  List<AiReport> allReports = await _reportService.getUserReports(userUID);
+  return allReports.where((report) => 
+    report.sourceData?['doctor_approved'] == false
+  ).toList();
+}
+
     @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -99,24 +130,10 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white.withOpacity(0.7),
           tabs: const [
-            Tab(
-              child: Text(
-                'My Recordings',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            Tab(
-              child: Text(
-                'My Reports',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+            Tab(text: 'My Recordings'),
+            Tab(text: 'Pending Reports'),
+            Tab(text: 'Accepted Reports'),
+            Tab(text: 'Rejected Reports'),
           ],
         ),
       ),
@@ -133,100 +150,184 @@ class _HistoryPageState extends State<HistoryPage> with SingleTickerProviderStat
         ),
         child: TabBarView(
           controller: _tabController,
-          children: [
-            // Recordings Tab
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: fetchHistoryData(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                } else if (snapshot.hasError) {
-                  return Center(child: Text("Error loading data: ${snapshot.error}"));
-                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.history_toggle_off, size: 64, color: Colors.grey),
-                        SizedBox(height: 16),
-                        Text(
-                          "No recordings available",
-                          style: TextStyle(fontSize: 18, color: Colors.grey),
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          "Your heart recordings will appear here",
-                          style: TextStyle(fontSize: 14, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                                return ListView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: snapshot.data!.length,
-                  itemBuilder: (context, index) {
-                    final record = snapshot.data![index];
+         children: [
+  // Recordings Tab
+  FutureBuilder<List<Map<String, dynamic>>>(
+    future: fetchHistoryData(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      } else if (snapshot.hasError) {
+        return Center(child: Text("Error loading data: ${snapshot.error}"));
+      } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+        return const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.history_toggle_off, size: 64, color: Colors.grey),
+              SizedBox(height: 16),
+              Text(
+                "No recordings available",
+                style: TextStyle(fontSize: 18, color: Colors.grey),
+              ),
+              SizedBox(height: 8),
+              Text(
+                "Your heart recordings will appear here",
+                style: TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+            ],
+          ),
+        );
+      }
 
-                    return _buildHistoryCard(
-                      date: record['date'] != null
-                          ? "${record['date']!.day}-${record['date']!.month}-${record['date']!.year}"
-                          : "Unknown Date",
-                      time: record['date'] != null
-                          ? "${record['date']!.hour}:${record['date']!.minute}"
-                          : "Unknown Time",
-                      heartRate: record['heartRate'].toString(),
-                      status: record['status'],
-                      statusColor: record['status'] == "Normal"
-                          ? const Color(0xFF4CAF50)
-                          : const Color(0xFFFF4C4C),
-                    );
-                  },
-                );
-              },
-            ),
-            
-            // AI Reports Tab
-            FutureBuilder<List<AiReport>>(
-              future: fetchReports(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                } else if (snapshot.hasError) {
-                  return Center(child: Text("Error loading reports: ${snapshot.error}"));
-                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.description_outlined, size: 64, color: Colors.grey),
-                        SizedBox(height: 16),
-                        Text(
-                          "No reports available",
-                          style: TextStyle(fontSize: 18, color: Colors.grey),
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          "Generated reports from your analyses will appear here",
-                          style: TextStyle(fontSize: 14, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                                return ListView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: snapshot.data!.length,
-                  itemBuilder: (context, index) {
-                    final report = snapshot.data![index];
-                    return _buildReportCard(context, report);
-                  },
-                );
-              },
-            ),
-          ],
+      return ListView.builder(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: snapshot.data!.length,
+        itemBuilder: (context, index) {
+          final record = snapshot.data![index];
+
+          return _buildHistoryCard(
+            date: record['date'] != null
+                ? "${record['date']!.day}-${record['date']!.month}-${record['date']!.year}"
+                : "Unknown Date",
+            time: record['date'] != null
+                ? "${record['date']!.hour}:${record['date']!.minute}"
+                : "Unknown Time",
+            heartRate: record['heartRate'].toString(),
+            status: record['status'],
+            statusColor: record['status'] == "Normal"
+                ? const Color(0xFF4CAF50)
+                : const Color(0xFFFF4C4C),
+          );
+        },
+      );
+    },
+  ),
+
+  // Pending Reports Tab
+  FutureBuilder<List<AiReport>>(
+    future: fetchPendingReports(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      } else if (snapshot.hasError) {
+        return Center(child: Text("Error loading pending reports: ${snapshot.error}"));
+      } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+        return const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.pending_actions, size: 64, color: Colors.orange),
+              SizedBox(height: 16),
+              Text(
+                "No pending reports",
+                style: TextStyle(fontSize: 18, color: Colors.grey),
+              ),
+              SizedBox(height: 8),
+              Text(
+                "Reports awaiting doctor approval will appear here",
+                style: TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+            ],
+          ),
+        );
+      }
+
+      return ListView.builder(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: snapshot.data!.length,
+        itemBuilder: (context, index) {
+          final report = snapshot.data![index];
+          return _buildReportCard(context, report);
+        },
+      );
+    },
+  ),
+
+  // Accepted Reports Tab
+  FutureBuilder<List<AiReport>>(
+    future: fetchAcceptedReports(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      } else if (snapshot.hasError) {
+        return Center(child: Text("Error loading accepted reports: ${snapshot.error}"));
+      } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+        return const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.check_circle_outline, size: 64, color: Colors.green),
+              SizedBox(height: 16),
+              Text(
+                "No accepted reports",
+                style: TextStyle(fontSize: 18, color: Colors.grey),
+              ),
+              SizedBox(height: 8),
+              Text(
+                "Doctor approved reports will appear here",
+                style: TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+            ],
+          ),
+        );
+      }
+
+      return ListView.builder(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: snapshot.data!.length,
+        itemBuilder: (context, index) {
+          final report = snapshot.data![index];
+          return _buildReportCard(context, report);
+        },
+      );
+    },
+  ),
+
+  // Rejected Reports Tab
+  FutureBuilder<List<AiReport>>(
+    future: fetchRejectedReports(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      } else if (snapshot.hasError) {
+        return Center(child: Text("Error loading rejected reports: ${snapshot.error}"));
+      } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+        return const Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.cancel_outlined, size: 64, color: Colors.red),
+              SizedBox(height: 16),
+              Text(
+                "No rejected reports",
+                style: TextStyle(fontSize: 18, color: Colors.grey),
+              ),
+              SizedBox(height: 8),
+              Text(
+                "Doctor rejected reports will appear here",
+                style: TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+            ],
+          ),
+        );
+      }
+
+      return ListView.builder(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: snapshot.data!.length,
+        itemBuilder: (context, index) {
+          final report = snapshot.data![index];
+          return _buildReportCard(context, report);
+        },
+      );
+    },
+  ),
+],
         ),
       ),
     );

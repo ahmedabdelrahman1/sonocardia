@@ -53,7 +53,7 @@ class ClassificationController {
     }
     
     // Initialize doctor approval status to false
-    result['doctor_approved'] = false;
+    result['doctor_approved'] = null;
   }
   
   /// Get a human-readable label for a classification result

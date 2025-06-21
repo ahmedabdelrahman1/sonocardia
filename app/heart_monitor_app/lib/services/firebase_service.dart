@@ -115,7 +115,7 @@ class FirebaseService {
       'confidence': confidence ?? 0.0,
       'raw_result': result,
       'timestamp': FieldValue.serverTimestamp(),
-      'doctor_approved': false,
+      'doctor_approved': null,
       'approved_at': null,
     });
   }
@@ -154,7 +154,7 @@ class FirebaseService {
       'results': results,
       'timestamp': FieldValue.serverTimestamp(),
       'created_at': DateTime.now().toIso8601String(),
-      'doctor_approved': false,
+      'doctor_approved': null,
       'approved_at': null,
     });
   }
@@ -188,7 +188,7 @@ class FirebaseService {
       'results': results,
       'timestamp': FieldValue.serverTimestamp(),
       'created_at': DateTime.now().toIso8601String(),
-      'doctor_approved': false,
+      'doctor_approved': null,
       'approved_at': null,
     });
   }
