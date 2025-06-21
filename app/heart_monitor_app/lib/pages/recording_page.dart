@@ -18,6 +18,7 @@ import '../widgets/recording/murmur_result_dialog.dart';
 import '../widgets/recording/murmur_section_widget.dart';
 import '../pages/report_detail_page.dart';
 import '../services/firebase_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class RecordingPage extends StatefulWidget {
   const RecordingPage({super.key});
@@ -40,6 +41,10 @@ class _RecordingPageState extends State<RecordingPage> {
   final EcgController _ecgController = EcgController();
   final MurmurController _murmurController = MurmurController();
   
+  // Supabase
+  final _supabase = Supabase.instance.client;
+  final _supabaseBucket = 'recordings';
+
   // UI state
   bool isRecording = false;
   bool isLoading = false;
@@ -999,11 +1004,24 @@ Future<void> _generateClassificationReport() async {
         .snapshots()
         .listen((snapshot) async {
       if (snapshot.exists) {
-        final isRec = snapshot['isRecording'] ?? false;
-        print('Firestore isRecording: $isRec');
+        final newIsRecording = snapshot['isRecording'] ?? false;
+        print('Firestore isRecording: $newIsRecording');
+        
+        // When recording stops, fetch the new files.
+        if (mounted && isRecording && !newIsRecording) {
+            print("Recording finished trigger detected. Fetching latest files.");
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('New recording detected! Fetching files...'),
+                backgroundColor: Colors.blue,
+              ),
+            );
+            await _fetchLatestFiles();
+        }
+
         if (mounted) {
           setState(() {
-            isRecording = isRec;
+            isRecording = newIsRecording;
           });
         }
       }
@@ -1011,68 +1029,124 @@ Future<void> _generateClassificationReport() async {
   }
 
   Future<void> _fetchLatestFiles() async {
-    // TODO: Replace with your actual Supabase storage service and logic
-    // This is a template for your use-case
-    // You may need to adjust the logic to match your StorageService and file structure
+    final userUID = _firebaseService.currentUser?.uid;
+    if (userUID == null) {
+      print("Cannot fetch files: user not logged in.");
+      return;
+    }
+    if (mounted) {
+      setState(() { isLoading = true; });
+    }
+  
+    try {
+      // List audio files from Supabase
+      final audioPathPrefix = '$userUID/audio/';
+      print('Fetching audio files from Supabase path: $audioPathPrefix');
+      final audioFiles = await _supabase.storage
+          .from(_supabaseBucket)
+          .list(path: audioPathPrefix);
+      print('Found ${audioFiles.length} audio files.');
+      audioFiles.forEach((f) => print(' - Audio file: ${f.name}'));
+  
+      // List ECG files from Supabase
+      final ecgPathPrefix = '$userUID/ecg/';
+      print('Fetching ECG files from Supabase path: $ecgPathPrefix');
+      final ecgFiles = await _supabase.storage
+          .from(_supabaseBucket)
+          .list(path: ecgPathPrefix);
+      print('Found ${ecgFiles.length} ECG files.');
+      ecgFiles.forEach((f) => print(' - ECG file: ${f.name}'));
+  
+      // Find the latest audio file by recording number
+      String? latestAudioName;
+      int maxAudioNum = -1;
+      for (final f in audioFiles) {
+        final match = RegExp(r'_(\d+)\.wav$').firstMatch(f.name);
+        if (match != null) {
+          final num = int.tryParse(match.group(1)!);
+          if (num != null && num > maxAudioNum) {
+            maxAudioNum = num;
+            latestAudioName = f.name;
+          }
+        }
+      }
+  
+      // Find the latest ECG file by recording number
+      String? latestEcgName;
+      int maxEcgNum = -1;
+      for (final f in ecgFiles) {
+        final match = RegExp(r'_(\d+)_ecg\.csv$').firstMatch(f.name);
+        if (match != null) {
+          final num = int.tryParse(match.group(1)!);
+          if (num != null && num > maxEcgNum) {
+            maxEcgNum = num;
+            latestEcgName = f.name;
+          }
+        }
+      }
+      
+      if (latestAudioName != null) {
+        print('Latest audio file determined: $latestAudioName');
+      } else {
+        print('Could not determine latest audio file.');
+      }
+      if (latestEcgName != null) {
+        print('Latest ECG file determined: $latestEcgName');
+      } else {
+        print('Could not determine latest ECG file.');
+      }
+  
+      final audioUrl = (latestAudioName != null)
+          ? _supabase.storage
+              .from(_supabaseBucket)
+              .getPublicUrl('$audioPathPrefix$latestAudioName')
+          : null;
+  
+      final ecgUrl = (latestEcgName != null)
+          ? _supabase.storage
+              .from(_supabaseBucket)
+              .getPublicUrl('$ecgPathPrefix$latestEcgName')
+          : null;
+      
+      print('Public audio URL: $audioUrl');
+      print('Public ECG URL: $ecgUrl');
+  
+      if (mounted) {
+        setState(() {
+          audioPath = audioUrl;
+          ecgFilePaths['lead1'] = ecgUrl;
+          ecgFilePaths['lead2'] = ecgUrl; // Assuming same file for both leads
+        });
+      }
 
-    // Example:
-    // final userUID = _firebaseService.currentUser?.uid;
-    // if (userUID == null) return;
-    // setState(() { isLoading = true; });
-    // try {
-    //   // List audio files
-    //   final audioFiles = await _storageService.supabase.storage
-    //       .from(_storageService.bucketName)
-    //       .list(path: 'recordings/$userUID/audio');
-    //   // List ECG files
-    //   final ecgFiles = await _storageService.supabase.storage
-    //       .from(_storageService.bucketName)
-    //       .list(path: 'recordings/$userUID/ecg');
-    //   // Find latest audio file by recording number
-    //   String? latestAudioName;
-    //   int maxAudioNum = -1;
-    //   for (final f in audioFiles) {
-    //     final match = RegExp('${userUID}_(\\d+)\\.wav').firstMatch(f.name);
-    //     if (match != null) {
-    //       final num = int.tryParse(match.group(1)!);
-    //       if (num != null && num > maxAudioNum) {
-    //         maxAudioNum = num;
-    //         latestAudioName = f.name;
-    //       }
-    //     }
-    //   }
-    //   // Find latest ECG file by recording number
-    //   String? latestEcgName;
-    //   int maxEcgNum = -1;
-    //   for (final f in ecgFiles) {
-    //     final match = RegExp('${userUID}_(\\d+)_ecg\\.csv').firstMatch(f.name);
-    //     if (match != null) {
-    //       final num = int.tryParse(match.group(1)!);
-    //       if (num != null && num > maxEcgNum) {
-    //         maxEcgNum = num;
-    //         latestEcgName = f.name;
-    //       }
-    //     }
-    //   }
-    //   final audioUrl = (latestAudioName != null)
-    //       ? _storageService.supabase.storage
-    //           .from(_storageService.bucketName)
-    //           .getPublicUrl('recordings/$userUID/audio/$latestAudioName')
-    //       : null;
-    //   final ecgUrl = (latestEcgName != null)
-    //       ? _storageService.supabase.storage
-    //           .from(_storageService.bucketName)
-    //           .getPublicUrl('recordings/$userUID/ecg/$latestEcgName')
-    //       : null;
-    //   setState(() {
-    //     audioPath = audioUrl;
-    //     ecgFilePaths['lead1'] = ecgUrl;
-    //     ecgFilePaths['lead2'] = ecgUrl;
-    //   });
-    // } catch (e) {
-    //   print('Error fetching latest files: $e');
-    // } finally {
-    //   if (mounted) setState(() { isLoading = false; });
-    // }
+      if (audioUrl != null || ecgUrl != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Latest recordings loaded successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not find any new recordings in storage.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+
+    } catch (e) {
+      print('Error fetching latest files: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error fetching files: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() { isLoading = false; });
+    }
   }
 }
