@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
-
+import 'package:file_picker/file_picker.dart';
 import '../controller/recording_controller.dart';
 import '../controller/classification_controller.dart';
 import '../controller/ecg_controller.dart';
@@ -19,6 +19,8 @@ import '../widgets/recording/murmur_section_widget.dart';
 import '../pages/report_detail_page.dart';
 import '../services/firebase_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/recording/ecg_recording_section.dart';
+import '../widgets/recording/murmur_recording_section.dart';
 
 class RecordingPage extends StatefulWidget {
   const RecordingPage({super.key});
@@ -34,13 +36,14 @@ class _RecordingPageState extends State<RecordingPage> {
     'murmur',
     'normal',
   ];
-
+  bool isUploadMode = false; // false = Recording Mode, true = Upload Mode
   // Controllers
   final RecordingController _recordingController = RecordingController();
-  final ClassificationController _classificationController = ClassificationController();
+  final ClassificationController _classificationController =
+      ClassificationController();
   final EcgController _ecgController = EcgController();
   final MurmurController _murmurController = MurmurController();
-  
+
   // Supabase
   final _supabase = Supabase.instance.client;
   final _supabaseBucket = 'recordings';
@@ -56,15 +59,20 @@ class _RecordingPageState extends State<RecordingPage> {
   String? classificationReportId;
   String? ecgReportId;
   String? murmurReportId;
-  
+
   // Data state
   String? audioPath;
-  Map<String, String?> valveAudioPaths = {'AV': null, 'PV': null, 'TV': null, 'MV': null};
+  Map<String, String?> valveAudioPaths = {
+    'AV': null,
+    'PV': null,
+    'TV': null,
+    'MV': null
+  };
   Map<String, String?> ecgFilePaths = {'lead1': null, 'lead2': null};
   Map<String, dynamic>? classificationResults;
   Map<String, dynamic>? murmurCharacteristicsResults;
   Map<String, dynamic>? ecgAnalysisResults;
-  
+
   // Audio player state
   Duration duration = Duration.zero;
   Duration position = Duration.zero;
@@ -74,11 +82,11 @@ class _RecordingPageState extends State<RecordingPage> {
   bool _isFirstLoad = true;
   final FirebaseService _firebaseService = FirebaseService();
   StreamSubscription<DocumentSnapshot>? _recordingStatusSubscription;
-    @override
+  @override
   void initState() {
     super.initState();
     _setupAudioPlayer();
-    
+
     // Show ECG placement dialog on first load
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (_isFirstLoad) {
@@ -87,12 +95,14 @@ class _RecordingPageState extends State<RecordingPage> {
       }
     });
 
-    _listenToRecordingStatus();
+    if (!isUploadMode) {
+      _listenToRecordingStatus();
+    }
   }
-  
+
   void _setupAudioPlayer() {
     final audioPlayer = _recordingController.audioService.player;
-    
+
     audioPlayer.onDurationChanged.listen((newDuration) {
       setState(() {
         duration = newDuration;
@@ -112,7 +122,183 @@ class _RecordingPageState extends State<RecordingPage> {
       });
     });
   }
-  
+
+  // ECG Handler Functions
+void handleStartEcgRecording() async {
+  try {
+    setState(() {
+      isRecording = true;
+    });
+    
+    // Initialize your ECG recording logic here
+    // This might involve starting audio recording, sensor data collection, etc.
+    print('Starting ECG recording...');
+    
+    // Example: Start recording service
+    // await ecgRecordingService.startRecording();
+    
+  } catch (e) {
+    print('Error starting ECG recording: $e');
+    setState(() {
+      isRecording = false;
+    });
+    // Show error message to user
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to start ECG recording: $e')),
+    );
+  }
+}
+
+void handleUploadEcg() async {
+  try {
+    setState(() {
+      isLoading = true;
+    });
+    
+    // File picker logic for ECG files
+    FilePickerResult? result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['wav', 'mp3', 'dat', 'txt'], // ECG file formats
+      allowMultiple: false,
+    );
+    
+    if (result != null && result.files.single.path != null) {
+      String filePath = result.files.single.path!;
+      
+      // Add to ECG file paths
+      
+      print('ECG file uploaded: $filePath');
+      
+      // Optional: Auto-analyze after upload
+      // handleAnalyzeEcg();
+      
+    } else {
+      print('No ECG file selected');
+    }
+    
+  } catch (e) {
+    print('Error uploading ECG file: $e');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to upload ECG file: $e')),
+    );
+  } finally {
+    setState(() {
+      isLoading = false;
+    });
+  }
+}
+
+// Murmur Handler Functions
+void handleStartRecordingValve(String valve) async {
+  try {
+    setState(() {
+      isRecording = true;
+      currentValve = valve;
+      
+    });
+    
+    print('Starting recording for valve: $valve');
+    
+    // Initialize valve-specific recording
+    // This might involve positioning instructions, specific recording parameters
+    
+    // Example: Start audio recording for specific valve
+    // await audioRecordingService.startRecording(
+    //   outputPath: 'valve_${valve}_${DateTime.now().millisecondsSinceEpoch}.wav',
+    //   valve: valve,
+    // );
+    
+  } catch (e) {
+    print('Error starting valve recording: $e');
+    setState(() {
+      isRecording = false;
+   
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to start recording for $valve: $e')),
+    );
+  }
+}
+
+void handleUploadValve(String valve) async {
+  try {
+    setState(() {
+      isLoading = true;
+    });
+    
+    // File picker for valve audio files
+    FilePickerResult? result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['wav', 'mp3', 'm4a'], // Audio formats
+      allowMultiple: false,
+    );
+    
+    if (result != null && result.files.single.path != null) {
+      String filePath = result.files.single.path!;
+      
+      // Add to valve audio paths
+      setState(() {
+        valveAudioPaths[valve] = filePath;
+      });
+      
+      print('Audio file uploaded for $valve valve: $filePath');
+      
+      // Optional: Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Audio uploaded for $valve valve')),
+      );
+      
+    } else {
+      print('No audio file selected for $valve valve');
+    }
+    
+  } catch (e) {
+    print('Error uploading valve audio: $e');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to upload audio for $valve: $e')),
+    );
+  } finally {
+    setState(() {
+      isLoading = false;
+    });
+  }
+}
+
+// Additional helper function for stopping recording (if not already implemented)
+void handleStopRecording() async {
+  try {
+    setState(() {
+      isRecording = false;
+    });
+    
+    // Stop recording logic
+    print('Stopping recording...');
+    
+    // Example: Stop recording service
+    // String? recordedFilePath = await recordingService.stopRecording();
+    
+    // if (recordedFilePath != null) {
+    //   if (recordingValve != null) {
+    //     // It's a valve recording
+    //     setState(() {
+    //       valveAudioPaths[recordingValve!] = recordedFilePath;
+    //       recordingValve = null;
+    //     });
+    //   } else {
+    //     // It's an ECG recording
+    //     setState(() {
+    //       ecgFilePaths.add(recordedFilePath);
+    //     });
+    //   }
+    // }
+    
+  } catch (e) {
+    print('Error stopping recording: $e');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Error stopping recording: $e')),
+    );
+  }
+}
   // Helper methods
   String _formatDuration(Duration duration) {
     String twoDigits(int n) => n.toString().padLeft(2, '0');
@@ -142,21 +328,26 @@ class _RecordingPageState extends State<RecordingPage> {
     // fallback to whatever was returned
     return rawLabel.toString();
   }
-  
-Future<void> _generateClassificationReport() async {
+
+  Future<void> _generateClassificationReport() async {
     if (classificationResults == null) return;
-    
+
     // Add file info
     classificationResults!['recording_url'] = audioPath;
-    
-    setState(() { isGeneratingReport = true; });
-    
+
+    setState(() {
+      isGeneratingReport = true;
+    });
+
     try {
-      final reportId = await _classificationController.generateClassificationReport(classificationResults!);
-      
+      final reportId = await _classificationController
+          .generateClassificationReport(classificationResults!);
+
       if (reportId != null) {
-        setState(() { classificationReportId = reportId; });
-        
+        setState(() {
+          classificationReportId = reportId;
+        });
+
         _showReportGeneratedDialog('classification', reportId);
       }
     } catch (e) {
@@ -167,25 +358,32 @@ Future<void> _generateClassificationReport() async {
         ),
       );
     } finally {
-      setState(() { isGeneratingReport = false; });
+      setState(() {
+        isGeneratingReport = false;
+      });
     }
   }
-  
+
   // New method to generate ECG report
   Future<void> _generateEcgReport() async {
     if (ecgAnalysisResults == null) return;
-    
+
     // Add file info
     ecgAnalysisResults!['ecg_file'] = ecgFilePaths['lead1'];
-    
-    setState(() { isGeneratingReport = true; });
-    
+
+    setState(() {
+      isGeneratingReport = true;
+    });
+
     try {
-      final reportId = await _ecgController.generateEcgReport(ecgAnalysisResults!);
-      
+      final reportId =
+          await _ecgController.generateEcgReport(ecgAnalysisResults!);
+
       if (reportId != null) {
-        setState(() { ecgReportId = reportId; });
-        
+        setState(() {
+          ecgReportId = reportId;
+        });
+
         _showReportGeneratedDialog('ecg', reportId);
       }
     } catch (e) {
@@ -196,25 +394,32 @@ Future<void> _generateClassificationReport() async {
         ),
       );
     } finally {
-      setState(() { isGeneratingReport = false; });
+      setState(() {
+        isGeneratingReport = false;
+      });
     }
   }
-  
+
   // New method to generate murmur report
   Future<void> _generateMurmurReport() async {
     if (murmurCharacteristicsResults == null) return;
-    
+
     // Add file info
     murmurCharacteristicsResults!['valve_recordings'] = valveAudioPaths;
-    
-    setState(() { isGeneratingReport = true; });
-    
+
+    setState(() {
+      isGeneratingReport = true;
+    });
+
     try {
-      final reportId = await _murmurController.generateMurmurReport(murmurCharacteristicsResults!);
-      
+      final reportId = await _murmurController
+          .generateMurmurReport(murmurCharacteristicsResults!);
+
       if (reportId != null) {
-        setState(() { murmurReportId = reportId; });
-        
+        setState(() {
+          murmurReportId = reportId;
+        });
+
         _showReportGeneratedDialog('murmur', reportId);
       }
     } catch (e) {
@@ -225,16 +430,18 @@ Future<void> _generateClassificationReport() async {
         ),
       );
     } finally {
-      setState(() { isGeneratingReport = false; });
+      setState(() {
+        isGeneratingReport = false;
+      });
     }
   }
-  
+
   // New method to show report generation confirmation
   void _showReportGeneratedDialog(String reportType, String reportId) {
     String title;
     Color color;
     IconData icon;
-    
+
     switch (reportType) {
       case 'classification':
         title = 'Heart Sound Classification';
@@ -256,7 +463,7 @@ Future<void> _generateClassificationReport() async {
         color = Colors.blue;
         icon = Icons.description;
     }
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -315,26 +522,29 @@ Future<void> _generateClassificationReport() async {
       builder: (context) => ClassificationResultDialog(results: results),
     );
   }
-  
+
   void _showEcgAnalysisResults(Map<String, dynamic> results) {
     showDialog(
       context: context,
       builder: (context) => EcgResultDialog(results: results),
     );
   }
-  
+
   void _showMurmurCharacteristicsResults(Map<String, dynamic> results) {
     showDialog(
       context: context,
       builder: (context) => MurmurResultDialog(results: results),
     );
   }
-    // Action handler methods
+
+  // Action handler methods
   Future<void> handleStartRecording() async {
     if (isLoading) return;
-    
-    setState(() { isLoading = true; });
-    
+
+    setState(() {
+      isLoading = true;
+    });
+
     try {
       await _recordingController.startRecording();
     } catch (e) {
@@ -342,32 +552,20 @@ Future<void> _generateClassificationReport() async {
         SnackBar(content: Text('Failed to start recording: $e')),
       );
     } finally {
-      setState(() { isLoading = false; });
+      setState(() {
+        isLoading = false;
+      });
     }
   }
-  
-  Future<void> handleStopRecording() async {
-    if (isLoading) return;
-    setState(() { isLoading = true; });
-    try {
-      await _recordingController.stopRecording();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Recording saved!')),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to stop recording: $e')),
-      );
-    } finally {
-      setState(() { isLoading = false; });
-    }
-  }
-  
+
+
   Future<void> handleUploadAudio() async {
     if (isLoading || isRecording) return;
-    
-    setState(() { isLoading = true; });
-    
+
+    setState(() {
+      isLoading = true;
+    });
+
     try {
       final url = await _recordingController.uploadAudio();
       if (url != null) {
@@ -376,7 +574,7 @@ Future<void> _generateClassificationReport() async {
           ecgFilePaths['lead1'] = url;
           ecgFilePaths['lead2'] = url;
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Audio file uploaded successfully!'),
@@ -392,23 +590,27 @@ Future<void> _generateClassificationReport() async {
         ),
       );
     } finally {
-      setState(() { isLoading = false; });
+      setState(() {
+        isLoading = false;
+      });
     }
   }
-  
+
   Future<void> handleUploadValveAudio(String valve) async {
     if (isLoading) return;
-    
-    setState(() { isLoading = true; });
-    
+
+    setState(() {
+      isLoading = true;
+    });
+
     try {
       final url = await _recordingController.uploadValveAudio(valve);
       if (url != null) {
-        setState(() { 
+        setState(() {
           valveAudioPaths[valve] = url;
           currentValve = valve;
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('$valve recording uploaded successfully!'),
@@ -424,30 +626,34 @@ Future<void> _generateClassificationReport() async {
         ),
       );
     } finally {
-      setState(() { isLoading = false; });
+      setState(() {
+        isLoading = false;
+      });
     }
   }
-  
+
   Future<void> handleUploadEcgFile() async {
     if (isLoading) return;
-    
-    setState(() { isLoading = true; });
-    
+
+    setState(() {
+      isLoading = true;
+    });
+
     try {
       final url = await _ecgController.uploadEcgFile();
       if (url != null) {
-        setState(() { 
+        setState(() {
           ecgFilePaths['lead1'] = url;
           ecgFilePaths['lead2'] = url; // Use the same file for both leads
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('ECG file uploaded successfully!'),
             backgroundColor: Colors.green,
           ),
         );
-        
+
         // Parse columns
         final columns = await _ecgController.parseEcgColumnNames(url);
         setState(() {
@@ -462,10 +668,13 @@ Future<void> _generateClassificationReport() async {
         ),
       );
     } finally {
-      setState(() { isLoading = false; });
+      setState(() {
+        isLoading = false;
+      });
     }
   }
-     Future<void> handleClassifyAudio() async {
+
+  Future<void> handleClassifyAudio() async {
     if (audioPath == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -476,22 +685,26 @@ Future<void> _generateClassificationReport() async {
       return;
     }
 
-    setState(() { isClassifying = true; });
-    
+    setState(() {
+      isClassifying = true;
+    });
+
     try {
       final result = await _classificationController.classifyAudio(audioPath!);
       if (result != null) {
-        setState(() { classificationResults = result; });
-        
+        setState(() {
+          classificationResults = result;
+        });
+
         _showClassificationResults(result);
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Classification successful!'),
             backgroundColor: Colors.green,
           ),
         );
-        
+
         // Automatically generate AI report
         _generateClassificationReport();
       } else {
@@ -510,11 +723,13 @@ Future<void> _generateClassificationReport() async {
         ),
       );
     } finally {
-      setState(() { isClassifying = false; });
+      setState(() {
+        isClassifying = false;
+      });
     }
   }
-  
-   Future<void> handleAnalyzeEcg() async {
+
+  Future<void> handleAnalyzeEcg() async {
     if (ecgFilePaths['lead1'] == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -525,8 +740,10 @@ Future<void> _generateClassificationReport() async {
       return;
     }
 
-    setState(() { isAnalyzingEcg = true; });
-    
+    setState(() {
+      isAnalyzingEcg = true;
+    });
+
     try {
       final ecgPath = ecgFilePaths['lead1'];
       if (ecgPath == null) {
@@ -538,23 +755,25 @@ Future<void> _generateClassificationReport() async {
         );
         return;
       }
-      
+
       final result = await _ecgController.analyzeEcg(ecgPath);
       if (result != null) {
         // Use the rawData from the EcgData object
-        final resultMap = result.rawData; 
-        
-        setState(() { ecgAnalysisResults = resultMap; });
-        
+        final resultMap = result.rawData;
+
+        setState(() {
+          ecgAnalysisResults = resultMap;
+        });
+
         _showEcgAnalysisResults(resultMap);
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('ECG analysis successful!'),
             backgroundColor: Colors.green,
           ),
         );
-        
+
         // Automatically generate AI report
         _generateEcgReport();
       }
@@ -566,48 +785,57 @@ Future<void> _generateClassificationReport() async {
         ),
       );
     } finally {
-      setState(() { isAnalyzingEcg = false; });
+      setState(() {
+        isAnalyzingEcg = false;
+      });
     }
   }
-  
-   Future<void> handleAnalyzeMurmurCharacteristics() async {
+
+  Future<void> handleAnalyzeMurmurCharacteristics() async {
     // Check if all valve recordings are uploaded
     final missingValves = valveAudioPaths.entries
         .where((entry) => entry.value == null)
         .map((entry) => entry.key)
         .toList();
-        
+
     if (missingValves.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please upload recordings for all valves first: ${missingValves.join(", ")}'),
+          content: Text(
+              'Please upload recordings for all valves first: ${missingValves.join(", ")}'),
           backgroundColor: Colors.orange,
         ),
       );
       return;
     }
 
-    setState(() { isAnalyzingMurmur = true; });
-    
+    setState(() {
+      isAnalyzingMurmur = true;
+    });
+
     try {
       // Convert to non-nullable map for controller
-      final nonNullablePaths = Map<String, String>.fromEntries(
-        valveAudioPaths.entries.where((e) => e.value != null).map((e) => MapEntry(e.key, e.value!))
-      );
-      
-      final result = await _murmurController.analyzeMurmurCharacteristics(nonNullablePaths);
+      final nonNullablePaths = Map<String, String>.fromEntries(valveAudioPaths
+          .entries
+          .where((e) => e.value != null)
+          .map((e) => MapEntry(e.key, e.value!)));
+
+      final result = await _murmurController
+          .analyzeMurmurCharacteristics(nonNullablePaths);
       if (result != null) {
-        setState(() { murmurCharacteristicsResults = result; });
-        
+        setState(() {
+          murmurCharacteristicsResults = result;
+        });
+
         _showMurmurCharacteristicsResults(result);
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Murmur analysis successful!'),
             backgroundColor: Colors.green,
           ),
         );
-        
+
         // Automatically generate AI report
         _generateMurmurReport();
       }
@@ -619,13 +847,16 @@ Future<void> _generateClassificationReport() async {
         ),
       );
     } finally {
-      setState(() { isAnalyzingMurmur = false; });
+      setState(() {
+        isAnalyzingMurmur = false;
+      });
     }
   }
-  
+
   Future<void> togglePlayback() async {
-    String? audioToPlay = currentValve != null ? valveAudioPaths[currentValve] : audioPath;
-    
+    String? audioToPlay =
+        currentValve != null ? valveAudioPaths[currentValve] : audioPath;
+
     if (audioToPlay == null) return;
 
     try {
@@ -640,9 +871,10 @@ Future<void> _generateClassificationReport() async {
         if (isPlaying) {
           await _recordingController.audioService.stop();
         }
-        
-        await _recordingController.audioService.play(audioToPlay, isWeb: kIsWeb);
-        
+
+        await _recordingController.audioService
+            .play(audioToPlay, isWeb: kIsWeb);
+
         setState(() {
           isPlaying = true;
           currentlyPlayingAudio = audioToPlay;
@@ -655,31 +887,314 @@ Future<void> _generateClassificationReport() async {
       );
     }
   }
-  
+
   void handlePlayValve(String valve) {
     setState(() {
       currentValve = valve;
     });
     togglePlayback();
   }
-  
+
+  Widget _buildRecordingModeUI() {
+  return Column(
+    children: [
+      // Live Recording Controls
+      ElevatedButton(
+        onPressed: isLoading ? null : (isRecording ? handleStopRecording : handleStartRecording),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: isRecording ? Colors.red : Colors.green,
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isRecording ? Icons.stop : Icons.fiber_manual_record,
+              color: Colors.white,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            Text(
+              isRecording ? 'Stop Recording' : 'Start Live Recording',
+              style: const TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
+      
+      const SizedBox(height: 30),
+      
+      // ECG Recording Section - Always show in recording mode
+      EcgSectionWidget2(
+  ecgFilePaths: ecgFilePaths,
+  ecgAnalysisResults: ecgAnalysisResults,
+  isLoading: isLoading,
+  isAnalyzing: isAnalyzingEcg,
+  isRecording: isRecording,
+  onStartRecording: handleStartEcgRecording, // Add this
+  onStopRecording: handleStopRecording,   // Add this
+  onUpload: handleUploadEcg,                 // Add this
+  onAnalyze: handleAnalyzeEcg,
+  onViewResults: _showEcgAnalysisResults,
+),
+      
+      const SizedBox(height: 20),
+      
+      // Show analysis options if we have recorded data
+      if (audioPath != null) ...[
+        _buildAnalysisSection(),
+      ],
+      
+      // Murmur Recording Section - Show if murmur is detected
+      if (classificationResults != null && 
+          (classificationResults!['prediction']['label'] == 'murmur' || 
+           classificationResults!['prediction']['class_label'] == 'murmur')) ...[
+        const SizedBox(height: 30),
+       MurmurSectionWidget2(
+  valveAudioPaths: valveAudioPaths,
+  murmurCharacteristicsResults: murmurCharacteristicsResults,
+  isLoading: isLoading,
+  isAnalyzing: isAnalyzingMurmur,
+  isRecording: isRecording,
+  currentValve: currentValve,
+  isPlaying: isPlaying,
+  onStartRecordingValve: handleStartRecordingValve, // Add this
+  onStopRecording: handleStopRecording,             // Add this
+  onUploadValve: handleUploadValve,                 // Add this
+  onPlayValve: handlePlayValve,
+  onAnalyzeMurmur: handleAnalyzeMurmurCharacteristics,
+  onViewResults: _showMurmurCharacteristicsResults,
+),
+      ],
+    ],
+  );
+}
+
+Widget _buildUploadModeUI() {
+  return Column(
+    children: [
+      // File Upload Controls
+      ElevatedButton(
+        onPressed: isLoading ? null : handleUploadAudio,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.blue,
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.cloud_upload, color: Colors.white, size: 24),
+            const SizedBox(width: 12),
+            Text(
+              isLoading ? 'Uploading...' : 'Upload Audio File',
+              style: const TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
+      
+      const SizedBox(height: 20),
+      
+      // ECG Upload Section
+      EcgSectionWidget(
+        ecgFilePaths: ecgFilePaths,
+        ecgAnalysisResults: ecgAnalysisResults,
+        isLoading: isLoading,
+        isAnalyzing: isAnalyzingEcg,
+        onUpload: handleUploadEcgFile,
+        onAnalyze: handleAnalyzeEcg,
+        onViewResults: _showEcgAnalysisResults,
+      ),
+      
+      const SizedBox(height: 30),
+      
+      // Placeholder for Upload-specific widgets
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.blue[50],
+          border: Border.all(color: Colors.blue[200]!),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.file_upload, size: 48, color: Colors.blue[600]),
+            const SizedBox(height: 12),
+            Text(
+              'Upload Mode Widgets',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.blue[800],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Add your upload-specific widgets here:\n• FileDropZoneWidget\n• UploadProgressWidget\n• FilePreviewWidget',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.blue[700]),
+            ),
+          ],
+        ),
+      ),
+      
+      // Show analysis options if we have uploaded files
+      if (audioPath != null) ...[
+        const SizedBox(height: 30),
+        _buildAnalysisSection(),
+      ],
+    ],
+  );
+}
+
+Widget _buildAnalysisSection() {
+  return Column(
+    children: [
+      // Analysis Button
+      ElevatedButton(
+        onPressed: isClassifying ? null : handleClassifyAudio,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.purple,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            isClassifying 
+                ? const SizedBox(
+                    width: 20, 
+                    height: 20, 
+                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                  )
+                : const Icon(Icons.psychology, color: Colors.white),
+            const SizedBox(width: 8),
+            Text(
+              isClassifying ? 'Analyzing...' : 'Classify Heart Sound',
+              style: const TextStyle(fontSize: 18, color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+      
+      const SizedBox(height: 20),
+      
+      // Audio Player
+      if (audioPath != null)
+        AudioPlayerWidget(
+          audioPath: audioPath!,
+          position: position,
+          duration: duration,
+          isPlaying: isPlaying && currentValve == null,
+          onPlayPause: togglePlayback,
+          onSeek: handleSeek,
+        ),
+      
+      // Classification Results
+      if (classificationResults != null) ...[
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.purple[50],
+            border: Border.all(color: Colors.purple.shade200),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Classification Results',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.purple,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Predicted Class: ${_mapLabel(classificationResults!['prediction']['label'] ?? classificationResults!['prediction']['class_label'])}',
+              ),
+             
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: () => _showClassificationResults(classificationResults!),
+                    child: const Text('View Full Results'),
+                  ),
+                  if (classificationReportId != null)
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ReportDetailPage(reportId: classificationReportId!),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.description, size: 16),
+                      label: const Text('View Report'),
+                      style: TextButton.styleFrom(foregroundColor: Colors.purple),
+                    )
+                  else if (isGeneratingReport)
+                    TextButton.icon(
+                      onPressed: null,
+                      icon: const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.purple),
+                        ),
+                      ),
+                      label: const Text('Generating Report...'),
+                    )
+                  else
+                    TextButton.icon(
+                      onPressed: _generateClassificationReport,
+                      icon: const Icon(Icons.description, size: 16),
+                      label: const Text('Generate Report'),
+                      style: TextButton.styleFrom(foregroundColor: Colors.purple),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
   Future<void> handleSeek(Duration newPosition) async {
     await _recordingController.audioService.seek(newPosition);
     setState(() {
       position = newPosition;
     });
   }
-    @override
+
+  @override
   Widget build(BuildContext context) {
     print('build: isRecording=$isRecording');
     if (isLoading) {
       return Center(child: CircularProgressIndicator());
     }
     // Determine if we need to show the murmur section based on classification results
-    bool showMurmurSection = classificationResults != null && 
-      (classificationResults!['prediction']['label'] == 'murmur' || 
-       classificationResults!['prediction']['class_label'] == 'murmur');
-    
+    bool showMurmurSection = classificationResults != null &&
+        (classificationResults!['prediction']['label'] == 'murmur' ||
+            classificationResults!['prediction']['class_label'] == 'murmur');
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -688,16 +1203,53 @@ Future<void> _generateClassificationReport() async {
             color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 24,
-          ),),
+          ),
+        ),
         backgroundColor: Colors.redAccent,
         elevation: 0,
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.info, color: Colors.white),
-            onPressed: _showEcgPlacementDialog,
+       actions: [
+  Container(
+    margin: const EdgeInsets.only(right: 8),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Record',
+          style: TextStyle(
+            color: isUploadMode ? Colors.white60 : Colors.white,
+            fontSize: 12,
+            fontWeight: isUploadMode ? FontWeight.normal : FontWeight.bold,
           ),
-        ],
+        ),
+        Switch(
+          value: isUploadMode,
+          onChanged: (value) {
+            setState(() {
+              isUploadMode = value;
+            });
+          },
+          activeColor: Colors.white,
+          activeTrackColor: Colors.white30,
+          inactiveThumbColor: Colors.white,
+          inactiveTrackColor: Colors.white30,
+        ),
+        Text(
+          'Upload',
+          style: TextStyle(
+            color: isUploadMode ? Colors.white : Colors.white60,
+            fontSize: 12,
+            fontWeight: isUploadMode ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ],
+    ),
+  ),
+  IconButton(
+    icon: const Icon(Icons.info, color: Colors.white),
+    onPressed: _showEcgPlacementDialog,
+  ),
+],
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -716,7 +1268,7 @@ Future<void> _generateClassificationReport() async {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
-                    isRecording ? "Recording in Progress" : "Recording Stopped",
+                    isUploadMode ? "Upload & Analyze" : (isRecording ? "Recording in Progress" : "Live Recording"),
                     style: const TextStyle(
                       fontSize: 24,
                       color: Colors.white,
@@ -726,7 +1278,9 @@ Future<void> _generateClassificationReport() async {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    isRecording ? "Visualizing ECG and Heart Sound Below" : "Press Start to Record",
+                    isUploadMode 
+                      ? "Upload your audio and ECG files for analysis"
+                      : (isRecording ? "Capturing live ECG and Heart Sound data" : "Start recording to capture live data"),
                     style: const TextStyle(
                       fontSize: 16,
                       color: Colors.white70,
@@ -740,204 +1294,17 @@ Future<void> _generateClassificationReport() async {
 
             Padding(
               padding: const EdgeInsets.all(16.0),
-              child: Column(
-                children: [
-                  // Record Button
-                  ElevatedButton(
-                    onPressed: isLoading ? null : (isRecording ? handleStopRecording : handleStartRecording),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isRecording ? Colors.red : Colors.green,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(
-                      isRecording ? 'Stop Recording' : 'Start Recording',
-                      style: const TextStyle(fontSize: 18, color: Colors.white),
-                    ),
-                  ),
-                  
-                  const SizedBox(height: 20),
-                  
-                  // Upload Button
-                  ElevatedButton(
-                    onPressed: isLoading || isRecording ? null : handleUploadAudio,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Icon(Icons.upload_file, color: Colors.white),
-                        SizedBox(width: 8),
-                        Text(
-                          'Upload Audio',
-                          style: TextStyle(fontSize: 18, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                  ),
-                   
-                  // ECG Analysis Section using the widget
-                  const SizedBox(height: 30),
-                  EcgSectionWidget(
-                    ecgFilePaths: ecgFilePaths,
-                    ecgAnalysisResults: ecgAnalysisResults,
-                    isLoading: isLoading,
-                    isAnalyzing: isAnalyzingEcg,
-                    onUpload: handleUploadEcgFile,
-                    onAnalyze: handleAnalyzeEcg,
-                    onViewResults: _showEcgAnalysisResults,
-                  ),
-                                    if (audioPath != null) ...[
-                    const SizedBox(height: 20),
-                    
-                    // Get Results Button
-                    ElevatedButton(
-                      onPressed: isClassifying ? null : handleClassifyAudio,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.purple,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          isClassifying 
-                              ? const SizedBox(
-                                  width: 20, 
-                                  height: 20, 
-                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
-                                )
-                              : const Icon(Icons.psychology, color: Colors.white),
-                          const SizedBox(width: 8),
-                          Text(
-                            isClassifying ? 'Analyzing...' : 'Classify Heart Sound',
-                            style: const TextStyle(fontSize: 18, color: Colors.white),
-                          ),
-                        ],
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 20),
-                    
-                    // Audio Player Controls using the widget
-                    AudioPlayerWidget(
-                      audioPath: audioPath!,
-                      position: position,
-                      duration: duration,
-                      isPlaying: isPlaying && currentValve == null,
-                      onPlayPause: togglePlayback,
-                      onSeek: handleSeek,
-                    ),
-                    
-                    // Display classification results if available
-                     if (classificationResults != null) ...[
-      const SizedBox(height: 20),
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.purple[50],
-          border: Border.all(color: Colors.purple.shade200),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Classification Results',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.purple,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Predicted Class: ${_mapLabel(classificationResults!['prediction']['label'] ?? classificationResults!['prediction']['class_label'])}',
-            ),
-            Text(
-              'Confidence: ${(classificationResults!['prediction']['confidence'] * 100).toStringAsFixed(2)}%',
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                TextButton(
-                  onPressed: () => _showClassificationResults(classificationResults!),
-                  child: const Text('View Full Results'),
-                ),
-                if (classificationReportId != null)
-                  TextButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => ReportDetailPage(reportId: classificationReportId!),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.description, size: 16),
-                    label: const Text('View Report'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.purple,
-                    ),
-                  )
-                else if (isGeneratingReport)
-                   TextButton.icon(
-                    onPressed: null,
-                    icon: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.purple),
-                      ),
-                    ),
-                    label: Text('Generating Report...'),
-                  )
-                else
-                  TextButton.icon(
-                    onPressed: _generateClassificationReport,
-                    icon: const Icon(Icons.description, size: 16),
-                    label: const Text('Generate Report'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.purple,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
+  child: Column(
+    children: [
+      if (isUploadMode) ...[
+        // UPLOAD MODE UI
+        _buildUploadModeUI(),
+      ] else ...[
+        // RECORDING MODE UI  
+        _buildRecordingModeUI(),
+      ],
     ],
-                    
-                    // If murmur is detected, show additional section for valve recordings
-                    if (showMurmurSection) ...[
-                      const SizedBox(height: 30),
-                      MurmurSectionWidget(
-                        valveAudioPaths: valveAudioPaths,
-                        murmurCharacteristicsResults: murmurCharacteristicsResults,
-                        isLoading: isLoading,
-                        isAnalyzing: isAnalyzingMurmur,
-                        currentValve: currentValve,
-                        isPlaying: isPlaying,
-                        onUploadValve: handleUploadValveAudio,
-                        onPlayValve: handlePlayValve,
-                        onAnalyzeMurmur: handleAnalyzeMurmurCharacteristics,
-                        onViewResults: _showMurmurCharacteristicsResults,
-                      ),
-                    ],
-                  ],
-                ],
-              ),
+  ),
             ),
           ],
         ),
@@ -1006,17 +1373,17 @@ Future<void> _generateClassificationReport() async {
       if (snapshot.exists) {
         final newIsRecording = snapshot['isRecording'] ?? false;
         print('Firestore isRecording: $newIsRecording');
-        
+
         // When recording stops, fetch the new files.
         if (mounted && isRecording && !newIsRecording) {
-            print("Recording finished trigger detected. Fetching latest files.");
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('New recording detected! Fetching files...'),
-                backgroundColor: Colors.blue,
-              ),
-            );
-            await _fetchLatestFiles();
+          print("Recording finished trigger detected. Fetching latest files.");
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('New recording detected! Fetching files...'),
+              backgroundColor: Colors.blue,
+            ),
+          );
+          await _fetchLatestFiles();
         }
 
         if (mounted) {
@@ -1035,9 +1402,11 @@ Future<void> _generateClassificationReport() async {
       return;
     }
     if (mounted) {
-      setState(() { isLoading = true; });
+      setState(() {
+        isLoading = true;
+      });
     }
-  
+
     try {
       // List audio files from Supabase
       final audioPathPrefix = '$userUID/audio/';
@@ -1047,7 +1416,7 @@ Future<void> _generateClassificationReport() async {
           .list(path: audioPathPrefix);
       print('Found ${audioFiles.length} audio files.');
       audioFiles.forEach((f) => print(' - Audio file: ${f.name}'));
-  
+
       // List ECG files from Supabase
       final ecgPathPrefix = '$userUID/ecg/';
       print('Fetching ECG files from Supabase path: $ecgPathPrefix');
@@ -1056,7 +1425,7 @@ Future<void> _generateClassificationReport() async {
           .list(path: ecgPathPrefix);
       print('Found ${ecgFiles.length} ECG files.');
       ecgFiles.forEach((f) => print(' - ECG file: ${f.name}'));
-  
+
       // Find the latest audio file by recording number
       String? latestAudioName;
       int maxAudioNum = -1;
@@ -1070,7 +1439,7 @@ Future<void> _generateClassificationReport() async {
           }
         }
       }
-  
+
       // Find the latest ECG file by recording number
       String? latestEcgName;
       int maxEcgNum = -1;
@@ -1084,7 +1453,7 @@ Future<void> _generateClassificationReport() async {
           }
         }
       }
-      
+
       if (latestAudioName != null) {
         print('Latest audio file determined: $latestAudioName');
       } else {
@@ -1095,22 +1464,22 @@ Future<void> _generateClassificationReport() async {
       } else {
         print('Could not determine latest ECG file.');
       }
-  
+
       final audioUrl = (latestAudioName != null)
           ? _supabase.storage
               .from(_supabaseBucket)
               .getPublicUrl('$audioPathPrefix$latestAudioName')
           : null;
-  
+
       final ecgUrl = (latestEcgName != null)
           ? _supabase.storage
               .from(_supabaseBucket)
               .getPublicUrl('$ecgPathPrefix$latestEcgName')
           : null;
-      
+
       print('Public audio URL: $audioUrl');
       print('Public ECG URL: $ecgUrl');
-  
+
       if (mounted) {
         setState(() {
           audioPath = audioUrl;
@@ -1134,7 +1503,6 @@ Future<void> _generateClassificationReport() async {
           ),
         );
       }
-
     } catch (e) {
       print('Error fetching latest files: $e');
       if (mounted) {
@@ -1146,7 +1514,10 @@ Future<void> _generateClassificationReport() async {
         );
       }
     } finally {
-      if (mounted) setState(() { isLoading = false; });
+      if (mounted)
+        setState(() {
+          isLoading = false;
+        });
     }
   }
 }

@@ -230,7 +230,7 @@ class _MurmurResultDialogState extends State<MurmurResultDialog> {
               const SizedBox(height: 4),
               if (entry.value is Map) ...[
                 Text('Prediction: ${entry.value['prediction']}'),
-                Text('Confidence: ${(entry.value['probability'] * 100).toStringAsFixed(2)}%'),
+               
                 if (entry.value['original_format'] != null)
                   Text('Original Format: ${entry.value['original_format']}'),
                 if (entry.value['simplified_format'] != null)

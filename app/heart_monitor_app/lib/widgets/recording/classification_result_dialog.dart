@@ -227,7 +227,6 @@ class _ClassificationResultDialogState extends State<ClassificationResultDialog>
           Text('Predicted Class: $text',
                style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text('Confidence: ${(widget.results['prediction']['confidence'] * 100).toStringAsFixed(2)}%'),
         ],
       ),
       actions: [

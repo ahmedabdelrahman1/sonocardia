@@ -331,7 +331,7 @@ class _EcgResultDialogState extends State<EcgResultDialog> {
                           ),
                           // Safely handle confidence value
                           Text(
-                            'Severity: ${item['severity'] ?? 'Unknown'} (Confidence: ${item['confidence'] is num ? (item['confidence'] * 100).toStringAsFixed(1) : '--'}%)',
+                            'Severity: ${item['severity'] ?? 'Unknown'} )',
                           ),
                           Text(
                             'Action: ${item['action'] ?? 'No action specified'}',
